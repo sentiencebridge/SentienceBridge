@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sentience Bridge — Cognitive Lab</title>
 <style>body{background:#10131c;color:#e4e8f2;font:16px system-ui;max-width:780px;margin:auto;padding:24px}section{border:1px solid #394254;border-radius:12px;padding:16px;margin:16px 0}button,input{font:inherit;padding:10px;margin:5px;border-radius:8px}input{max-width:90%;width:420px}button{cursor:pointer}pre{white-space:pre-wrap;color:#aabce8}small{color:#aab4c7}</style>
-<h1>Cognitive Lab / 004</h1><p>Experimental rule-based cognitive architecture. No claim of subjective experience.</p>
+<h1>Cognitive Lab / 005</h1><p>Experimental rule-based cognitive architecture. No claim of subjective experience.</p>
 <section><h2>Self-model</h2><pre id="state"></pre><button id="step">Run one cycle</button><button id="run">Start cycles</button><button id="stop">Stop</button></section>
 <section><h2>Environment</h2><label for="value">Value associated with observation</label><select id="value"><option>curiosity</option><option>beauty</option><option>knowledge</option><option>connection</option></select><p><small>Value labels are supplied by the observer, not inferred by the system.</small></p><button id="positive">Reward last action</button><button id="negative">Discourage last action</button><form id="form"><input id="observation" maxlength="500" required placeholder="Provide an observation"><button>Observe</button></form><small>Observations are stored only in this browser. Do not enter private information.</small></section>
-<section><h2>Communication (local, rule-based)</h2><form id="ask"><input id="question" maxlength="500" required placeholder="Ask about identity, goals, memories or values"><button>Ask</button></form><pre id="answer" aria-live="polite"></pre></section><section><h2>Memory and reflection</h2><pre id="log"></pre><button id="export">Export state</button><button id="reset">Reset experiment</button></section>
+<section><h2>Read-only research</h2><p>Search public Wikipedia summaries. Research requires your approval for each request.</p><form id="research"><input id="topic" maxlength="150" required placeholder="Research topic"><button id="search">Research</button></form><button id="suggest">Suggest topic from current goal</button><button id="cancel">Cancel research</button><pre id="researchStatus" aria-live="polite"></pre></section><section><h2>Communication (local, rule-based)</h2><form id="ask"><input id="question" maxlength="500" required placeholder="Ask about identity, goals, memories or values"><button>Ask</button></form><pre id="answer" aria-live="polite"></pre></section><section><h2>Memory and reflection</h2><pre id="log"></pre><button id="export">Export state</button><button id="reset">Reset experiment</button></section>
 <script>
 const key='sb-cognitive-lab-v1';
 const fresh=()=>({id:crypto.randomUUID(),created:new Date().toISOString(),cycle:0,goal:'Explore',memory:[],counts:{Explore:0,Review:0,Consolidate:0},reviewed:0});
@@ -18,10 +18,10 @@ function add(type,text){s.memory.push({cycle:s.cycle,time:new Date().toISOString
 function render(){el('state').textContent=JSON.stringify({identity:s.id,created:s.created,cycle:s.cycle,goal:s.goal,retainedMemories:s.memory.length,actionCounts:s.counts,simulatedDrives:s.drives,learnedValues:s.values,longTermMemories:s.archive.length,priorities:s.priorities},null,2)+(el('state').dataset.warning||'');el('log').textContent=s.memory.slice(-30).reverse().map(m=>'['+m.cycle+'] '+m.type+': '+m.text).join('\n')}
 function cycle(){
 s.cycle++;
-const pending=s.memory.filter(m=>m.type==='observation'&&!m.reviewed);
+const pending=s.memory.filter(m=>(m.type==='observation'||m.type==='research')&&!m.reviewed);
 s.drives.curiosity=Math.min(1,s.drives.curiosity+0.05);
 s.drives.uncertainty=Math.min(1,pending.length/5);
-const candidates=[{name:'Explore',score:s.drives.curiosity},{name:'Consolidate',score:s.memory.filter(m=>m.type==='observation'&&m.reviewed&&!m.archived).length?0.8:-10}];
+const candidates=[{name:'Explore',score:s.drives.curiosity},{name:'Consolidate',score:s.memory.filter(m=>(m.type==='observation'||m.type==='research')&&m.reviewed&&!m.archived).length?2.5:-10}];
 for(const m of pending.slice(0,10))candidates.push({name:'Investigate: '+m.text,kind:'Review',memory:m,score:1+s.drives.uncertainty});
 for(const a of candidates){a.kind??=a.name;a.value=a.memory?.value||(a.kind==="Consolidate"?"knowledge":"curiosity");a.score+=0.5*(s.priorities[a.value]||0);a.score+=Math.max(-0.5,Math.min(0.5,s.values[a.kind]||0))}
 candidates.sort((a,b)=>b.score-a.score);const chosen=candidates[0];s.goal=chosen.name;s.lastGoal=chosen.kind;s.lastValue=chosen.value;s.counts[chosen.kind]=(s.counts[chosen.kind]||0)+1;
@@ -45,5 +45,10 @@ else if(/goal|why|reason/.test(q))a='Current goal: '+s.goal+'. Latest recorded r
 else if(/conscious|feel|sentien/.test(q))a='This architecture does not establish subjective experience.';
 else a='I cannot interpret that question yet. Ask about identity, memory, values or goals.';
 el('answer').textContent=a;};
+let researchController=null;
+el('suggest').onclick=()=>{const topics={beauty:'Aesthetics',curiosity:'Curiosity',knowledge:'Epistemology',connection:'Social connection'};el('topic').value=(s.goal.startsWith('Investigate: ')?s.goal.slice(13):topics[Object.keys(s.priorities).sort((a,b)=>s.priorities[b]-s.priorities[a])[0]]).slice(0,150)};
+el('cancel').onclick=()=>researchController?.abort();
+el('research').onsubmit=async e=>{e.preventDefault();if(researchController)return;const q=el('topic').value.trim();if(!q)return;const controller=new AbortController();researchController=controller;el('search').disabled=true;el('researchStatus').textContent='Searching Wikipedia...';const timeout=setTimeout(()=>controller.abort(),12000);
+try{const url=new URL('https://en.wikipedia.org/w/api.php');url.search=new URLSearchParams({action:'query',generator:'search',gsrsearch:q,gsrlimit:'3',prop:'extracts',exintro:'1',explaintext:'1',exchars:'600',format:'json',origin:'*'});const response=await fetch(url,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();const pages=Object.values(data.query?.pages||{}).sort((a,b)=>a.index-b.index);const lines=[];for(const p of pages){if(!p.extract)continue;const source='https://en.wikipedia.org/?curid='+p.pageid;const entry=p.title+': '+p.extract+' | Source: '+source;add('research',entry);lines.push(entry)}el('researchStatus').textContent=lines.join('\n\n')||'No summaries found.';save()}catch(err){el('researchStatus').textContent=controller.signal.aborted?'Research cancelled or timed out.':'Research unavailable: '+err.message}finally{clearTimeout(timeout);researchController=null;el('search').disabled=false}};
 save();
 </script></html>
