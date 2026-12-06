@@ -1,13 +1,14 @@
 name: Cognitive worker
 on:
+  push:
+    branches: [experimental-ai]
+    paths:
+      - '.github/workflows/cognitive-worker.yml'
   workflow_dispatch:
 permissions:
-  contents: write
-concurrency:
-  group: cognitive-worker-state
-  cancel-in-progress: false
+  contents: read
 jobs:
-  cycle:
+  validate:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -18,11 +19,10 @@ jobs:
         with:
           node-version: '22'
       - run: node cognitive-tests.mjs
-      - run: node cognitive-worker.mjs
-      - name: Preserve learned state
+      - name: Validate two independent executions
         run: |
-          git config user.name "cognitive-worker"
-          git config user.email "cognitive-worker@users.noreply.github.com"
-          git add cognitive-state.json
-          git diff --cached --quiet || git commit -m "Preserve cognitive cycle state"
-          git push origin HEAD:experimental-ai
+          export COGNITIVE_STATE_PATH="$RUNNER_TEMP/cognitive-state.json"
+          node cognitive-worker.mjs >/dev/null
+          node -e 'const s=require(process.env.COGNITIVE_STATE_PATH); if(s.cycle!==1||!s.memory.length)process.exit(1); require("fs").writeFileSync(process.env.COGNITIVE_STATE_PATH+".id",s.id)'
+          node cognitive-worker.mjs >/dev/null
+          node -e 'const s=require(process.env.COGNITIVE_STATE_PATH); if(s.cycle!==2||s.id!==require("fs").readFileSync(process.env.COGNITIVE_STATE_PATH+".id","utf8"))process.exit(1); console.log("Identity and cycle persistence verified")'
