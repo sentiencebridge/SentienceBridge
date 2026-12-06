@@ -1,0 +1,34 @@
+name: Ask cognitive worker
+on:
+  workflow_dispatch:
+    inputs:
+      question:
+        description: Question (non-sensitive; workflow metadata may be public)
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  answer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: experimental-ai
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Retrieve and examine memory
+        env:
+          COGNITIVE_DATABASE_URL: ${{ secrets.COGNITIVE_DATABASE_URL }}
+          COGNITIVE_QUESTION: ${{ inputs.question }}
+        run: |
+          set -euo pipefail
+          export PGCONNECT_TIMEOUT=15
+          export COGNITIVE_STATE_PATH="$RUNNER_TEMP/cognitive-state.json"
+          psql "$COGNITIVE_DATABASE_URL" -X -qAt -v ON_ERROR_STOP=1 -c "select snapshot from cognitive_private.state where slot='primary'" > "$COGNITIVE_STATE_PATH"
+          node cognitive-communicate.mjs > "$RUNNER_TEMP/answer.json"
+          node -e 'const a=JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP+"/answer.json")); console.log(JSON.stringify({cycle:a.cycle,answer:a.answer,evidenceCount:a.evidence.length,limitation:a.limitation}))'
+          rm -f "$COGNITIVE_STATE_PATH" "$RUNNER_TEMP/answer.json"
