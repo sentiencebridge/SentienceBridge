@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sentience Bridge — Cognitive Lab</title>
+<style>body{background:#10131c;color:#e4e8f2;font:16px system-ui;max-width:780px;margin:auto;padding:24px}section{border:1px solid #394254;border-radius:12px;padding:16px;margin:16px 0}button,input{font:inherit;padding:10px;margin:5px;border-radius:8px}input{max-width:90%;width:420px}button{cursor:pointer}pre{white-space:pre-wrap;color:#aabce8}small{color:#aab4c7}</style>
+<h1>Cognitive Lab / 001</h1><p>Experimental rule-based cognitive architecture. No claim of subjective experience.</p>
+<section><h2>Self-model</h2><pre id="state"></pre><button id="step">Run one cycle</button><button id="run">Start cycles</button><button id="stop">Stop</button></section>
+<section><h2>Environment</h2><form id="form"><input id="observation" maxlength="500" required placeholder="Provide an observation"><button>Observe</button></form><small>Observations are stored only in this browser. Do not enter private information.</small></section>
+<section><h2>Memory and reflection</h2><pre id="log"></pre><button id="export">Export state</button><button id="reset">Reset experiment</button></section>
+<script>
+const key='sb-cognitive-lab-v1';
+const fresh=()=>({id:crypto.randomUUID(),created:new Date().toISOString(),cycle:0,goal:'Explore',memory:[],counts:{Explore:0,Review:0,Consolidate:0},reviewed:0});
+let s;try{s=JSON.parse(localStorage.getItem(key))||fresh();if(!s.counts||!Array.isArray(s.memory))s=fresh()}catch{s=fresh()}
+let timer=null;const el=id=>document.getElementById(id);
+function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{el('state').dataset.warning='Storage unavailable; export to preserve state.'}render()}
+function add(type,text){s.memory.push({cycle:s.cycle,time:new Date().toISOString(),type,text});if(s.memory.length>500)s.memory.shift()}
+function render(){el('state').textContent=JSON.stringify({identity:s.id,created:s.created,cycle:s.cycle,goal:s.goal,retainedMemories:s.memory.length,actionCounts:s.counts},null,2)+(el('state').dataset.warning||'');el('log').textContent=s.memory.slice(-30).reverse().map(m=>'['+m.cycle+'] '+m.type+': '+m.text).join('\n')}
+function cycle(){s.cycle++;const observations=s.memory.filter(m=>m.type==='observation');const pending=observations.filter(m=>!m.reviewed);const scores={Explore:1/(1+s.counts.Explore),Review:pending.length?2:0,Consolidate:observations.length&&s.cycle%5===0?3:0};s.goal=Object.keys(scores).sort((a,b)=>scores[b]-scores[a])[0];s.counts[s.goal]++;let reflection;if(s.goal==='Review'){pending[0].reviewed=true;s.reviewed++;reflection='Reviewed observation: '+pending[0].text}else if(s.goal==='Consolidate'){reflection='Retained '+observations.length+' observations; reviewed '+s.reviewed+' in total.'}else{reflection='No new observation selected; awaiting environmental input.'}add('reflection',reflection+' | Goal scores: '+JSON.stringify(scores));save()}
+el('form').onsubmit=e=>{e.preventDefault();const v=el('observation').value.trim();if(v){add('observation',v);el('observation').value='';save()}};
+el('step').onclick=cycle;el('run').onclick=()=>{if(timer===null)timer=setInterval(cycle,3000)};el('stop').onclick=()=>{clearInterval(timer);timer=null};
+el('reset').onclick=()=>{if(confirm('Erase this browser experiment?')){el('stop').click();s=fresh();save()}};
+el('export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='cognitive-lab-state.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+save();
+</script></html>
