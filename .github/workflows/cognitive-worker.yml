@@ -1,0 +1,45 @@
+name: Cognitive worker
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cognitive-worker.yml'
+permissions:
+  contents: read
+concurrency:
+  group: cognitive-worker-state
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: experimental-ai
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node cognitive-tests.mjs
+      - name: Connect and preserve cognitive state
+        env:
+          COGNITIVE_DATABASE_URL: ${{ secrets.COGNITIVE_DATABASE_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$COGNITIVE_DATABASE_URL"
+          export COGNITIVE_STATE_PATH="$RUNNER_TEMP/cognitive-state.json"
+          export PGCONNECT_TIMEOUT=15
+          db() { psql "$COGNITIVE_DATABASE_URL" -X -qAt -v ON_ERROR_STOP=1 "$@"; }
+          db -c "select snapshot from cognitive_private.state where slot='primary'" > "$COGNITIVE_STATE_PATH"
+          if [ ! -s "$COGNITIVE_STATE_PATH" ]; then rm "$COGNITIVE_STATE_PATH"; fi
+          node cognitive-worker.mjs >/dev/null
+          db -v snapshot="$(cat "$COGNITIVE_STATE_PATH")" <<'SQL'
+          insert into cognitive_private.state(slot,snapshot) values ('primary', :'snapshot'::jsonb)
+          on conflict(slot) do update set snapshot=excluded.snapshot,updated_at=now();
+          SQL
+          db -c "select snapshot from cognitive_private.state where slot='primary'" > "$RUNNER_TEMP/reloaded.json"
+          node -e 'const fs=require("fs");const a=JSON.parse(fs.readFileSync(process.env.COGNITIVE_STATE_PATH));const b=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/reloaded.json"));if(a.id!==b.id||a.cycle!==b.cycle)process.exit(1);console.log("Persistent identity and cycle verified")'
