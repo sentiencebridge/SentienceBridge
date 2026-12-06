@@ -1,0 +1,28 @@
+name: Cognitive worker
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: cognitive-worker-state
+  cancel-in-progress: false
+jobs:
+  cycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: experimental-ai
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node cognitive-tests.mjs
+      - run: node cognitive-worker.mjs
+      - name: Preserve learned state
+        run: |
+          git config user.name "cognitive-worker"
+          git config user.email "cognitive-worker@users.noreply.github.com"
+          git add cognitive-state.json
+          git diff --cached --quiet || git commit -m "Preserve cognitive cycle state"
+          git push origin HEAD:experimental-ai
