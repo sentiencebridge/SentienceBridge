@@ -1,5 +1,9 @@
 name: Ask cognitive worker
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cognitive-communicate.yml'
   workflow_dispatch:
     inputs:
       question:
@@ -23,7 +27,7 @@ jobs:
       - name: Retrieve and examine memory
         env:
           COGNITIVE_DATABASE_URL: ${{ secrets.COGNITIVE_DATABASE_URL }}
-          COGNITIVE_QUESTION: ${{ inputs.question }}
+          COGNITIVE_QUESTION: ${{ inputs.question || 'What have you learned about beauty?' }}
         run: |
           set -euo pipefail
           export PGCONNECT_TIMEOUT=15
