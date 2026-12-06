@@ -8,7 +8,7 @@ on:
     paths:
       - '.github/workflows/cognitive-worker.yml'
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: cognitive-worker-state
   cancel-in-progress: false
@@ -20,13 +20,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: experimental-ai
+          path: engine
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: node cognitive-tests.mjs
+        working-directory: engine
       - name: Connect and preserve cognitive state
         env:
           COGNITIVE_DATABASE_URL: ${{ secrets.COGNITIVE_DATABASE_URL }}
+        working-directory: engine
         shell: bash
         run: |
           set -euo pipefail
@@ -37,9 +40,19 @@ jobs:
           db -c "select snapshot from cognitive_private.state where slot='primary'" > "$COGNITIVE_STATE_PATH"
           if [ ! -s "$COGNITIVE_STATE_PATH" ]; then rm "$COGNITIVE_STATE_PATH"; fi
           node cognitive-worker.mjs >/dev/null
-          db -v snapshot="$(cat "$COGNITIVE_STATE_PATH")" <<'SQL'
-          insert into cognitive_private.state(slot,snapshot) values ('primary', :'snapshot'::jsonb)
-          on conflict(slot) do update set snapshot=excluded.snapshot,updated_at=now();
-          SQL
+          { printf "insert into cognitive_private.state(slot,snapshot) values ('primary', convert_from(decode('"; base64 -w0 "$COGNITIVE_STATE_PATH"; printf "','base64'),'UTF8')::jsonb) on conflict(slot) do update set snapshot=excluded.snapshot,updated_at=now();\n"; } | db
           db -c "select snapshot from cognitive_private.state where slot='primary'" > "$RUNNER_TEMP/reloaded.json"
           node -e 'const fs=require("fs");const a=JSON.parse(fs.readFileSync(process.env.COGNITIVE_STATE_PATH));const b=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/reloaded.json"));if(a.id!==b.id||a.cycle!==b.cycle)process.exit(1);console.log("Persistent identity and cycle verified")'
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+      - name: Publish limited telemetry
+        working-directory: site
+        run: |
+          node -e 'const fs=require("fs");const s=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/reloaded.json"));fs.writeFileSync("cognitive-telemetry.json",JSON.stringify({identity:s.id,created:s.created,cycle:s.cycle,updated:s.updated,memories:s.memory.length,searched:s.searched.length}))'
+          git config user.name "cognitive-worker"
+          git config user.email "cognitive-worker@users.noreply.github.com"
+          git add cognitive-telemetry.json
+          git diff --cached --quiet || git commit -m "Update public cognitive telemetry"
+          git push origin HEAD:main
