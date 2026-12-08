@@ -1,0 +1,40 @@
+// Deterministic, local English question answering. No remote model calls.
+const words = s => (String(s||'').toLowerCase().match(/[a-z0-9]+/g)||[]);
+const stop = new Set(['what','did','you','about','the','a','an','is','are','of','to','and','in','on','for','tell','me','have','learned','learn','know','today','recently','please','that','it','why','do','your','was']);
+export function understand(question, context={}) {
+ const q=String(question||'').trim().slice(0,500);
+ const lower=q.toLowerCase();
+ const intent=/\b(improv|architecture|structure|recommend)\w*/.test(lower)?'improvement':/\b(uncertain|unknown|not sure)\b/.test(lower)?'uncertainty':/\b(learn|research|studied|discover|know|remember)\w*/.test(lower)?'memory':'unknown';
+ let terms=words(q).filter(w=>!stop.has(w)&&w.length>2);
+ if(!terms.length && /\b(that|it|topic)\b/.test(lower))terms=context.lastTerms||[];
+ return {intent,terms:[...new Set(terms)].slice(0,12),question:q};
+}
+function excerpt(s){return String(s||'').replace(/\s+/g,' ').slice(0,350)}
+export function answer(state,question,context={}){
+ const parsed=understand(question,context);
+ const next={lastTerms:parsed.terms,lastIntent:parsed.intent};
+ if(parsed.intent==='improvement'){
+  const report=state?.lastImprovement||state?.lastAdvice||state?.improvementJournal?.at?.(-1);
+  return {text:report?'My latest improvement report says: '+excerpt(JSON.stringify(report)):'I do not have a verified improvement recommendation available.',sources:[],known:!!report,context:next};
+ }
+ if(parsed.intent==='unknown')return {text:'I can answer questions about my research memories and improvement reports. What topic would you like to ask about?',sources:[],known:false,context:next};
+ const entries=Array.isArray(state?.memory)?state.memory:[];
+ const scored=entries.map((m,i)=>({m,i,score:parsed.terms.reduce((n,t)=>n+(words(m.text).includes(t)?1:0),0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||b.i-a.i).slice(0,3);
+ if(!scored.length)return {text:'I cannot find supporting information in my stored memories for that question.',sources:[],known:false,context:next};
+ const sources=scored.map(x=>({index:x.i,url:typeof x.m.source==='string'?x.m.source:null}));
+ return {text:'My stored research includes: '+scored.map(x=>excerpt(x.m.text)).join(' '),sources,known:true,context:next};
+}
+export function converse(state,question,session={}){
+ const result=answer(state,question,session.context||{});
+ return {...result,session:{context:result.context,turns:Math.min(20,(session.turns||0)+1)}};
+}
+export function benchmark(state,cases){
+ const results=cases.map(c=>{const r=answer(state,c.question);return {question:c.question,expectedKnown:c.known,actualKnown:r.known,pass:r.known===c.known}});
+ const passed=results.filter(r=>r.pass).length;
+ return {passed,total:results.length,accuracy:results.length?passed/results.length:null,results};
+}
+export function suggestLanguageImprovement(report){
+ if(!report?.total)return {recommendation:'Collect labeled question-answer test cases before assessing language quality.'};
+ if(report.accuracy<0.8)return {recommendation:'Improve intent recognition and memory retrieval; rerun the same held-out questions.',observedAccuracy:report.accuracy};
+ return {recommendation:'Expand the held-out benchmark with paraphrases and follow-up questions.',observedAccuracy:report.accuracy};
+}
