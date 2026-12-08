@@ -21,7 +21,10 @@ export function buildEvidenceGraph(memories, limit = 200) {
       // Permit one short, comma-delimited subject aside without treating it as a relation.
       // The complete original sentence remains the evidence quote.
       const candidate = sentence.replace(/^([A-Za-z][A-Za-z -]{1,60}?),\s+(?:a|an|the)\s+[A-Za-z][A-Za-z -]{1,60}?,\s+(?=(?:is defined as|refers to|consists of|is composed of|includes|involves|is|are|causes|supports|contradicts|can support|may support|can cause|may cause)\b)/i, "$1 ");
-      const match = candidate.match(relation);
+      // Extract only the explicit main clause before a descriptive relative clause.
+      // Do not infer a separate relation from the 'which' clause.
+      const mainClause = candidate.replace(/,\\s+which\\s+[^.!?]{1,160}[.!?]?$/i, "");
+      const match = mainClause.match(relation);
       if (!match) continue;
       const [, subject, verb, article, object] = match;
       const s = normalize(subject), o = normalize(object);
