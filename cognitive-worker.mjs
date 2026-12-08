@@ -6,6 +6,7 @@ import {learnLanguage} from './language-learning.mjs';
 import {reflectOnMemory} from './cognitive-memory-recall.mjs';
 import {reflectAndPlan,addCuriosity} from './cognitive-metacognition.mjs';
 import {reasonAndJournal} from './cognitive-reasoning.mjs';
+import {recordAdvice} from './cognitive-self-improvement.mjs';
 const path=process.env.COGNITIVE_STATE_PATH||'cognitive-state.json';
 let s;
 try{s=JSON.parse(await readFile(path,'utf8'))}catch(e){if(e.code!=='ENOENT')throw e;s={id:randomUUID(),created:new Date().toISOString(),cycle:0,graph:{},neural:{},language:{},memory:[],searched:[],frontier:['Aesthetics','Curiosity','Epistemology','Social connection']}}
@@ -28,6 +29,7 @@ if(topic&&s.searched.length<1000){
 s.lastReflection=reflectAndPlan(s);
 s.lastReflection.questionsAdded=addCuriosity(s,s.lastReflection,{maxNew:1});
 s.lastReasoning=reasonAndJournal(s);
+recordAdvice(s);
 s.cycle++;s.updated=new Date().toISOString();
 await writeFile(path+'.tmp',JSON.stringify(s),{mode:0o600});await rename(path+'.tmp',path);
 console.log(JSON.stringify({id:s.id,cycle:s.cycle,memories:s.memory.length,topic:topic||null,recallMatches:s.lastRecall?.evidence?.length??0}));

@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {evaluateArchitecture,recordAdvice} from './cognitive-self-improvement.mjs';
+const s={cycle:10,memory:[{text:'sample'}],searched:['A'],frontier:['A'],lastRecall:{evidence:[]},reasoningJournal:[{status:'insufficient_evidence'},{status:'candidate_requires_verification'}],language:{size:20},neural:{steps:100},graph:{nodes:{a:1}}};
+const before=JSON.stringify(s);
+const result=evaluateArchitecture(s);
+assert.equal(JSON.stringify(s),before,'evaluation must be read only');
+assert.equal(result.measurements.memoryCount,1);
+assert.ok(result.proposals.some(p=>p.id==='retrieval-coverage'));
+assert.ok(result.proposals.every(p=>p.status==='proposed_for_human_review'));
+assert.equal(recordAdvice(s).cycle,10);
+assert.equal(s.improvementJournal.length,1);
+for(let i=0;i<55;i++)recordAdvice(s);
+assert.equal(s.improvementJournal.length,50);
+assert.deepEqual(s.graph,{nodes:{a:1}});
+assert.equal(evaluateArchitecture({}).measurements.recallMatches,null);
+console.log('Self improvement advisor tests passed');
