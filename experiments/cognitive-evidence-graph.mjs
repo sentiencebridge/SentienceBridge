@@ -7,6 +7,7 @@ export function buildEvidenceGraph(memories, limit = 200) {
   const normalize = s => s.trim().toLowerCase().replace(/\s+/g, " ");
   const weakSubjects = /^(it|this|that|they|we|i|you|there|these|those)$/i;
   const vagueObject = /^(?:more recent development|recent development|new development|important thing|something|anything|this|that|it|one|thing)$/i;
+  const vagueSubject = /^(?:(?:a|an|the) )?(?:more recent development|recent development|new development|important thing|something|anything|this|that|it|one|thing)$/i;
   const relation = /^([A-Za-z][A-Za-z -]{1,60}?)\s+(is|are|causes|supports|contradicts|can support|may support|can cause|may cause)\s+((?:a|an|the)\s+)?([A-Za-z][A-Za-z -]{1,80}?)\s*[.!?]?$/i;
   for (const [index, memory] of memories.slice(0, limit).entries()) {
     const raw = typeof memory?.text === "string" ? memory.text.slice(0, 4000) : "";
@@ -21,7 +22,7 @@ export function buildEvidenceGraph(memories, limit = 200) {
       if (!match) continue;
       const [, subject, verb, article, object] = match;
       const s = normalize(subject), o = normalize(object);
-      if (s === o || weakSubjects.test(s) || weakSubjects.test(o) || vagueObject.test(o)) continue;
+      if (s === o || weakSubjects.test(s) || vagueSubject.test(s) || weakSubjects.test(o) || vagueObject.test(o)) continue;
       // Preserve modal uncertainty rather than silently upgrading a possibility to fact.
       const uncertain = /^(can|may) /i.test(verb);
       const p = normalize(verb.replace(/^(can|may) /i, ""));
