@@ -27,4 +27,15 @@ assert.equal(chain.certainty, "possible-indirect-connection");
 assert.equal(chain.evidence.length, 2);
 assert.equal(describeEvidencePath([]), null);
 assert.equal(findContradictions(buildEvidenceGraph([{text:"Memory supports reasoning."}])).length, 0);
+
+const formatted = buildEvidenceGraph([
+ { text: "Research is a process.\\nLearning may support adaptation.", source: "structured-note" },
+ { text: "Adaptation can cause change.", source: "structured-note-2" }
+]);
+assert.equal(formatted.length, 3);
+assert.equal(formatted[0].object, "process");
+assert.equal(formatted[1].modality, "possible");
+assert.equal(formatted[2].modality, "possible");
+assert.equal(formatted[1].evidence.source, "structured-note");
+assert.equal(buildEvidenceGraph([{text:"It is a process."}]).length, 0);
 console.log("Evidence graph prototype fixtures passed");
