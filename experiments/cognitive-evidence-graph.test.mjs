@@ -52,4 +52,13 @@ const sameSourcePath = findEvidencePaths(buildEvidenceGraph([
  {text:"Reasoning supports learning.",source:"same"}
 ]),"memory","learning");
 assert.equal(sameSourcePath.length,0);
+const definitions = buildEvidenceGraph([
+ {text:"Curiosity is defined as a desire to learn.",source:"definition-a"},
+ {text:"Inquiry refers to systematic investigation.",source:"definition-b"},
+ {text:"Curiosity might refer to an emotion.",source:"unqualified"},
+ {text:"It refers to an idea.",source:"pronoun"}
+]);
+assert.deepEqual(definitions.map(e=>e.predicate),["is defined as","refers to"]);
+assert.equal(definitions[0].evidence.quote,"Curiosity is defined as a desire to learn.");
+assert.equal(definitions[1].evidence.source,"definition-b");
 console.log("Evidence graph prototype fixtures passed");
