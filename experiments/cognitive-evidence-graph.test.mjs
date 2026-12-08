@@ -89,4 +89,14 @@ assert.equal(relativeClauses.length,2);
 assert.equal(relativeClauses[0].evidence.quote,"Curiosity supports learning, which can improve understanding.");
 assert.equal(findEvidencePaths(relativeClauses,"curiosity","adaptation").length,1);
 assert.equal(findEvidencePaths(relativeClauses,"curiosity","understanding").length,0);
+const explanatory = buildEvidenceGraph([
+ {text:"Curiosity supports exploration because people seek knowledge.",source:"explanation-a"},
+ {text:"Exploration supports discovery.",source:"explanation-b"},
+ {text:"Curiosity might support secrecy because of unknown reasons.",source:"explanation-c"},
+ {text:"It supports secrets because it is hidden.",source:"explanation-d"}
+]);
+assert.equal(explanatory.length,2);
+assert.equal(explanatory[0].evidence.quote,"Curiosity supports exploration because people seek knowledge.");
+assert.equal(findEvidencePaths(explanatory,"curiosity","discovery").length,1);
+assert.equal(findEvidencePaths(explanatory,"people","knowledge").length,0);
 console.log("Evidence graph prototype fixtures passed");
