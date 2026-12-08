@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {reflectAndPlan,addCuriosity} from './cognitive-metacognition.mjs';
+const s={cycle:8,memory:[{text:'Epistemology: Knowledge concerns justified belief.',source:'https://example.org/1'}],searched:['Epistemology'],frontier:['Epistemology','Justification'],graph:{nodes:{a:1}},neural:{steps:5},language:{size:4}};
+const original=JSON.stringify(s);
+const r=reflectAndPlan(s);
+assert.equal(JSON.stringify(s),original,'reflection must be read-only');
+assert.equal(r.topic,'Justification');
+assert.equal(r.evidenceCount,0);
+assert.equal(r.assessment,'insufficient_retrieved_evidence');
+assert.equal(addCuriosity(s,r),1);
+assert.equal(addCuriosity(s,r),1,'second distinct question can be added');
+assert.equal(addCuriosity(s,r),0,'no duplicate questions');
+assert.equal(s.graph.nodes.a,1);assert.equal(s.neural.steps,5);assert.equal(s.language.size,4);
+const matched=reflectAndPlan({...s,frontier:['Justification'],memory:[{text:'Justification: Evidence supports beliefs.',source:'https://example.org/2'}]});
+assert.equal(matched.evidenceCount,1);
+assert.equal(matched.assessment,'related_evidence_found_not_verified');
+console.log('Metacognition and curiosity tests passed');
