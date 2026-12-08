@@ -4,9 +4,9 @@ const stop = new Set(['what','did','you','about','the','a','an','is','are','of',
 export function understand(question, context={}) {
  const q=String(question||'').trim().slice(0,500);
  const lower=q.toLowerCase();
- const intent=/\b(improv|architecture|structure|recommend)\w*/.test(lower)?'improvement':/\b(uncertain|unknown|not sure)\b/.test(lower)?'uncertainty':/\b(learn|research|studied|discover|know|remember)\w*/.test(lower)?'memory':'unknown';
+ const intent=/\b(improv|architecture|structure|recommend)\w*/.test(lower)?'improvement':/\b(uncertain|unknown|not sure)\b/.test(lower)?'uncertainty':/\b(learn|research|studied|discover|know|remember)\w*/.test(lower)?'memory':(/\b(that|it|topic)\b/.test(lower)&&context.lastIntent==='memory'?'memory':'unknown');
  let terms=words(q).filter(w=>!stop.has(w)&&w.length>2);
- if(!terms.length && /\b(that|it|topic)\b/.test(lower))terms=context.lastTerms||[];
+ if(/\b(that|it|topic)\b/.test(lower)&&context.lastTerms?.length)terms=context.lastTerms;
  return {intent,terms:[...new Set(terms)].slice(0,12),question:q};
 }
 function excerpt(s){return String(s||'').replace(/\s+/g,' ').slice(0,350)}
