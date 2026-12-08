@@ -37,3 +37,37 @@ export function findEvidencePaths(edges, start, end, maxPaths = 10) {
   }
   return paths.slice(0, maxPaths);
 }
+
+/**
+ * Flag explicit opposing claims about the same subject/object pair.
+ * A flag requests review; it does not decide which source is correct.
+ */
+export function findContradictions(edges) {
+  const opposites = new Map([["supports", "contradicts"], ["contradicts", "supports"]]);
+  const flags = [];
+  const seen = new Set();
+  for (const edge of edges) {
+    const opposite = opposites.get(edge.predicate);
+    if (!opposite) continue;
+    for (const other of edges) {
+      if (other.predicate !== opposite || edge.subject !== other.subject || edge.object !== other.object) continue;
+      if (edge.evidence.memoryIndex === other.evidence.memoryIndex) continue;
+      const key = [edge.subject, edge.object, ...[edge.evidence.memoryIndex, other.evidence.memoryIndex].sort((a,b)=>a-b)].join("|");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      flags.push({ subject: edge.subject, object: edge.object, evidence: [edge.evidence, other.evidence], status: "conflicting-evidence" });
+    }
+  }
+  return flags;
+}
+
+/** Never present a multi-hop association as a proven causal conclusion. */
+export function describeEvidencePath(path) {
+  if (!Array.isArray(path) || path.length === 0 || path.length > 2) return null;
+  return {
+    relation: path.map(edge => ({ subject: edge.subject, predicate: edge.predicate, object: edge.object })),
+    evidence: path.map(edge => edge.evidence),
+    certainty: path.length === 1 ? "explicit-source-claim" : "possible-indirect-connection",
+    caveat: path.length === 2 ? "Two source claims form a path; the combined conclusion is not independently established." : "This is a source claim, not an independently verified fact."
+  };
+}
