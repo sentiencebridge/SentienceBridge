@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {reasonAndJournal} from './cognitive-reasoning.mjs';
+const s={cycle:9,lastReflection:{topic:'Epistemology',questions:[{question:'What evidence supports epistemology?'}]},memory:[{text:'Epistemology concerns knowledge.',source:'https://example.org/a'}],graph:{nodes:{x:1}},neural:{steps:2},language:{size:1}};
+const before=JSON.stringify({memory:s.memory,graph:s.graph,neural:s.neural,language:s.language});
+const result=reasonAndJournal(s);
+assert.equal(result.status,'candidate_requires_verification');
+assert.deepEqual(result.supportingSources,['https://example.org/a']);
+assert.deepEqual(result.conflictingSources,[]);
+assert.equal(s.reasoningJournal.length,1);
+assert.equal(JSON.stringify({memory:s.memory,graph:s.graph,neural:s.neural,language:s.language}),before);
+for(let i=0;i<110;i++)reasonAndJournal(s);
+assert.equal(s.reasoningJournal.length,100);
+const empty=reasonAndJournal({cycle:1,memory:[],lastReflection:{topic:'Unknown'}});
+assert.equal(empty.status,'insufficient_evidence');
+console.log('Reasoning journal tests passed');
