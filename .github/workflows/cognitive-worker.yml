@@ -1,5 +1,5 @@
 name: Cognitive worker
-# Activation: memory recall upgrade merged into experimental-ai.
+# Health-check activation: verify upgraded experimental-ai worker and persistent state.
 on:
   schedule:
     - cron: '17,47 * * * *'
