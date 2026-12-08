@@ -61,4 +61,14 @@ const definitions = buildEvidenceGraph([
 assert.deepEqual(definitions.map(e=>e.predicate),["is defined as","refers to"]);
 assert.equal(definitions[0].evidence.quote,"Curiosity is defined as a desire to learn.");
 assert.equal(definitions[1].evidence.source,"definition-b");
+const ordinaryRelations = buildEvidenceGraph([
+ {text:"Curiosity involves exploration.",source:"natural-a"},
+ {text:"Exploration includes observation.",source:"natural-b"},
+ {text:"Learning consists of practice.",source:"natural-c"},
+ {text:"Research is composed of inquiry.",source:"natural-d"},
+ {text:"It includes secrets.",source:"unsafe"}
+]);
+assert.deepEqual(ordinaryRelations.map(e=>e.predicate),["involves","includes","consists of","is composed of"]);
+assert.equal(findEvidencePaths(ordinaryRelations,"curiosity","observation").length,1);
+assert.equal(findEvidencePaths(ordinaryRelations,"curiosity","observation")[0].length,2);
 console.log("Evidence graph prototype fixtures passed");
