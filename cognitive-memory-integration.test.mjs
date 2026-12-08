@@ -11,7 +11,7 @@ try{
  await writeFile(statePath,JSON.stringify(before));
  // Inject a deterministic fake Wikipedia response in a child process. No network or database writes.
  const preload=join(dir,'mock-fetch.mjs');
- await writeFile(preload,"globalThis.fetch=async()=>({ok:true,json:async()=>({query:{pages:{'99':{title:'Curiosity',extract:'Learning through exploration.',pageid:99}}}}})});");
+ await writeFile(preload,"globalThis.fetch=async()=>({ok:true,json:async()=>({query:{pages:{'99':{title:'Curiosity',extract:'Learning through exploration.',pageid:99}}}})});");
  const worker=fileURLToPath(new URL('./cognitive-worker.mjs',import.meta.url));
  const run=spawnSync(process.execPath,['--import',preload,worker],{env:{...process.env,COGNITIVE_STATE_PATH:statePath},encoding:'utf8'});
  assert.equal(run.status,0,run.stderr);
