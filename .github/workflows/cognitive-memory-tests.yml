@@ -1,0 +1,25 @@
+name: Cognitive memory recall verification
+on:
+  pull_request:
+    paths:
+      - 'cognitive-memory-*.mjs'
+      - 'cognitive-worker.mjs'
+      - 'associative-learning.mjs'
+      - 'neural-learning.mjs'
+      - 'language-learning.mjs'
+      - '.github/workflows/cognitive-memory-tests.yml'
+  workflow_dispatch:
+jobs:
+  memory-tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Unit tests
+        run: node cognitive-memory-recall.test.mjs
+      - name: Integration test with actual learning modules and isolated state
+        run: node cognitive-memory-integration.test.mjs
