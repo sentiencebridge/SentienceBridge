@@ -24,7 +24,10 @@ export function buildEvidenceGraph(memories, limit = 200) {
       // Extract only the explicit main clause before a descriptive relative clause.
       // Do not infer a separate relation from the 'which' clause.
       const mainClause = candidate.replace(/,\s+which\s+[^.!?]{1,160}[.!?]?$/i, "");
-      const match = mainClause.match(relation);
+      // A causal explanation can follow an explicit claim, but it must not
+      // become a second asserted graph edge without independent evidence.
+      const boundedClaim = mainClause.replace(/\\s+because\\s+[^.!?]{1,160}[.!?]?$/i, "");
+      const match = boundedClaim.match(relation);
       if (!match) continue;
       const [, subject, verb, article, object] = match;
       const s = normalize(subject), o = normalize(object);
