@@ -10,7 +10,10 @@ export function buildEvidenceGraph(memories, limit = 200) {
   for (const [index, memory] of memories.slice(0, limit).entries()) {
     const raw = typeof memory?.text === "string" ? memory.text.slice(0, 4000) : "";
     // Separate paragraphs and sentence boundaries, retaining the original quote.
-    const sentences = raw.split(/(?<=[.!?])\s+|\n+/).slice(0, 80);
+    // Research memories often begin with a document title followed by a colon.
+    // Strip only that heading; never treat a heading alone as a factual edge.
+    const body = raw.replace(/^[^:\\n]{2,100}:\\s*/, "");
+    const sentences = body.split(/(?<=[.!?])\\s+|\\n+/).slice(0, 80);
     for (const original of sentences) {
       const sentence = original.trim();
       const match = sentence.match(relation);
