@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'cognitive-metacognition*'
+      - 'cognitive-reasoning*'
       - 'cognitive-worker.mjs'
       - '.github/workflows/cognitive-metacognition.yml'
 jobs:
@@ -14,5 +15,6 @@ jobs:
         with:
           node-version: '22'
       - run: node cognitive-metacognition.test.mjs
+      - run: node cognitive-reasoning.test.mjs
       - run: node cognitive-memory-recall.test.mjs
       - run: node cognitive-memory-integration.test.mjs
