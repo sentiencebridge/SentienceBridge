@@ -8,6 +8,7 @@ assert.equal(r.topic,'Justification');
 assert.equal(r.evidenceCount,0);
 assert.equal(r.assessment,'insufficient_retrieved_evidence');
 assert.equal(addCuriosity(s,r),1);
+assert.equal(addCuriosity(s,r),1,'second distinct question can be added');
 assert.equal(addCuriosity(s,r),0,'no duplicate questions');
 assert.equal(s.graph.nodes.a,1);assert.equal(s.neural.steps,5);assert.equal(s.language.size,4);
 const matched=reflectAndPlan({...s,frontier:['Justification'],memory:[{text:'Justification: Evidence supports beliefs.',source:'https://example.org/2'}]});
