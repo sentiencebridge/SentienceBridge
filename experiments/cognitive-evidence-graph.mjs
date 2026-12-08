@@ -12,8 +12,8 @@ export function buildEvidenceGraph(memories, limit = 200) {
     // Separate paragraphs and sentence boundaries, retaining the original quote.
     // Research memories often begin with a document title followed by a colon.
     // Strip only that heading; never treat a heading alone as a factual edge.
-    const body = raw.replace(/^[^:\\n]{2,100}:\\s*/, "");
-    const sentences = body.split(/(?<=[.!?])\\s+|\\n+/).slice(0, 80);
+    const body = raw.replace(/^[^:\n]{2,100}:\s*/, "");
+    const sentences = body.split(/(?<=[.!?])\s+|\n+/).slice(0, 80);
     for (const original of sentences) {
       const sentence = original.trim();
       const match = sentence.match(relation);
