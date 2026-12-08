@@ -29,7 +29,7 @@ assert.equal(describeEvidencePath([]), null);
 assert.equal(findContradictions(buildEvidenceGraph([{text:"Memory supports reasoning."}])).length, 0);
 
 const formatted = buildEvidenceGraph([
- { text: "Research is a process.\\nLearning may support adaptation.", source: "structured-note" },
+ { text: "Research is a process.\nLearning may support adaptation.", source: "structured-note" },
  { text: "Adaptation can cause change.", source: "structured-note-2" }
 ]);
 assert.equal(formatted.length, 3);
