@@ -1,0 +1,77 @@
+name: Cognitive memory recall verification
+on:
+  pull_request:
+    paths:
+      - 'cognitive-memory-*.mjs'
+      - 'cognitive-worker.mjs'
+      - 'associative-learning.mjs'
+      - 'neural-learning.mjs'
+      - 'language-learning.mjs'
+      - '.github/workflows/cognitive-memory-tests.yml'
+  workflow_dispatch:
+jobs:
+  memory-tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Unit tests
+        run: node cognitive-memory-recall.test.mjs
+      - name: Integration test with actual learning modules and isolated state
+        run: node cognitive-memory-integration.test.mjs
+  snapshot-rehearsal:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Load production snapshot read-only into temporary files
+        env:
+          COGNITIVE_DATABASE_URL: ${{ secrets.COGNITIVE_DATABASE_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$COGNITIVE_DATABASE_URL"
+          export PGCONNECT_TIMEOUT=15
+          psql "$COGNITIVE_DATABASE_URL" -X -qAt -v ON_ERROR_STOP=1 -c "select snapshot from cognitive_private.state where slot='primary'" > "$RUNNER_TEMP/original.json"
+          test -s "$RUNNER_TEMP/original.json"
+          cp "$RUNNER_TEMP/original.json" "$RUNNER_TEMP/rehearsal.json"
+      - name: Execute full worker on copied snapshot with simulated research
+        env:
+          COGNITIVE_STATE_PATH: ${{ runner.temp }}/rehearsal.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/mock-research.mjs" <<'EOF'
+          globalThis.fetch=async()=>({ok:true,json:async()=>({query:{pages:{'777':{title:'Justification (epistemology)',extract:'Justification is a philosophical account of reasons for beliefs.',pageid:777}}}})});
+          EOF
+          node --import "$RUNNER_TEMP/mock-research.mjs" cognitive-worker.mjs
+      - name: Verify identity, preservation, recall, and learning
+        shell: bash
+        run: |
+          node --input-type=module - "$RUNNER_TEMP/original.json" "$RUNNER_TEMP/rehearsal.json" <<'EOF'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const before=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
+          const after=JSON.parse(fs.readFileSync(process.argv[3],'utf8'));
+          assert.equal(after.id,before.id);
+          assert.equal(after.cycle,before.cycle+1);
+          assert.equal(after.memory.length,before.memory.length+1);
+          assert.deepEqual(after.memory.slice(0,before.memory.length),before.memory);
+          assert.deepEqual(after.searched.slice(0,before.searched.length),before.searched);
+          assert.deepEqual(after.frontier.slice(0,before.frontier.length),before.frontier);
+          assert.equal(after.lastRecall.topic,before.frontier.find(t=>!before.searched.includes(t)));
+          assert.equal(after.lastRecall.status,'matching_memories_found');
+          assert.ok(after.lastRecall.evidence.length>0);
+          assert.ok(Object.keys(after.graph.nodes).length>=Object.keys(before.graph.nodes).length);
+          assert.ok(after.neural.steps>=before.neural.steps);
+          assert.ok(after.language.size>=before.language.size);
+          console.log('Production snapshot rehearsal PASSED; original snapshot was read-only; all changes confined to temporary file.');
+          EOF

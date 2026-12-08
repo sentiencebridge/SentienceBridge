@@ -3,10 +3,16 @@ import {randomUUID} from 'node:crypto';
 import {learn} from './associative-learning.mjs';
 import {train} from './neural-learning.mjs';
 import {learnLanguage} from './language-learning.mjs';
+import {reflectOnMemory} from './cognitive-memory-recall.mjs';
 const path=process.env.COGNITIVE_STATE_PATH||'cognitive-state.json';
 let s;
 try{s=JSON.parse(await readFile(path,'utf8'))}catch(e){if(e.code!=='ENOENT')throw e;s={id:randomUUID(),created:new Date().toISOString(),cycle:0,graph:{},neural:{},language:{},memory:[],searched:[],frontier:['Aesthetics','Curiosity','Epistemology','Social connection']}}
 const topic=s.frontier.find(t=>!s.searched.includes(t));
+// Recall prior research before the next investigation. This is retrieval, not understanding.
+if(topic){
+ const recallResult=reflectOnMemory(s,topic,{limit:5});
+ s.lastRecall={topic,cycle:s.cycle+1,status:recallResult.status,evidence:recallResult.evidence.map(({index,source,score,matched})=>({index,source,score,matched}))};
+}
 if(topic&&s.searched.length<1000){
  const url=new URL('https://en.wikipedia.org/w/api.php');
  url.search=new URLSearchParams({action:'query',generator:'search',gsrsearch:topic,gsrlimit:'3',prop:'extracts',exintro:'1',explaintext:'1',exchars:'600',format:'json'});
@@ -18,4 +24,4 @@ if(topic&&s.searched.length<1000){
 }
 s.cycle++;s.updated=new Date().toISOString();
 await writeFile(path+'.tmp',JSON.stringify(s),{mode:0o600});await rename(path+'.tmp',path);
-console.log(JSON.stringify({id:s.id,cycle:s.cycle,memories:s.memory.length,topic:topic||null}));
+console.log(JSON.stringify({id:s.id,cycle:s.cycle,memories:s.memory.length,topic:topic||null,recallMatches:s.lastRecall?.evidence?.length??0}));
