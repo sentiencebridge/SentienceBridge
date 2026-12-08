@@ -4,19 +4,31 @@
 export function buildEvidenceGraph(memories, limit = 200) {
   const edges = [];
   const seen = new Set();
+  const normalize = s => s.trim().toLowerCase().replace(/\\s+/g, " ");
+  const weakSubjects = /^(it|this|that|they|we|i|you|there|these|those)$/i;
+  const relation = /^([A-Za-z][A-Za-z -]{1,60}?)\\s+(is|are|causes|supports|contradicts|can support|may support|can cause|may cause)\\s+((?:a|an|the)\\s+)?([A-Za-z][A-Za-z -]{1,80}?)\\s*[.!?]?$/i;
   for (const [index, memory] of memories.slice(0, limit).entries()) {
-    const text = typeof memory?.text === "string" ? memory.text : "";
-    for (const sentence of text.split(/(?<=[.!?])\s+/).slice(0, 40)) {
-      const match = sentence.trim().match(/^([A-Za-z][A-Za-z -]{1,60}?)\s+(is|are|causes|supports|contradicts)\s+([A-Za-z][A-Za-z -]{1,80}?)[.!?]?$/i);
+    const raw = typeof memory?.text === "string" ? memory.text.slice(0, 4000) : "";
+    // Separate paragraphs and sentence boundaries, retaining the original quote.
+    const sentences = raw.split(/(?<=[.!?])\\s+|\\n+/).slice(0, 80);
+    for (const original of sentences) {
+      const sentence = original.trim();
+      const match = sentence.match(relation);
       if (!match) continue;
-      const [, subject, predicate, object] = match;
-      const normalize = s => s.trim().toLowerCase().replace(/\s+/g, " ");
-      const s = normalize(subject), o = normalize(object), p = normalize(predicate);
-      if (s === o || /^(it|this|that|they|we|i|you)$/.test(s)) continue;
-      const key = [index, s, p, o].join("|");
+      const [, subject, verb, article, object] = match;
+      const s = normalize(subject), o = normalize(object);
+      if (s === o || weakSubjects.test(s) || weakSubjects.test(o)) continue;
+      // Preserve modal uncertainty rather than silently upgrading a possibility to fact.
+      const uncertain = /^(can|may) /i.test(verb);
+      const p = normalize(verb.replace(/^(can|may) /i, ""));
+      const key = [index, s, p, o, uncertain].join("|");
       if (seen.has(key)) continue;
       seen.add(key);
-      edges.push({ subject: s, predicate: p, object: o, evidence: { memoryIndex: index, quote: sentence.trim(), source: memory.source ?? null } });
+      edges.push({
+        subject: s, predicate: p, object: o,
+        modality: uncertain ? "possible" : "asserted",
+        evidence: { memoryIndex: index, quote: sentence, source: memory.source ?? null }
+      });
       if (edges.length >= limit) return edges;
     }
   }
