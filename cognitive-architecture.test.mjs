@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {inspectArchitecture,ARCHITECTURE} from './cognitive-architecture.mjs';
+const state={cycle:11,memory:[{text:'private'}],graph:{nodes:{a:1}}};
+const before=JSON.stringify(state);
+const report=inspectArchitecture(state);
+assert.equal(report.valid,true);
+assert.equal(report.components.length,9);
+assert.equal(report.cycle,11);
+assert.ok(report.edges.some(([a,b])=>a==='self-model'&&b==='advisor'));
+assert.equal(JSON.stringify(state),before,'inspection must not modify state');
+report.components[0].inputs.push('malicious');
+assert.equal(ARCHITECTURE.components[0].inputs.includes('malicious'),false,'output must be a defensive copy');
+assert.equal(JSON.stringify(report).includes('private'),false,'must not leak memory contents');
+console.log('Architecture self-model tests passed');
