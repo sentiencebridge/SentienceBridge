@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {answerQuestion} from './cognitive-native-qa.mjs';
+import {benchmarkNativeQA} from './cognitive-native-benchmark.mjs';
+const r=benchmarkNativeQA();
+assert.equal(r.total,4);
+assert.equal(r.passed,4,JSON.stringify(r.results));
+const s={memory:[{text:'Cats have whiskers.',source:'fixture:cats'}]};
+const original=JSON.stringify(s);
+assert.equal(answerQuestion(s,'What do cats have?').status,'retrieved_not_verified');
+assert.equal(answerQuestion(s,'Tell me about galaxies').status,'insufficient_evidence');
+assert.equal(JSON.stringify(s),original,'QA must not mutate memory');
+console.log('Native QA benchmark and regression tests passed');
