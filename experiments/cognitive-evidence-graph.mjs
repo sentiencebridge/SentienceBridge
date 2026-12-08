@@ -6,6 +6,7 @@ export function buildEvidenceGraph(memories, limit = 200) {
   const seen = new Set();
   const normalize = s => s.trim().toLowerCase().replace(/\s+/g, " ");
   const weakSubjects = /^(it|this|that|they|we|i|you|there|these|those)$/i;
+  const vagueObject = /^(?:more recent development|recent development|new development|important thing|something|anything|this|that|it|one|thing)$/i;
   const relation = /^([A-Za-z][A-Za-z -]{1,60}?)\s+(is|are|causes|supports|contradicts|can support|may support|can cause|may cause)\s+((?:a|an|the)\s+)?([A-Za-z][A-Za-z -]{1,80}?)\s*[.!?]?$/i;
   for (const [index, memory] of memories.slice(0, limit).entries()) {
     const raw = typeof memory?.text === "string" ? memory.text.slice(0, 4000) : "";
@@ -20,11 +21,13 @@ export function buildEvidenceGraph(memories, limit = 200) {
       if (!match) continue;
       const [, subject, verb, article, object] = match;
       const s = normalize(subject), o = normalize(object);
-      if (s === o || weakSubjects.test(s) || weakSubjects.test(o)) continue;
+      if (s === o || weakSubjects.test(s) || weakSubjects.test(o) || vagueObject.test(o)) continue;
       // Preserve modal uncertainty rather than silently upgrading a possibility to fact.
       const uncertain = /^(can|may) /i.test(verb);
       const p = normalize(verb.replace(/^(can|may) /i, ""));
-      const key = [index, s, p, o, uncertain].join("|");
+      // One source cannot become multiple independent votes merely by being re-ingested.
+      const source = typeof memory.source === "string" ? memory.source.trim() : "";
+      const key = [source || `memory:${index}`, s, p, o, uncertain].join("|");
       if (seen.has(key)) continue;
       seen.add(key);
       edges.push({
@@ -45,7 +48,7 @@ export function findEvidencePaths(edges, start, end, maxPaths = 10) {
   for (const first of edges.filter(e => e.subject === from)) {
     if (first.object === to) paths.push([first]);
     for (const second of edges.filter(e => e.subject === first.object && e.object === to)) {
-      if (first.evidence.memoryIndex === second.evidence.memoryIndex) continue;
+      if (first.evidence.memoryIndex === second.evidence.memoryIndex || (first.evidence.source && first.evidence.source === second.evidence.source)) continue;
       paths.push([first, second]);
     }
     if (paths.length >= maxPaths) break;
@@ -66,7 +69,7 @@ export function findContradictions(edges) {
     if (!opposite) continue;
     for (const other of edges) {
       if (other.predicate !== opposite || edge.subject !== other.subject || edge.object !== other.object) continue;
-      if (edge.evidence.memoryIndex === other.evidence.memoryIndex) continue;
+      if (edge.evidence.memoryIndex === other.evidence.memoryIndex || (edge.evidence.source && edge.evidence.source === other.evidence.source)) continue;
       const key = [edge.subject, edge.object, ...[edge.evidence.memoryIndex, other.evidence.memoryIndex].sort((a,b)=>a-b)].join("|");
       if (seen.has(key)) continue;
       seen.add(key);
@@ -80,9 +83,9 @@ export function findContradictions(edges) {
 export function describeEvidencePath(path) {
   if (!Array.isArray(path) || path.length === 0 || path.length > 2) return null;
   return {
-    relation: path.map(edge => ({ subject: edge.subject, predicate: edge.predicate, object: edge.object })),
+    relation: path.map(edge => ({ subject: edge.subject, predicate: edge.predicate, object: edge.object, modality: edge.modality ?? "asserted" })),
     evidence: path.map(edge => edge.evidence),
-    certainty: path.length === 1 ? "explicit-source-claim" : "possible-indirect-connection",
+    certainty: path.length === 1 && path[0].modality !== "possible" ? "explicit-source-claim" : "possible-indirect-connection",
     caveat: path.length === 2 ? "Two source claims form a path; the combined conclusion is not independently established." : "This is a source claim, not an independently verified fact."
   };
 }
