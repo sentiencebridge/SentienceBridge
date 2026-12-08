@@ -12,7 +12,7 @@ class CuriosityReflectionTests(unittest.TestCase):
 
     def test_invalid_limit(self):
         with self.assertRaises(ValueError):
-            generate_questions(["test"], -1)
+            generate_questions(["test"], limit=-1)
 
     def test_reflection_does_not_claim_truth(self):
         result = reflect(["Memory supports learning"], ["Learning depends on memory"])
