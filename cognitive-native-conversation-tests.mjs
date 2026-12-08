@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {understand,answer,converse,benchmark,suggestLanguageImprovement} from './cognitive-native-conversation.mjs';
+const state={memory:[{text:'Consciousness: Researchers debate whether biological neurons are necessary.',source:'https://example.org/source'},{text:'Aesthetics: Beauty can influence artistic judgments.',source:'https://example.org/other'}]};
+assert.equal(understand('What did you learn about consciousness?').intent,'memory');
+const found=answer(state,'What did you learn about consciousness?');
+assert.equal(found.known,true);assert.equal(found.sources.length,1);
+assert.match(found.text,/biological neurons/);
+assert.equal(answer(state,'What did you learn about quantum zebras?').known,false);
+assert.equal(answer(state,'What should we improve?').known,false);
+const first=converse(state,'What did you learn about aesthetics?');
+const follow=converse(state,'What about that topic?',first.session);
+assert.equal(follow.known,true);
+assert.deepEqual(state.memory,[{text:'Consciousness: Researchers debate whether biological neurons are necessary.',source:'https://example.org/source'},{text:'Aesthetics: Beauty can influence artistic judgments.',source:'https://example.org/other'}]);
+const score=benchmark(state,[{question:'What did you learn about consciousness?',known:true},{question:'What do you know about quantum zebras?',known:false}]);
+assert.equal(score.accuracy,1);
+assert.ok(suggestLanguageImprovement(score).recommendation);
+console.log('Native English conversation tests passed');
