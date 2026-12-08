@@ -71,4 +71,12 @@ const ordinaryRelations = buildEvidenceGraph([
 assert.deepEqual(ordinaryRelations.map(e=>e.predicate),["involves","includes","consists of","is composed of"]);
 assert.equal(findEvidencePaths(ordinaryRelations,"curiosity","observation").length,1);
 assert.equal(findEvidencePaths(ordinaryRelations,"curiosity","observation")[0].length,2);
+const longSentence = buildEvidenceGraph([
+ {text:"Curiosity, a human characteristic, supports exploration.",source:"long-a"},
+ {text:"Exploration includes observation.",source:"long-b"},
+ {text:"Curiosity, a human characteristic, might support secrets.",source:"long-c"}
+]);
+assert.equal(longSentence.length,2);
+assert.equal(longSentence[0].evidence.quote,"Curiosity, a human characteristic, supports exploration.");
+assert.equal(findEvidencePaths(longSentence,"curiosity","observation").length,1);
 console.log("Evidence graph prototype fixtures passed");
