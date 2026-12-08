@@ -38,4 +38,18 @@ assert.equal(formatted[1].modality, "possible");
 assert.equal(formatted[2].modality, "possible");
 assert.equal(formatted[1].evidence.source, "structured-note");
 assert.equal(buildEvidenceGraph([{text:"It is a process."}]).length, 0);
+
+const duplicated = buildEvidenceGraph([
+ {text:"Aesthetics is a branch of philosophy.",source:"same-url"},
+ {text:"Aesthetics is a branch of philosophy.",source:"same-url"}
+]);
+assert.equal(duplicated.length,1);
+assert.equal(buildEvidenceGraph([{text:"A more recent development is the Mars helicopter.",source:"research"}]).length,0);
+const modalPath = describeEvidencePath(findEvidencePaths(buildEvidenceGraph([{text:"Learning may support adaptation.",source:"one"}]),"learning","adaptation")[0]);
+assert.equal(modalPath.certainty,"possible-indirect-connection");
+const sameSourcePath = findEvidencePaths(buildEvidenceGraph([
+ {text:"Memory supports reasoning.",source:"same"},
+ {text:"Reasoning supports learning.",source:"same"}
+]),"memory","learning");
+assert.equal(sameSourcePath.length,0);
 console.log("Evidence graph prototype fixtures passed");
