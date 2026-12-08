@@ -79,4 +79,14 @@ const longSentence = buildEvidenceGraph([
 assert.equal(longSentence.length,2);
 assert.equal(longSentence[0].evidence.quote,"Curiosity, a human characteristic, supports exploration.");
 assert.equal(findEvidencePaths(longSentence,"curiosity","observation").length,1);
+const relativeClauses = buildEvidenceGraph([
+ {text:"Curiosity supports learning, which can improve understanding.",source:"relative-a"},
+ {text:"Learning supports adaptation.",source:"relative-b"},
+ {text:"Curiosity might support exploration, which is debated.",source:"relative-c"},
+ {text:"It supports secrets, which are private.",source:"relative-d"}
+]);
+assert.equal(relativeClauses.length,2);
+assert.equal(relativeClauses[0].evidence.quote,"Curiosity supports learning, which can improve understanding.");
+assert.equal(findEvidencePaths(relativeClauses,"curiosity","adaptation").length,1);
+assert.equal(findEvidencePaths(relativeClauses,"curiosity","understanding").length,0);
 console.log("Evidence graph prototype fixtures passed");
