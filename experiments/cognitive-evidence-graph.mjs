@@ -26,7 +26,7 @@ export function buildEvidenceGraph(memories, limit = 200) {
       const mainClause = candidate.replace(/,\s+which\s+[^.!?]{1,160}[.!?]?$/i, "");
       // A causal explanation can follow an explicit claim, but it must not
       // become a second asserted graph edge without independent evidence.
-      const boundedClaim = mainClause.replace(/\\s+because\\s+[^.!?]{1,160}[.!?]?$/i, "");
+      const boundedClaim = mainClause.replace(/\s+because\s+[^.!?]{1,160}[.!?]?$/i, "");
       const match = boundedClaim.match(relation);
       if (!match) continue;
       const [, subject, verb, article, object] = match;
