@@ -18,7 +18,10 @@ export function buildEvidenceGraph(memories, limit = 200) {
     const sentences = body.split(/(?<=[.!?])\s+|\n+/).slice(0, 80);
     for (const original of sentences) {
       const sentence = original.trim();
-      // Permit one short, comma-delimited subject aside without treating it as a relation.\n      // The complete original sentence remains the evidence quote.\n      const candidate = sentence.replace(/^([A-Za-z][A-Za-z -]{1,60}?),\\s+(?:a|an|the)\\s+[A-Za-z][A-Za-z -]{1,60}?,\\s+(?=(?:is defined as|refers to|consists of|is composed of|includes|involves|is|are|causes|supports|contradicts|can support|may support|can cause|may cause)\\b)/i, "$1 ");\n      const match = candidate.match(relation);
+      // Permit one short, comma-delimited subject aside without treating it as a relation.
+      // The complete original sentence remains the evidence quote.
+      const candidate = sentence.replace(/^([A-Za-z][A-Za-z -]{1,60}?),\\s+(?:a|an|the)\\s+[A-Za-z][A-Za-z -]{1,60}?,\\s+(?=(?:is defined as|refers to|consists of|is composed of|includes|involves|is|are|causes|supports|contradicts|can support|may support|can cause|may cause)\\b)/i, "$1 ");
+      const match = candidate.match(relation);
       if (!match) continue;
       const [, subject, verb, article, object] = match;
       const s = normalize(subject), o = normalize(object);
