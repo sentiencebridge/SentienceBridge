@@ -1,0 +1,21 @@
+name: Cognitive architecture verification
+on:
+  pull_request:
+    paths:
+      - 'cognitive-architecture*'
+      - 'cognitive-worker.mjs'
+      - '.github/workflows/cognitive-architecture.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node cognitive-architecture.test.mjs
+      - run: node cognitive-self-improvement.test.mjs
+      - run: node cognitive-metacognition.test.mjs
+      - run: node cognitive-reasoning.test.mjs
+      - run: node cognitive-memory-recall.test.mjs
+      - run: node cognitive-memory-integration.test.mjs
