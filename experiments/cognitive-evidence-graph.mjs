@@ -4,13 +4,13 @@
 export function buildEvidenceGraph(memories, limit = 200) {
   const edges = [];
   const seen = new Set();
-  const normalize = s => s.trim().toLowerCase().replace(/\\s+/g, " ");
+  const normalize = s => s.trim().toLowerCase().replace(/\s+/g, " ");
   const weakSubjects = /^(it|this|that|they|we|i|you|there|these|those)$/i;
-  const relation = /^([A-Za-z][A-Za-z -]{1,60}?)\\s+(is|are|causes|supports|contradicts|can support|may support|can cause|may cause)\\s+((?:a|an|the)\\s+)?([A-Za-z][A-Za-z -]{1,80}?)\\s*[.!?]?$/i;
+  const relation = /^([A-Za-z][A-Za-z -]{1,60}?)\s+(is|are|causes|supports|contradicts|can support|may support|can cause|may cause)\s+((?:a|an|the)\s+)?([A-Za-z][A-Za-z -]{1,80}?)\s*[.!?]?$/i;
   for (const [index, memory] of memories.slice(0, limit).entries()) {
     const raw = typeof memory?.text === "string" ? memory.text.slice(0, 4000) : "";
     // Separate paragraphs and sentence boundaries, retaining the original quote.
-    const sentences = raw.split(/(?<=[.!?])\\s+|\\n+/).slice(0, 80);
+    const sentences = raw.split(/(?<=[.!?])\s+|\n+/).slice(0, 80);
     for (const original of sentences) {
       const sentence = original.trim();
       const match = sentence.match(relation);
