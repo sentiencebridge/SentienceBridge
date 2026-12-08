@@ -1,6 +1,6 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.49.10';
 const url='https://gcxtkiefwfvgzosxmage.supabase.co';
-const client=createClient(url,'REPLACE_WITH_PUBLIC_SUPABASE_PUBLISHABLE_KEY',{auth:{flowType:'pkce',detectSessionInUrl:true}});
+const client=createClient(url,'sb_publishable_Uf7QBERzFLGtYq1OMe_4Gg_xYxDYedm',{auth:{flowType:'pkce',detectSessionInUrl:true}});
 const status=document.getElementById('chat-status'),login=document.getElementById('login-form'),panel=document.getElementById('chat-panel'),signout=document.getElementById('signout'),log=document.getElementById('chat-log');
 let context={terms:[]};
 function line(label,message){const p=document.createElement('p');const strong=document.createElement('strong');strong.textContent=label+': ';p.append(strong,document.createTextNode(message));log.append(p);log.scrollTop=log.scrollHeight}
