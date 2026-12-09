@@ -1,6 +1,7 @@
 // Deterministic, isolated evidence-to-belief pipeline. No production data or actions.
 import {buildEvidenceGraph,findContradictions} from './cognitive-evidence-graph.mjs';
 import {emptyBeliefs,reviseBelief} from './cognitive-belief-revision.mjs';
+import {inspectSourceProvenance} from './cognitive-source-provenance.mjs';
 import {emptySelfModel,addObservation,predictReliability} from './cognitive-self-model.mjs';
 
 const safeClaimId=(subject,object)=>'claim_'+[subject,object].join('_').replace(/[^a-z0-9_]/g,'_').replace(/_+/g,'_').slice(0,57);
@@ -14,6 +15,7 @@ export function evaluateEvidence(memories,{claimSubject,claimObject,gradedOutcom
   if(m.origin!==undefined&&(typeof m.origin!=='string'||!m.origin.trim()))throw new TypeError('Invalid explicit origin');
   return {...m,source:m.origin?.trim()||m.source};
  });
+ const provenance=inspectSourceProvenance(memories);
  const edges=buildEvidenceGraph(canonicalMemories);
  const subject=claimSubject.trim().toLowerCase(),object=claimObject.trim().toLowerCase();
  const relevant=edges.filter(e=>e.subject===subject&&e.object===object&&e.modality==='asserted'&&['supports','contradicts'].includes(e.predicate));
@@ -29,6 +31,7 @@ export function evaluateEvidence(memories,{claimSubject,claimObject,gradedOutcom
   claim:{subject,object,assessment:claim.assessment},
   evidence:claim.evidence,
   contradictions:findContradictions(relevant),
+  provenance,
   beliefHistory:beliefs.history,
   reliability:predictReliability(selfModel,'evidence_revision'),
   selfModelHistory:selfModel.revisionHistory,
