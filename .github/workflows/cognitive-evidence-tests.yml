@@ -1,0 +1,29 @@
+name: Cognitive Evidence Graph Tests
+on:
+  pull_request:
+    paths:
+      - 'experiments/cognitive-*.mjs'
+      - '.github/workflows/cognitive-evidence-tests.yml'
+  push:
+    branches:
+      - feature/cognitive-evidence-graph
+    paths:
+      - 'experiments/cognitive-*.mjs'
+      - '.github/workflows/cognitive-evidence-tests.yml'
+permissions:
+  contents: read
+jobs:
+  evidence-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Evidence graph fixtures
+        run: node experiments/cognitive-evidence-graph.test.mjs
+      - name: Memory adapter fixtures
+        run: node experiments/cognitive-memory-adapter.test.mjs
+      - name: Owner access gate fixtures
+        run: node experiments/cognitive-owner-evidence-gate.test.mjs
