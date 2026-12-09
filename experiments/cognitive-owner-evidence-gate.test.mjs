@@ -1,0 +1,15 @@
+import { strict as assert } from "node:assert";
+import { evaluateOwnerEvidenceGraph } from "./cognitive-owner-evidence-gate.mjs";
+const state={memory:[{text:"Memory supports reasoning.",source:"a"},{text:"Reasoning supports learning.",source:"b"}]};
+const original=JSON.stringify(state);
+assert.equal(evaluateOwnerEvidenceGraph({enabled:true,state}).status,"forbidden");
+assert.equal(evaluateOwnerEvidenceGraph({authorized:true,state}).status,"disabled");
+assert.equal(evaluateOwnerEvidenceGraph({authorized:true,enabled:true}).status,"unavailable");
+const result=evaluateOwnerEvidenceGraph({authorized:true,enabled:true,state,query:{start:"memory",end:"learning"}});
+assert.equal(result.status,"experimental");
+assert.equal(result.graph.edgeCount,2);
+assert.equal(result.paths.length,1);
+assert.equal(result.paths[0].certainty,"possible-indirect-connection");
+assert.equal(JSON.stringify(state),original);
+assert.equal(evaluateOwnerEvidenceGraph({authorized:true,enabled:false,state,query:{start:"memory",end:"learning"}}).graph,null);
+console.log("Owner evidence gate fixtures passed");
