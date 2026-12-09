@@ -46,3 +46,21 @@ test('repeated evidence from one source cannot manufacture independent corrobora
  for(const [i,edge] of edges.entries()) beliefs=reviseBelief(beliefs,{claimId:'hypothesis_proposal',evidenceId:`evidence_${i}`,source:edge.evidence.source,stance:edge.predicate});
  assert.equal(beliefs.claims.hypothesis_proposal.assessment,'insufficient-independent-evidence');
 });
+
+import {evaluateEvidence} from './cognitive-integrated-loop.mjs';
+test('reusable pipeline produces traceable contested assessment and separately graded reliability',()=>{
+ const result=evaluateEvidence([
+  {text:'Hypothesis supports proposal.',source:'synthetic:a'},
+  {text:'Hypothesis supports proposal.',source:'synthetic:b'},
+  {text:'Hypothesis contradicts proposal.',source:'synthetic:c'}
+ ],{claimSubject:'Hypothesis',claimObject:'Proposal',gradedOutcomes:[
+  {id:'grade_a',capability:'evidence_revision',outcome:'success',source:'synthetic:independent_grader'}
+ ]});
+ assert.equal(result.claim.assessment,'contested');
+ assert.equal(result.evidence.length,3);
+ assert.equal(result.contradictions.length,2);
+ assert.equal(result.beliefHistory.length,3);
+ assert.equal(result.reliability.estimatedReliability,2/3);
+ assert.equal(result.selfModelHistory.length,1);
+ assert.throws(()=>evaluateEvidence([{text:'Hypothesis supports proposal.'}],{claimSubject:'Hypothesis',claimObject:'Proposal'}));
+});
