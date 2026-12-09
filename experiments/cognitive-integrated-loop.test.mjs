@@ -112,3 +112,22 @@ test('distinct declared origins remain separate evidence contributions',()=>{
 test('malformed origin metadata is rejected',()=>{
  assert.throws(()=>evaluateEvidence([{text:'Hypothesis supports proposal.',source:'synthetic:a',origin:''}],{claimSubject:'Hypothesis',claimObject:'Proposal'}));
 });
+
+
+test('integrated result surfaces possible duplicates without silently changing assessment',()=>{
+ const result=evaluateEvidence([
+  {text:'Hypothesis supports proposal.',source:'synthetic:a'},
+  {text:'Hypothesis supports proposal.',source:'synthetic:b'}
+ ],{claimSubject:'Hypothesis',claimObject:'Proposal'});
+ assert.equal(result.claim.assessment,'provisionally-supported');
+ assert.equal(result.provenance.possibleDuplicates.length,1);
+ assert.equal(result.provenance.sharedOrigins.length,0);
+});
+test('integrated result surfaces explicit shared origins and avoids double counting',()=>{
+ const result=evaluateEvidence([
+  {text:'Hypothesis supports proposal.',source:'synthetic:a',origin:'synthetic:article'},
+  {text:'Hypothesis supports proposal.',source:'synthetic:b',origin:'synthetic:article'}
+ ],{claimSubject:'Hypothesis',claimObject:'Proposal'});
+ assert.equal(result.claim.assessment,'insufficient-independent-evidence');
+ assert.equal(result.provenance.sharedOrigins.length,1);
+});
