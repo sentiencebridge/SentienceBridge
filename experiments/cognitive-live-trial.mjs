@@ -7,6 +7,7 @@ function validate(rows){
  const seen=new Set();
  return rows.map(r=>{
   if(!r||!idPattern.test(r.id)||!idPattern.test(r.capability)||typeof r.correct!=='boolean'||seen.has(r.id))throw new TypeError('Invalid or duplicate graded record');
+  if(Object.keys(r).some(key=>!['id','capability','correct'].includes(key)))throw new TypeError('Unexpected or sensitive fields');
   seen.add(r.id);
   // Only allow narrow scalar fields: no raw prompts, answers, memory text or secrets.
   return {id:r.id,capability:r.capability,correct:r.correct};
