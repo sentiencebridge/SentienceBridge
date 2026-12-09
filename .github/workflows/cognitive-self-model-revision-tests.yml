@@ -3,7 +3,6 @@ on:
   push:
     paths:
       - 'experiments/cognitive-integrated-loop*'
-      - 'experiments/cognitive-integrated-loop*'
       - 'experiments/cognitive-self-model*'
       - 'experiments/cognitive-belief-revision*'
       - 'experiments/cognitive-change-detector*'
@@ -13,6 +12,7 @@ on:
       - '.github/workflows/cognitive-self-model-revision-tests.yml'
   pull_request:
     paths:
+      - 'experiments/cognitive-integrated-loop*'
       - 'experiments/cognitive-self-model*'
       - 'experiments/cognitive-belief-revision*'
       - 'experiments/cognitive-change-detector*'
