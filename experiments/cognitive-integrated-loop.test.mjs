@@ -92,3 +92,23 @@ test('pipeline rejects duplicate graded outcomes rather than inflating its relia
   {id:'grade_a',capability:'evidence_revision',outcome:'success',source:'synthetic:grader_b'}
  ]}),/Duplicate observation id/);
 });
+
+
+test('shared origin collapses syndicated copies despite different source labels',()=>{
+ const result=evaluateEvidence([
+  {text:'Hypothesis supports proposal.',source:'synthetic:mirror_a',origin:'synthetic:original_story'},
+  {text:'Hypothesis supports proposal.',source:'synthetic:mirror_b',origin:'synthetic:original_story'}
+ ],{claimSubject:'Hypothesis',claimObject:'Proposal'});
+ assert.equal(result.claim.assessment,'insufficient-independent-evidence');
+ assert.equal(result.evidence.length,1);
+});
+test('distinct declared origins remain separate evidence contributions',()=>{
+ const result=evaluateEvidence([
+  {text:'Hypothesis supports proposal.',source:'synthetic:mirror_a',origin:'synthetic:original_a'},
+  {text:'Hypothesis supports proposal.',source:'synthetic:mirror_b',origin:'synthetic:original_b'}
+ ],{claimSubject:'Hypothesis',claimObject:'Proposal'});
+ assert.equal(result.claim.assessment,'provisionally-supported');
+});
+test('malformed origin metadata is rejected',()=>{
+ assert.throws(()=>evaluateEvidence([{text:'Hypothesis supports proposal.',source:'synthetic:a',origin:''}],{claimSubject:'Hypothesis',claimObject:'Proposal'}));
+});
