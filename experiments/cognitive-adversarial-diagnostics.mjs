@@ -16,7 +16,7 @@ export const diagnosticCases=[
 ];
 export function runAdversarialDiagnostics(cases=diagnosticCases){
  const rows=cases.map(item=>{
-  const memories=item.memories.map(([text,source])=>({text,source:'synthetic:'+source}));
+  const memories=item.memories.map(([text,source])=>({text,source:'synthetic:'+source,...(source.startsWith('same_article_')?{origin:'synthetic:original_article'}:{})}));
   const result=evaluateEvidence(memories,{claimSubject:'Hypothesis',claimObject:'Proposal'});
   return {id:item.id,expected:item.expected,predicted:result.claim.assessment};
  });
