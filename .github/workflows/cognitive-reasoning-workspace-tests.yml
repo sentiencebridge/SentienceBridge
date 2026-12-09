@@ -1,0 +1,21 @@
+name: Cognitive Reasoning Workspace Tests
+on:
+  push:
+    branches: [feature/cognitive-reasoning-workspace]
+  pull_request:
+    paths:
+      - 'experiments/cognitive-reasoning-workspace*'
+      - 'experiments/cognitive-evidence-graph.mjs'
+      - '.github/workflows/cognitive-reasoning-workspace-tests.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run evidence and workspace tests
+        run: node --test experiments/cognitive-evidence-graph.test.mjs experiments/cognitive-reasoning-workspace.test.mjs
