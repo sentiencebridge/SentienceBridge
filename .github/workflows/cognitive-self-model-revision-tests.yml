@@ -7,6 +7,7 @@ on:
       - 'experiments/cognitive-change-detector*'
       - 'experiments/cognitive-drift-evaluation*'
       - 'experiments/cognitive-shadow-trial*'
+      - 'experiments/cognitive-live-trial*'
       - '.github/workflows/cognitive-self-model-revision-tests.yml'
   pull_request:
     paths:
@@ -21,4 +22,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test experiments/cognitive-self-model.test.mjs experiments/cognitive-belief-revision.test.mjs experiments/cognitive-self-model-evaluation.test.mjs experiments/cognitive-self-model-shift.test.mjs experiments/cognitive-change-detector.test.mjs experiments/cognitive-drift-evaluation.test.mjs experiments/cognitive-shadow-trial.test.mjs
+      - run: node --test experiments/cognitive-self-model.test.mjs experiments/cognitive-belief-revision.test.mjs experiments/cognitive-self-model-evaluation.test.mjs experiments/cognitive-self-model-shift.test.mjs experiments/cognitive-change-detector.test.mjs experiments/cognitive-drift-evaluation.test.mjs experiments/cognitive-shadow-trial.test.mjs experiments/cognitive-live-trial.test.mjs
