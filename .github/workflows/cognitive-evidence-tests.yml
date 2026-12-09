@@ -2,13 +2,17 @@ name: Cognitive Evidence Graph Tests
 on:
   pull_request:
     paths:
-      - 'experiments/cognitive-*.mjs'
+      - 'experiments/cognitive-*'
+      - 'cognitive-observatory.html'
+      - 'cognitive-owner-chat-ui.mjs'
       - '.github/workflows/cognitive-evidence-tests.yml'
   push:
     branches:
       - feature/cognitive-evidence-graph
     paths:
-      - 'experiments/cognitive-*.mjs'
+      - 'experiments/cognitive-*'
+      - 'cognitive-observatory.html'
+      - 'cognitive-owner-chat-ui.mjs'
       - '.github/workflows/cognitive-evidence-tests.yml'
 permissions:
   contents: read

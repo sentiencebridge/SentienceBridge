@@ -4,7 +4,8 @@ const client=createClient(url,'sb_publishable_Uf7QBERzFLGtYq1OMe_4Gg_xYxDYedm',{
 const status=document.getElementById('chat-status'),login=document.getElementById('login-form'),panel=document.getElementById('chat-panel'),signout=document.getElementById('signout'),log=document.getElementById('chat-log');
 let context={terms:[]};
 const reasoningPanel=document.getElementById('reasoning-panel'),reasoningEnable=document.getElementById('reasoning-enable'),reasoningForm=document.getElementById('reasoning-form'),reasoningStatus=document.getElementById('reasoning-status'),reasoningResults=document.getElementById('reasoning-results');
-function clearReasoning(){reasoningEnable.checked=false;reasoningForm.hidden=true;reasoningResults.replaceChildren();reasoningStatus.textContent='Preview disabled.'}
+let previewGeneration = 0;
+function clearReasoning(){previewGeneration++;reasoningEnable.checked=false;reasoningForm.hidden=true;reasoningResults.replaceChildren();reasoningStatus.textContent='Preview disabled.'}
 
 function line(label,message){const p=document.createElement('p');p.className='message '+(label==='You'?'mine':'bot');const meta=document.createElement('span');meta.className='meta';meta.textContent=label+' · '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});p.append(meta,document.createTextNode(message));log.append(p);log.scrollTop=log.scrollHeight}
 async function refresh(){const {data:{user}}=await client.auth.getUser();const authorized=user?.email==='contact@sentiencebridge.org'&&!!user.email_confirmed_at;login.hidden=!!authorized;panel.hidden=!authorized;signout.hidden=!authorized;reasoningPanel.hidden=!authorized;if(!authorized)clearReasoning();status.textContent=authorized?'Authenticated owner session. Private conversation enabled.':'Sign in with the verified owner account to access private memories.';if(!authorized){log.replaceChildren();context={terms:[]}}}
@@ -15,24 +16,37 @@ document.getElementById('chat-form').addEventListener('submit',async e=>{e.preve
 client.auth.onAuthStateChange(()=>{queueMicrotask(refresh)});refresh();
 
 // This is only a UI opt-in. The separate Edge Function enforces owner authorization.
-reasoningEnable.addEventListener('change',()=>{reasoningForm.hidden=!reasoningEnable.checked;reasoningResults.replaceChildren();reasoningStatus.textContent=reasoningEnable.checked?'Preview enabled for this session.':'Preview disabled.'});
+reasoningEnable.addEventListener('change',()=>{previewGeneration++;reasoningForm.hidden=!reasoningEnable.checked;reasoningResults.replaceChildren();reasoningStatus.textContent=reasoningEnable.checked?'Preview enabled for this session.':'Preview disabled.'});
 reasoningForm.addEventListener('submit',async e=>{
  e.preventDefault();if(!reasoningEnable.checked||reasoningPanel.hidden)return;
- const start=document.getElementById('reasoning-start').value.trim(),end=document.getElementById('reasoning-end').value.trim();if(!start||!end)return;
+ const start=document.getElementById('reasoning-start').value.trim(),end=document.getElementById('reasoning-end').value.trim();if (!start || !end) {
+   reasoningResults.replaceChildren();
+   reasoningStatus.textContent = 'Enter both concepts before searching.';
+   return;
+ }
+ const generation = previewGeneration;
  const button=e.target.querySelector('button');button.disabled=true;reasoningResults.replaceChildren();reasoningStatus.textContent='Searching source-backed relationships…';
  try{
   const {data,error}=await client.functions.invoke('cognitive-owner-evidence',{body:{start,end}});
+  if (generation !== previewGeneration) return;
   if(error||data?.status!=='experimental'||!Array.isArray(data.paths))throw Error('Reasoning unavailable');
   reasoningStatus.textContent=data.paths.length+' evidence path(s) found. These are source claims, not verified conclusions.';
   if(!data.paths.length){const p=document.createElement('p');p.textContent='No supported path found between those concepts.';reasoningResults.append(p)}
   for(const path of data.paths.slice(0,10)){
-   const article=document.createElement('article');const summary=document.createElement('p');summary.textContent=(path.relation||[]).map(e=>e.subject+' '+e.predicate+' '+e.object).join(' → ');article.append(summary);
+   const article=document.createElement('article');const summary=document.createElement('p');summary.textContent=(path.relation||[]).map(e=>[e.subject, e.modality === 'possible' ? 'may' : '', e.predicate, e.object].filter(Boolean).join(' ')).join(' → ');article.append(summary);
    const caveat=document.createElement('p');caveat.textContent=path.caveat||'Evidence path is not an independently verified conclusion.';article.append(caveat);
    for(const ev of (path.evidence||[])){
     const quote=document.createElement('p');quote.textContent='Source claim: '+String(ev.quote||'');article.append(quote);
     if(typeof ev.source==='string'&&/^https:\/\//i.test(ev.source)){try{const u=new URL(ev.source);if(u.protocol==='https:'){const a=document.createElement('a');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Open source';article.append(a)}}catch{}}
    }
+   const disputed = (data.contradictions || []).some(flag =>
+     path.relation.some(edge => edge.subject === flag.subject && edge.object === flag.object));
+   if (disputed) {
+     const warning = document.createElement('p');
+     warning.textContent = 'Sources disagree about this relationship.';
+     article.append(warning);
+   }
    reasoningResults.append(article);
   }
- }catch{reasoningStatus.textContent='Unable to retrieve owner-only evidence. Please try again.'}finally{button.disabled=false}
+ }catch{if (generation === previewGeneration) reasoningStatus.textContent='Unable to retrieve owner-only evidence. Please try again.'}finally{button.disabled=false}
 });
