@@ -1,0 +1,21 @@
+name: Cognitive Self-Model and Belief Revision Tests
+on:
+  push:
+    paths:
+      - 'experiments/cognitive-self-model*'
+      - 'experiments/cognitive-belief-revision*'
+      - '.github/workflows/cognitive-self-model-revision-tests.yml'
+  pull_request:
+    paths:
+      - 'experiments/cognitive-self-model*'
+      - 'experiments/cognitive-belief-revision*'
+      - '.github/workflows/cognitive-self-model-revision-tests.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test experiments/cognitive-self-model.test.mjs experiments/cognitive-belief-revision.test.mjs
