@@ -64,3 +64,31 @@ test('reusable pipeline produces traceable contested assessment and separately g
  assert.equal(result.selfModelHistory.length,1);
  assert.throws(()=>evaluateEvidence([{text:'Hypothesis supports proposal.'}],{claimSubject:'Hypothesis',claimObject:'Proposal'}));
 });
+
+
+test('pipeline abstains without evidence and excludes modal claims from firm belief votes',()=>{
+ const noEvidence=evaluateEvidence([],{claimSubject:'Hypothesis',claimObject:'Proposal'});
+ assert.equal(noEvidence.claim.assessment,'unassessed');
+ assert.equal(noEvidence.evidence.length,0);
+ assert.equal(noEvidence.reliability.assessment,'unknown');
+ const modal=evaluateEvidence([
+  {text:'Hypothesis may support proposal.',source:'synthetic:modal_a'},
+  {text:'Hypothesis may support proposal.',source:'synthetic:modal_b'}
+ ],{claimSubject:'Hypothesis',claimObject:'Proposal'});
+ assert.equal(modal.claim.assessment,'unassessed');
+ assert.equal(modal.evidence.length,0);
+});
+test('pipeline does not turn repeated source assertions into independent support',()=>{
+ const result=evaluateEvidence([
+  {text:'Hypothesis supports proposal.',source:'synthetic:same'},
+  {text:'Hypothesis supports proposal.',source:'synthetic:same'}
+ ],{claimSubject:'Hypothesis',claimObject:'Proposal'});
+ assert.equal(result.claim.assessment,'insufficient-independent-evidence');
+ assert.equal(result.evidence.length,1);
+});
+test('pipeline rejects duplicate graded outcomes rather than inflating its reliability',()=>{
+ assert.throws(()=>evaluateEvidence([],{claimSubject:'Hypothesis',claimObject:'Proposal',gradedOutcomes:[
+  {id:'grade_a',capability:'evidence_revision',outcome:'success',source:'synthetic:grader_a'},
+  {id:'grade_a',capability:'evidence_revision',outcome:'success',source:'synthetic:grader_b'}
+ ]}),/Duplicate observation id/);
+});
