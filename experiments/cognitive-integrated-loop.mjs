@@ -8,7 +8,13 @@ export function evaluateEvidence(memories,{claimSubject,claimObject,gradedOutcom
  if(!Array.isArray(memories)||memories.length>200||!memories.every(m=>m&&typeof m.text==='string'&&typeof m.source==='string'&&m.source.trim()))throw new TypeError('Expected bounded, source-attributed memories');
  if(typeof claimSubject!=='string'||typeof claimObject!=='string'||!claimSubject.trim()||!claimObject.trim())throw new TypeError('Explicit claim subject and object required');
  if(!Array.isArray(gradedOutcomes)||gradedOutcomes.length>200)throw new TypeError('Invalid graded outcomes');
- const edges=buildEvidenceGraph(memories);
+ // An explicit, externally supplied origin groups syndicated copies together.
+ // Do not infer that different URLs are independent or invent source lineage.
+ const canonicalMemories=memories.map(m=>{
+  if(m.origin!==undefined&&(typeof m.origin!=='string'||!m.origin.trim()))throw new TypeError('Invalid explicit origin');
+  return {...m,source:m.origin?.trim()||m.source};
+ });
+ const edges=buildEvidenceGraph(canonicalMemories);
  const subject=claimSubject.trim().toLowerCase(),object=claimObject.trim().toLowerCase();
  const relevant=edges.filter(e=>e.subject===subject&&e.object===object&&e.modality==='asserted'&&['supports','contradicts'].includes(e.predicate));
  const claimId=safeClaimId(subject,object);
@@ -26,6 +32,6 @@ export function evaluateEvidence(memories,{claimSubject,claimObject,gradedOutcom
   beliefHistory:beliefs.history,
   reliability:predictReliability(selfModel,'evidence_revision'),
   selfModelHistory:selfModel.revisionHistory,
-  caveat:'Source labels are not verified independence; graded outcomes must come from an external evaluator. No production learning occurs.'
+  caveat:'Shared origins are grouped only when explicit origin metadata is supplied; other source labels are not verified independence. Graded outcomes must come from an external evaluator. No production learning occurs.'
  };
 }
