@@ -13,6 +13,10 @@ on:
     paths:
       - 'experiments/cognitive-self-model*'
       - 'experiments/cognitive-belief-revision*'
+      - 'experiments/cognitive-change-detector*'
+      - 'experiments/cognitive-drift-evaluation*'
+      - 'experiments/cognitive-shadow-trial*'
+      - 'experiments/cognitive-live-trial*'
       - '.github/workflows/cognitive-self-model-revision-tests.yml'
 jobs:
   test:
