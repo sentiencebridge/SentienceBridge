@@ -30,7 +30,14 @@ reasoningForm.addEventListener('submit',async e=>{
   const {data,error}=await client.functions.invoke('cognitive-owner-evidence',{body:{start,end}});
   if (generation !== previewGeneration) return;
   if(error||data?.status!=='experimental'||!Array.isArray(data.paths))throw Error('Reasoning unavailable');
+  const workspace=data.workspace;
   reasoningStatus.textContent=data.paths.length+' evidence path(s) found. These are source claims, not verified conclusions.';
+  if(workspace && typeof workspace==='object'){
+    const note=document.createElement('p');
+    note.textContent='Workspace assessment: '+String(workspace.uncertainty?.assessment||'Review evidence before drawing conclusions.');
+    reasoningResults.append(note);
+    if(workspace.conflicts?.length){const warning=document.createElement('p');warning.textContent='Workspace detected '+workspace.conflicts.length+' conflicting relationship(s) requiring review.';reasoningResults.append(warning)}
+  }
   if(!data.paths.length){const p=document.createElement('p');p.textContent='No supported path found between those concepts.';reasoningResults.append(p)}
   for(const path of data.paths.slice(0,10)){
    const article=document.createElement('article');const summary=document.createElement('p');summary.textContent=(path.relation||[]).map(e=>[e.subject, e.modality === 'possible' ? 'may' : '', e.predicate, e.object].filter(Boolean).join(' ')).join(' → ');article.append(summary);
