@@ -18,4 +18,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test experiments/cognitive-self-model.test.mjs experiments/cognitive-belief-revision.test.mjs experiments/cognitive-self-model-evaluation.test.mjs
+      - run: node --test experiments/cognitive-self-model.test.mjs experiments/cognitive-belief-revision.test.mjs experiments/cognitive-self-model-evaluation.test.mjs experiments/cognitive-self-model-shift.test.mjs
