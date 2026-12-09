@@ -1,0 +1,19 @@
+name: Cognitive Self-Model Benchmark Tests
+on:
+  push:
+    paths:
+      - 'experiments/self-model-benchmark*'
+      - '.github/workflows/self-model-benchmark-tests.yml'
+  pull_request:
+    paths:
+      - 'experiments/self-model-benchmark*'
+      - '.github/workflows/self-model-benchmark-tests.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test experiments/self-model-benchmark.test.mjs
