@@ -16,5 +16,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test experiments/self-model-benchmark.test.mjs experiments/self-model-baseline.test.mjs
+      - run: node --test experiments/self-model-benchmark.test.mjs experiments/self-model-baseline.test.mjs experiments/self-model-challenge.test.mjs
       - run: node experiments/self-model-baseline.mjs > /tmp/cognitive-self-model-baseline.json
