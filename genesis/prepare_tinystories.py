@@ -40,8 +40,8 @@ def main():
         p.error("Story counts must be positive")
     dest = Path(a.output)
     dest.mkdir(parents=True, exist_ok=True)
-    train, train_hashes = collect("train", a.train_stories, set())
-    validation, val_hashes = collect("validation", a.val_stories, train_hashes)
+    validation, val_hashes = collect("validation", a.val_stories, set())
+    train, train_hashes = collect("train", a.train_stories, val_hashes)
     assert not (train_hashes & val_hashes)
     for filename, stories in (("train.txt", train), ("validation.txt", validation)):
         (dest / filename).write_text("\n\n".join(stories) + "\n", encoding="utf-8")
@@ -52,7 +52,7 @@ def main():
         "validation_split": "validation",
         "train_stories": len(train),
         "validation_stories": len(validation),
-        "selection": "first distinct stories in source streaming order",
+        "selection": "first distinct stories in source streaming order; validation reserved before train selection",
         "deduplication": "exact SHA-256 of normalized story text, across splits",
         "limitation": "Exact-match deduplication does not detect near duplicates",
         "files_sha256": {
