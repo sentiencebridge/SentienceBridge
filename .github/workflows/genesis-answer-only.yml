@@ -2,7 +2,7 @@ name: Genesis v4 answer-only experiment
 on:
   push:
     branches: [experiment/cognitive-lab-genesis]
-    paths: ['.github/workflows/genesis-answer-only.yml']
+    paths: ['.github/workflows/genesis-answer-only.yml', 'genesis/answer_only.py', 'genesis/train_answers.py', 'genesis/test_answer_only.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,7 +26,7 @@ jobs:
           python genesis/prepare_dialogue_v3.py --out /tmp/genesis-v4
           python genesis/prepare_bpe.py --train /tmp/genesis-v4/train.txt --validation /tmp/genesis-v4/validation.txt --out /tmp/genesis-v4 --vocab 512
       - name: Train answer-only Genesis from scratch
-        run: OMP_NUM_THREADS=2 python genesis/train_answer_only.py --data-dir /tmp/genesis-v4 --steps 500 --batch 8 --context 128 --out /tmp/genesis-v4/answer-checkpoint.pt
+        run: OMP_NUM_THREADS=2 python genesis/train_answers.py --data-dir /tmp/genesis-v4 --steps 200 --batch 8 --context 128 --out /tmp/genesis-v4/answer-checkpoint.pt
       - name: Generate held-out conversation probe
         run: |
           OMP_NUM_THREADS=2 python genesis/generate_bpe.py --checkpoint /tmp/genesis-v4/answer-checkpoint.pt --tokenizer /tmp/genesis-v4/tokenizer.json --prompt "Human: Could you tell me your name?\nGenesis:" --tokens 50 | tee /tmp/genesis-v4/heldout_sample.txt
