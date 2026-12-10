@@ -3,10 +3,11 @@ import {buildEvidenceGraph,findContradictions} from './cognitive-evidence-graph.
 import {emptyBeliefs,reviseBelief} from './cognitive-belief-revision.mjs';
 import {inspectSourceProvenance} from './cognitive-source-provenance.mjs';
 import {assessEvidenceProvenance} from './cognitive-evidence-quality.mjs';
+import {assessExternalVerification} from './cognitive-external-verification.mjs';
 import {emptySelfModel,addObservation,predictReliability} from './cognitive-self-model.mjs';
 
 const safeClaimId=(subject,object)=>'claim_'+[subject,object].join('_').replace(/[^a-z0-9_]/g,'_').replace(/_+/g,'_').slice(0,57);
-export function evaluateEvidence(memories,{claimSubject,claimObject,gradedOutcomes=[]}={}){
+export function evaluateEvidence(memories,{claimSubject,claimObject,gradedOutcomes=[],verificationChecks=[]}={}){
  if(!Array.isArray(memories)||memories.length>200||!memories.every(m=>m&&typeof m.text==='string'&&typeof m.source==='string'&&m.source.trim()))throw new TypeError('Expected bounded, source-attributed memories');
  if(typeof claimSubject!=='string'||typeof claimObject!=='string'||!claimSubject.trim()||!claimObject.trim())throw new TypeError('Explicit claim subject and object required');
  if(!Array.isArray(gradedOutcomes)||gradedOutcomes.length>200)throw new TypeError('Invalid graded outcomes');
@@ -18,6 +19,7 @@ export function evaluateEvidence(memories,{claimSubject,claimObject,gradedOutcom
  });
  const provenance=inspectSourceProvenance(memories);
  const evidenceQuality=assessEvidenceProvenance(memories);
+ const externalVerification=assessExternalVerification(memories,verificationChecks);
  const edges=buildEvidenceGraph(canonicalMemories);
  const subject=claimSubject.trim().toLowerCase(),object=claimObject.trim().toLowerCase();
  const relevant=edges.filter(e=>e.subject===subject&&e.object===object&&e.modality==='asserted'&&['supports','contradicts'].includes(e.predicate));
@@ -35,6 +37,7 @@ export function evaluateEvidence(memories,{claimSubject,claimObject,gradedOutcom
   contradictions:findContradictions(relevant),
   provenance,
   evidenceQuality,
+  externalVerification,
   beliefHistory:beliefs.history,
   reliability:predictReliability(selfModel,'evidence_revision'),
   selfModelHistory:selfModel.revisionHistory,
