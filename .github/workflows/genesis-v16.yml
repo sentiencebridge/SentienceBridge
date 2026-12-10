@@ -1,0 +1,46 @@
+name: Genesis v16 structured reasoning
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-v16.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONPATH: genesis
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers datasets
+      - name: Restore v13 targeted checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 48633639447 -R "${{ github.repository }}" -n genesis-v13-evidence -D /tmp/v13baseline
+      - name: Prepare separate story splits
+        run: python genesis/prepare_tinystories.py --train-stories 1000 --val-stories 100 --output /tmp/stories
+      - name: Matched state trace experiment
+        run: |
+          mkdir -p /tmp/v16
+          cp /tmp/stories/manifest.json /tmp/v16/story_manifest.json
+          python -m py_compile genesis/prepare_dialogue_v14.py genesis/prepare_transfer_v15.py genesis/prepare_reasoning_v16.py genesis/train_v16.py
+          python genesis/prepare_dialogue_v14.py
+          python genesis/train_v16.py /tmp/v13baseline /tmp/stories /tmp/v16
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-v16-evidence
+          path: /tmp/v16/
+          retention-days: 14
