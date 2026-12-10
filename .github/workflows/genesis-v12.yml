@@ -1,0 +1,80 @@
+name: Genesis v12 comparative benchmark
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-v12.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: genesis-v12-comparison
+  cancel-in-progress: false
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONPATH: genesis
+    steps:
+      - name: Verify both prerequisite runs succeeded
+        id: ready
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 30); do
+            ready=true
+            for id in 48628903998 48631410337; do
+              state=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$id" --jq '.status + ":" + (.conclusion // "")')
+              if [[ "$state" == completed:* && "$state" != completed:success ]]; then
+                echo "Prerequisite $id failed: $state"
+                exit 1
+              fi
+              [[ "$state" == completed:success ]] || ready=false
+            done
+            if [[ "$ready" == true ]]; then
+              echo "ready=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "Prerequisites did not complete within bounded polling window."
+          exit 1
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          ref: experiment/cognitive-lab-genesis
+      - uses: actions/setup-python@v5
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers
+      - name: Download preserved checkpoints
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          gh run download 48610419263 -R "$GITHUB_REPOSITORY" -n genesis-v9-evidence -D /tmp/v9
+          gh run download 48628903998 -R "$GITHUB_REPOSITORY" -n genesis-v10-evidence -D /tmp/v10
+          gh run download 48631410337 -R "$GITHUB_REPOSITORY" -n genesis-v11-evidence -D /tmp/v11
+      - name: Evaluate all four checkpoints
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          python genesis/evaluate_v12.py \
+            --model v9 /tmp/v9/v9_replay.pt /tmp/v9/tokenizer.json \
+            --model v10 /tmp/v10/v10_scaled.pt /tmp/v10/tokenizer.json \
+            --model v11_control /tmp/v11/v11_control.pt /tmp/v11/tokenizer.json \
+            --model v11_extended /tmp/v11/v11_extended.pt /tmp/v11/tokenizer.json \
+            --out /tmp/v12/comparison.json
+      - uses: actions/upload-artifact@v4
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          name: genesis-v12-comparison
+          path: /tmp/v12/comparison.json
+          retention-days: 14
+          if-no-files-found: error
