@@ -1,0 +1,39 @@
+name: Genesis dialogue v2 dataset integrity
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths:
+      - 'genesis/prepare_dialogue_v2.py'
+      - '.github/workflows/genesis-dialogue-v2-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Generate and verify held-out dialogue
+        run: |
+          python genesis/prepare_dialogue_v2.py --out /tmp/genesis-v2
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path('/tmp/genesis-v2')
+          manifest = json.loads((p/'manifest.json').read_text())
+          probes = json.loads((p/'heldout_probes.json').read_text())
+          train = (p/'train.txt').read_text()
+          assert len(probes) == manifest['heldout_unique_examples']
+          assert manifest['heldout_unique_examples'] > 0
+          assert len({x['prompt'] for x in probes}) == len(probes)
+          for name in manifest['heldout_names']:
+              assert name not in train
+          for probe in probes:
+              assert probe['expected'] and probe['prompt']
+              assert probe['prompt'] not in train
+          print('Genesis v2 held-out split and probes verified')
+          PY
