@@ -1,0 +1,95 @@
+name: Genesis v7 compositional learning
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-v7.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONPATH: genesis
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers
+      - name: Restore v6 and prepare independent curriculum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 48601603468 -R "${{ github.repository }}" -n genesis-v6-evidence -D /tmp/v6
+          python genesis/prepare_dialogue_v7.py /tmp/v7
+      - name: Train and compare
+        run: |
+          python - <<'PY'
+          import json,random,collections
+          from pathlib import Path
+          import torch
+          from tokenizers import Tokenizer
+          from model import Genesis,Config
+          from prepare_dialogue_v7 import build
+          from evaluate_dialogue_greedy import answer
+          from prepare_dialogue_v6 import build as build6
+          out=Path('/tmp/v7')
+          tok=Tokenizer.from_file(str(next(Path('/tmp/v6').rglob('tokenizer.json'))))
+          ck=torch.load(next(Path('/tmp/v6').rglob('checkpoint.pt')),map_location='cpu',weights_only=True)
+          cfg=Config(**ck['config'])
+          baseline=Genesis(cfg);baseline.load_state_dict(ck['model'])
+          torch.manual_seed(42)
+          model=Genesis(cfg)
+          opt=torch.optim.AdamW(model.parameters(),lr=3e-4)
+          rng=random.Random(42)
+          train,test=build()
+          # Remove any exact prompt overlap with the previous model's training
+          # so both models face previously unseen prompts.
+          old_train,old_test=build6()
+          old_prompts={r['prompt'] for r in old_train}
+          shared_test=[r for r in test if r['prompt'] not in old_prompts]
+          assert shared_test
+          print(json.dumps({'train':len(train),'heldout':len(test),'shared_unseen':len(shared_test)}))
+          def encode(row):
+              p=tok.encode(row['prompt']).ids
+              full=tok.encode(row['prompt']+' '+row['expected']+'\n<end>').ids
+              assert full[:len(p)]==p
+              assert len(full)<=cfg.context+1
+              return full[:-1],[-100]*(len(p)-1)+full[len(p):]
+          rows=[encode(r) for r in train]
+          for step in range(1,2001):
+              pairs=rng.choices(rows,k=8)
+              length=max(len(x) for x,y in pairs)
+              x=torch.tensor([x+[0]*(length-len(x)) for x,y in pairs])
+              y=torch.tensor([y+[-100]*(length-len(y)) for x,y in pairs])
+              _,loss=model(x,y)
+              assert torch.isfinite(loss)
+              opt.zero_grad(set_to_none=True);loss.backward()
+              torch.nn.utils.clip_grad_norm_(model.parameters(),1.0);opt.step()
+              if step==1 or step%200==0:print(json.dumps({'step':step,'loss':loss.item()}),flush=True)
+          torch.save({'model':model.state_dict(),'config':vars(cfg),'steps':2000,'objective':'per_dialogue_answer_only'},out/'checkpoint.pt')
+          tok.save(str(out/'tokenizer.json'))
+          for tag,m in [('v6',baseline),('v7',model)]:
+              results=[]; counts=collections.defaultdict(lambda:[0,0])
+              for row in shared_test:
+                  got=answer(m,tok,row['prompt'])
+                  exact=got.casefold()==row['expected'].casefold()
+                  results.append(dict(row,actual=got,exact=exact))
+                  counts[row['category']][0]+=int(exact);counts[row['category']][1]+=1
+              report=dict(correct=sum(r['exact'] for r in results),total=len(results),categories=dict(counts),results=results)
+              (out/(tag+'_scores.json')).write_text(json.dumps(report,indent=2))
+              print(json.dumps(dict(version=tag,correct=report['correct'],total=report['total'],categories=report['categories'],examples=results[:10])),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-v7-evidence
+          path: /tmp/v7/
+          retention-days: 14
