@@ -1,0 +1,46 @@
+name: Genesis v17 language foundation
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-v17.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONPATH: genesis
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers datasets
+      - name: Restore legacy tokenizer for comparison
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 48633639447 -R "${{ github.repository }}" -n genesis-v13-evidence -D /tmp/v13baseline
+      - name: Prepare separate story splits
+        run: python genesis/prepare_tinystories.py --train-stories 5000 --val-stories 200 --output /tmp/stories
+      - name: Tokenizer and language-first experiment
+        run: |
+          mkdir -p /tmp/v17
+          cp /tmp/stories/manifest.json /tmp/v17/story_manifest.json
+          python -m py_compile genesis/train_v17.py
+          python genesis/prepare_dialogue_v14.py
+          python genesis/train_v17.py /tmp/v13baseline /tmp/stories /tmp/v17
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-v17-evidence
+          path: /tmp/v17/
+          retention-days: 14
