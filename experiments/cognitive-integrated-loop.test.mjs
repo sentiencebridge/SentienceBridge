@@ -142,3 +142,16 @@ test('integrated output separates provenance completeness from truth',()=>{
  assert.equal(r.evidenceQuality.total,2);
  assert.ok(r.evidenceQuality.items.every(x=>x.quality==='unverified'));
 });
+
+
+test('integrated reasoning exposes external checks without silently changing beliefs',()=>{
+ const r=evaluateEvidence([
+  {text:'Hypothesis supports proposal.',source:'synthetic:a'},
+  {text:'Hypothesis supports proposal.',source:'synthetic:b'}
+ ],{claimSubject:'Hypothesis',claimObject:'Proposal',verificationChecks:[
+  {id:'check_a',memoryIndex:0,status:'refuted',verifier:'synthetic:reviewer',method:'synthetic:independent_review'}
+ ]});
+ assert.equal(r.claim.assessment,'provisionally-supported');
+ assert.equal(r.externalVerification.checks[0].status,'refuted');
+ assert.equal(r.externalVerification.unverifiedCount,1);
+});
