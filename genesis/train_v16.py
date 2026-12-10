@@ -70,7 +70,11 @@ def main(root,stories,out):
     def encode(r):
         p=tok.encode(r['prompt']).ids
         f=tok.encode(r['prompt']+' '+r['expected']+'\n<end>').ids
-        assert f[:len(p)]==p and len(f)<=cfg.context+1
+        if f[:len(p)]!=p:
+            # Match inference tokenization exactly; encode completion separately.
+            f=p+tok.encode(' '+r['expected']+'\n<end>').ids
+        assert len(f)<=cfg.context+1, (len(f),r)
+        assert f[:len(p)]==p and len(f)>len(p)
         return f[:-1],[-100]*(len(p)-1)+f[len(p):]
     rows=[encode(r) for r in train]
     extra_rows=[encode(r) for r in extra]
