@@ -31,7 +31,7 @@ jobs:
         run: gh run download 48631410337 -R "${{ github.repository }}" -n genesis-v11-evidence -D /tmp/v11baseline
       - name: Prepare separate story splits
         run: python genesis/prepare_tinystories.py --train-stories 1000 --val-stories 100 --output /tmp/stories
-      - name: Matched conversational pilot
+      - name: Matched conversational pilot (syntax fix)
         run: |
           mkdir -p /tmp/v14
           cp /tmp/stories/manifest.json /tmp/v14/story_manifest.json
