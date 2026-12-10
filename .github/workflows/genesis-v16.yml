@@ -31,7 +31,7 @@ jobs:
         run: gh run download 48633639447 -R "${{ github.repository }}" -n genesis-v13-evidence -D /tmp/v13baseline
       - name: Prepare separate story splits
         run: python genesis/prepare_tinystories.py --train-stories 1000 --val-stories 100 --output /tmp/stories
-      - name: Matched state trace experiment
+      - name: Matched state trace experiment (boundary repair)
         run: |
           mkdir -p /tmp/v16
           cp /tmp/stories/manifest.json /tmp/v16/story_manifest.json
