@@ -1,0 +1,46 @@
+name: Genesis v11 compositional dialogue
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-v11.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONPATH: genesis
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers datasets
+      - name: Restore v9 checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 48610419263 -R "${{ github.repository }}" -n genesis-v9-evidence -D /tmp/v9baseline
+      - name: Prepare separate story splits
+        run: python genesis/prepare_tinystories.py --train-stories 1000 --val-stories 100 --output /tmp/stories
+      - name: Matched compositional curriculum experiment
+        run: |
+          mkdir -p /tmp/v11
+          cp /tmp/stories/manifest.json /tmp/v11/story_manifest.json
+          python -m py_compile genesis/prepare_dialogue_v11.py genesis/train_v11.py
+          python genesis/prepare_dialogue_v11.py
+          python genesis/train_v11.py /tmp/v9baseline /tmp/stories /tmp/v11
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-v11-evidence
+          path: /tmp/v11/
+          retention-days: 14
