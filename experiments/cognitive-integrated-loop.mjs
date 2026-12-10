@@ -2,6 +2,7 @@
 import {buildEvidenceGraph,findContradictions} from './cognitive-evidence-graph.mjs';
 import {emptyBeliefs,reviseBelief} from './cognitive-belief-revision.mjs';
 import {inspectSourceProvenance} from './cognitive-source-provenance.mjs';
+import {assessEvidenceProvenance} from './cognitive-evidence-quality.mjs';
 import {emptySelfModel,addObservation,predictReliability} from './cognitive-self-model.mjs';
 
 const safeClaimId=(subject,object)=>'claim_'+[subject,object].join('_').replace(/[^a-z0-9_]/g,'_').replace(/_+/g,'_').slice(0,57);
@@ -16,6 +17,7 @@ export function evaluateEvidence(memories,{claimSubject,claimObject,gradedOutcom
   return {...m,source:m.origin?.trim()||m.source};
  });
  const provenance=inspectSourceProvenance(memories);
+ const evidenceQuality=assessEvidenceProvenance(memories);
  const edges=buildEvidenceGraph(canonicalMemories);
  const subject=claimSubject.trim().toLowerCase(),object=claimObject.trim().toLowerCase();
  const relevant=edges.filter(e=>e.subject===subject&&e.object===object&&e.modality==='asserted'&&['supports','contradicts'].includes(e.predicate));
@@ -32,6 +34,7 @@ export function evaluateEvidence(memories,{claimSubject,claimObject,gradedOutcom
   evidence:claim.evidence,
   contradictions:findContradictions(relevant),
   provenance,
+  evidenceQuality,
   beliefHistory:beliefs.history,
   reliability:predictReliability(selfModel,'evidence_revision'),
   selfModelHistory:selfModel.revisionHistory,
