@@ -1,5 +1,8 @@
 name: Archive Genesis 3000-step checkpoint as prerelease
 on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-archive-release.yml']
   workflow_dispatch:
 permissions:
   contents: write
