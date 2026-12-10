@@ -1,0 +1,37 @@
+name: Genesis TinyStories pilot
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['genesis/prepare_tinystories.py', 'genesis/test_dataset.py', '.github/workflows/genesis-tinystories-pilot.yml']
+  workflow_dispatch:
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install datasets
+      - name: Download separate TinyStories splits
+        run: python genesis/prepare_tinystories.py --train-stories 100 --val-stories 20 --output /tmp/genesis-data
+      - name: Train original Genesis weights on real text
+        run: |
+          OMP_NUM_THREADS=2 python genesis/train.py --data /tmp/genesis-data/train.txt --val-data /tmp/genesis-data/validation.txt --steps 30 --batch 2 --context 32 --out /tmp/genesis-data/pilot.pt | tee /tmp/genesis-data/training.log
+      - name: Generate pilot sample
+        run: |
+          OMP_NUM_THREADS=2 python genesis/generate.py --checkpoint /tmp/genesis-data/pilot.pt --prompt "Once upon a time" --tokens 80 | tee /tmp/genesis-data/sample.txt
+      - name: Upload experiment metrics and model
+        uses: actions/upload-artifact@v4
+        with:
+          name: genesis-tinystories-pilot
+          path: |
+            /tmp/genesis-data/manifest.json
+            /tmp/genesis-data/training.log
+            /tmp/genesis-data/sample.txt
+            /tmp/genesis-data/pilot.pt
+          retention-days: 7
