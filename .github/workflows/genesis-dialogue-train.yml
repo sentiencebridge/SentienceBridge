@@ -37,11 +37,7 @@ jobs:
           assert all(k in ck for k in ('model','optimizer','config','torch_rng','python_rng','data_fingerprint'))
           print('Dialogue checkpoint verified at step 500')
           PY
-          for prompt in 'Human: Hello.
-Genesis:' 'Human: What is your name?
-Genesis:' 'Human: My name is Zora. What is my name?
-Genesis:' 'Human: What is three plus three?
-Genesis:'; do
+          for prompt in 'Human: Hello. Genesis:' 'Human: What is your name? Genesis:' 'Human: My name is Zora. What is my name? Genesis:' 'Human: What is three plus three? Genesis:'; do
             printf 'PROMPT: %s\n' "$prompt" | tee -a /tmp/genesis-dialogue/probes.txt
             OMP_NUM_THREADS=2 python genesis/generate_bpe.py --checkpoint /tmp/genesis-dialogue/checkpoint.pt --tokenizer /tmp/genesis-dialogue/tokenizer.json --prompt "$prompt" --tokens 45 | tee -a /tmp/genesis-dialogue/probes.txt
           done
