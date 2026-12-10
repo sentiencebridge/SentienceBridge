@@ -29,8 +29,8 @@ jobs:
           OMP_NUM_THREADS=2 python genesis/train.py --data /tmp/genesis-context/train.txt --val-data /tmp/genesis-context/validation.txt --steps 600 --batch 4 --context 256 --out /tmp/genesis-context/context256.pt | tee /tmp/genesis-context/train256.log
       - name: Evaluate held-out bits per byte
         run: |
-          OMP_NUM_THREADS=2 python genesis/evaluate.py --checkpoint /tmp/genesis-context/context64.pt --validation /tmp/genesis-context/validation.txt --max-windows 128 --out /tmp/genesis-context/eval64.json
-          OMP_NUM_THREADS=2 python genesis/evaluate.py --checkpoint /tmp/genesis-context/context256.pt --validation /tmp/genesis-context/validation.txt --max-windows 128 --out /tmp/genesis-context/eval256.json
+          OMP_NUM_THREADS=2 python genesis/evaluate.py --checkpoint /tmp/genesis-context/context64.pt --validation /tmp/genesis-context/validation.txt --max-windows 128 --max-bytes 8192 --out /tmp/genesis-context/eval64.json
+          OMP_NUM_THREADS=2 python genesis/evaluate.py --checkpoint /tmp/genesis-context/context256.pt --validation /tmp/genesis-context/validation.txt --max-windows 128 --max-bytes 8192 --out /tmp/genesis-context/eval256.json
       - name: Generate text samples
         run: |
           OMP_NUM_THREADS=2 python genesis/generate.py --checkpoint /tmp/genesis-context/context64.pt --prompt "Once upon a time" --tokens 140 | tee /tmp/genesis-context/sample64.txt
