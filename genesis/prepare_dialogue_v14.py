@@ -58,4 +58,5 @@ def curriculum():
 
 if __name__=="__main__":
     import json
-    print(json.dumps(dict(zip(["old","targeted_train","conversation_train","fresh","regression","composition","targeted_test","conversation_test"],map(len,curriculum()))))))
+    labels=["old","targeted_train","conversation_train","fresh","regression","composition","targeted_test","conversation_test"]
+    print(json.dumps(dict(zip(labels,map(len,curriculum())))))
