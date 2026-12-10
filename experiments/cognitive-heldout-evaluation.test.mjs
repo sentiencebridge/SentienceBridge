@@ -19,3 +19,9 @@ test('rejects missing labels and duplicate case IDs',()=>{
  assert.throws(()=>predictHeldOutCases([cases[0],cases[0]]));
  assert.throws(()=>gradeHeldOutPredictions(predictions,[{id:'case_a',expected:'unassessed'},{id:'case_a',expected:'unassessed'}]));
 });
+
+test('refuses leaked answer keys during prediction',()=>{
+ for(const key of ['expected','label','answer','groundTruth']){
+  assert.throws(()=>predictHeldOutCases([{...cases[0],[key]:'unassessed'}]),/answer key/);
+ }
+});
