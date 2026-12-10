@@ -23,10 +23,12 @@ export function simulateVerifiedBeliefRevision(memories,{claimId,verificationChe
  const applied=[],held=[];
  for(const proposal of proposals){
   const memory=memories[proposal.memoryIndex];
-  if(!proposal.eligible){held.push({memoryIndex:proposal.memoryIndex,reason:proposal.reason});continue;}
+  if(!proposal.eligible||proposal.proposal!=='consider-support'){held.push({memoryIndex:proposal.memoryIndex,reason:proposal.proposal==='consider-rejection'?'refutation-requires-claim-mapping':proposal.reason});continue;}
   // Preserve the original source attribution. Reviewer votes never become
   // independent source votes; they gate an observation from the evidence item.
-  const stance=proposal.proposal==='consider-support'?'supports':'contradicts';
+  // Refuting a memory is NOT logically equivalent to contradicting the target claim.
+  // A claim-mapping review is required before any negative update.
+  const stance='supports';
   beliefs=reviseBelief(beliefs,{
    claimId,evidenceId:'verified_evidence_'+proposal.memoryIndex,
    source:memory.origin?.trim()||memory.source.trim(),stance
