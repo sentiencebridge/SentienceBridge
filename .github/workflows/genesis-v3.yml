@@ -1,0 +1,49 @@
+name: Genesis v3 scratch training
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-v3.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers
+      - name: Build curriculum and tokenizer
+        run: |
+          python genesis/prepare_dialogue_v3.py --out /tmp/genesis-v3
+          python genesis/prepare_bpe.py --train /tmp/genesis-v3/train.txt --validation /tmp/genesis-v3/validation.txt --out /tmp/genesis-v3 --vocab 512
+      - name: Train 500 steps from scratch
+        run: OMP_NUM_THREADS=2 python genesis/train_bpe.py --data-dir /tmp/genesis-v3 --steps 500 --batch 8 --context 128 --save-every 100 --out /tmp/genesis-v3/checkpoint.pt
+      - name: Collect raw held-out answers
+        run: |
+          python - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          d=Path('/tmp/genesis-v3')
+          probes=json.loads((d/'heldout_probes.json').read_text())
+          answers=[]
+          for p in probes:
+              cmd=['python','genesis/generate_bpe.py','--checkpoint',str(d/'checkpoint.pt'),'--tokenizer',str(d/'tokenizer.json'),'--prompt',p['prompt'],'--tokens','45']
+              result=subprocess.run(cmd,capture_output=True,text=True,check=True,timeout=60)
+              answers.append({**p,'raw_output':result.stdout.strip()})
+          (d/'heldout_results.json').write_text(json.dumps(answers,indent=2))
+          print('Collected',len(answers),'held-out answers')
+          PY
+      - name: Archive results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: genesis-v3-500
+          retention-days: 14
+          path: /tmp/genesis-v3/
