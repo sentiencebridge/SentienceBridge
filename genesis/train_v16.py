@@ -62,7 +62,16 @@ def main(root,stories,out):
     tok=Tokenizer.from_file(str(next(root.rglob('tokenizer.json'))))
     ck=torch.load(next(root.rglob('v13_targeted.pt')),map_location='cpu',weights_only=True)
     cfg=Config(**ck['config'])
-    baseline=Genesis(cfg);baseline.load_state_dict(ck['model'])
+    # Expand position embeddings for both matched arms, retaining all learned positions.
+    original_context=cfg.context
+    cfg.context=256
+    torch.manual_seed(1602)
+    baseline=Genesis(cfg)
+    state=ck['model'].copy()
+    positions=baseline.positions.weight.detach().clone()
+    positions[:original_context]=state['positions.weight']
+    state['positions.weight']=positions
+    baseline.load_state_dict(state)
     train,extra,conversation,test,regression,new_test,target_test,conversation_test=extended_curriculum()
     transfer_test=transfer_probes()
     direct,traced,state_test,trace_test=reasoning()
@@ -86,8 +95,8 @@ def main(root,stories,out):
     assert all(len(x)>cfg.context for x in story_ids.values())
     def story_batch(split,rng):
         ids=story_ids[split]
-        starts=[rng.randrange(len(ids)-cfg.context) for _ in range(8)]
-        return torch.stack([ids[i:i+cfg.context] for i in starts]),torch.stack([ids[i+1:i+cfg.context+1] for i in starts])
+        starts=[rng.randrange(len(ids)-128) for _ in range(8)]
+        return torch.stack([ids[i:i+128] for i in starts]),torch.stack([ids[i+1:i+129] for i in starts])
     @torch.no_grad()
     def story_loss(m):
         m.eval(); rng=random.Random(190)
@@ -120,7 +129,7 @@ def main(root,stories,out):
     for tag,pretrain in [('v16_direct',False),('v16_traced',False)]:
         torch.manual_seed(42)
         m=Genesis(cfg)
-        m.load_state_dict(ck['model'])
+        m.load_state_dict(state)
         active_rows=rows
         if pretrain:
             opt=torch.optim.AdamW(m.parameters(),lr=3e-4)
