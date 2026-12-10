@@ -9,6 +9,7 @@ from model import Genesis, Config
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--data", default="genesis/sample.txt")
+    p.add_argument("--val-data", default=None, help="Independent held-out text file")
     p.add_argument("--steps", type=int, default=100)
     p.add_argument("--batch", type=int, default=8)
     p.add_argument("--context", type=int, default=64)
@@ -19,9 +20,16 @@ def main():
     raw = Path(args.data).read_bytes()
     if len(raw) < args.context + 10:
         raise ValueError("Dataset too short for context")
-    split = int(len(raw) * .9)
-    train = torch.tensor(list(raw[:split]), dtype=torch.long)
-    val = torch.tensor(list(raw[split:]), dtype=torch.long)
+    if args.val_data:
+        train_bytes = raw
+        val_bytes = Path(args.val_data).read_bytes()
+    else:
+        split = int(len(raw) * .9)
+        train_bytes, val_bytes = raw[:split], raw[split:]
+    train = torch.tensor(list(train_bytes), dtype=torch.long)
+    val = torch.tensor(list(val_bytes), dtype=torch.long)
+    if len(train) <= args.context:
+        raise ValueError("Training partition too short")
     if len(val) <= args.context:
         raise ValueError("Validation partition too short; use more text or smaller context")
     cfg = Config(context=args.context)
@@ -53,6 +61,7 @@ def main():
             print(json.dumps({"step": step+1, "train_loss": round(loss.item(), 4)}))
     final = evaluate()
     print(json.dumps({"initial_val_loss": round(initial, 4), "final_val_loss": round(final, 4),
+                      "val_source": args.val_data or "tail_split",
                       "parameters": sum(p.numel() for p in model.parameters())}))
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
