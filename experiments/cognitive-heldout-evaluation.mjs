@@ -10,6 +10,7 @@ export function predictHeldOutCases(cases){
  const ids=new Set();
  return cases.map(c=>{
   if(!c||typeof c.id!=='string'||!/^[a-z][a-z0-9_-]{1,63}$/.test(c.id)||ids.has(c.id))throw new TypeError('Invalid or duplicate case id');
+  if(['expected','label','answer','groundTruth'].some(k=>Object.hasOwn(c,k)))throw new TypeError('Prediction input contains an answer key');
   ids.add(c.id);
   if(!Array.isArray(c.memories)||typeof c.claimSubject!=='string'||typeof c.claimObject!=='string')throw new TypeError('Invalid held-out case');
   const candidate=evaluateEvidence(c.memories,{claimSubject:c.claimSubject,claimObject:c.claimObject}).claim.assessment;
