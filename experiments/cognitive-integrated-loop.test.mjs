@@ -131,3 +131,14 @@ test('integrated result surfaces explicit shared origins and avoids double count
  assert.equal(result.claim.assessment,'insufficient-independent-evidence');
  assert.equal(result.provenance.sharedOrigins.length,1);
 });
+
+
+test('integrated output separates provenance completeness from truth',()=>{
+ const r=evaluateEvidence([
+  {text:'Hypothesis supports proposal.',source:'synthetic:a',origin:'synthetic:doc_a',retrievedAt:'2026-12-09T12:00:00Z'},
+  {text:'Hypothesis supports proposal.',source:'synthetic:b'}
+ ],{claimSubject:'Hypothesis',claimObject:'Proposal'});
+ assert.equal(r.evidenceQuality.completeCount,1);
+ assert.equal(r.evidenceQuality.total,2);
+ assert.ok(r.evidenceQuality.items.every(x=>x.quality==='unverified'));
+});
