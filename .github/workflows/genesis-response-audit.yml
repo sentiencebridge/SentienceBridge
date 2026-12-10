@@ -1,0 +1,36 @@
+name: Genesis conversational response audit
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-response-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download completed evaluation evidence
+        run: |
+          gh run download 48634439557 -R "$GITHUB_REPOSITORY" -n genesis-v14-evidence -D /tmp/v14
+          gh run download 48635589555 -R "$GITHUB_REPOSITORY" -n genesis-v15-evidence -D /tmp/v15
+      - name: Print actual responses without executing model code
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for version,root in [('v14','/tmp/v14'),('v15','/tmp/v15')]:
+              for p in sorted(Path(root).rglob('*_scores.json')):
+                  report=json.loads(p.read_text())
+                  for suite in ['conversation','transfer']:
+                      if suite not in report:continue
+                      rows=report[suite]['results']
+                      if suite=='transfer':
+                          rows=[r for r in rows if r['category'] in ('correction','state_update')][:12]
+                      for row in rows:
+                          print(json.dumps(dict(model=p.stem,suite=suite,**row),ensure_ascii=True),flush=True)
+          PY
