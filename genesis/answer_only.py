@@ -10,7 +10,6 @@ import torch
 ANSWER_RE = re.compile(r"(?m)^Genesis: ?(.*?)(?=\n<end>)", re.DOTALL)
 
 def answer_only_labels(text, tokenizer):
-    encoding = tokenizer.encode(text)
     spans = []
     for match in ANSWER_RE.finditer(text):
         start = match.start(1)
@@ -20,6 +19,7 @@ def answer_only_labels(text, tokenizer):
         spans.append((start, end_marker + len("<end>")))
     if not spans:
         raise ValueError("No Genesis answer spans found")
+    encoding = tokenizer.encode(text)
     labels = []
     for token_id, (start, end) in zip(encoding.ids, encoding.offsets):
         keep = end > start and any(start >= lo and end <= hi for lo, hi in spans)
