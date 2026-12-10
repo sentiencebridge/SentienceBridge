@@ -20,6 +20,7 @@ def answer_only_labels(text, tokenizer):
     if not spans:
         raise ValueError("No Genesis answer spans found")
     encoding = tokenizer.encode(text)
+    encoding = tokenizer.encode(text)
     labels = []
     for token_id, (start, end) in zip(encoding.ids, encoding.offsets):
         keep = end > start and any(start >= lo and end <= hi for lo, hi in spans)
