@@ -1,0 +1,47 @@
+name: Archive Genesis 3000-step checkpoint as prerelease
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download existing training artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p genesis-archive
+          gh run download 48555278636 --repo "${{ github.repository }}" --name genesis-bpe-extended-evidence --dir genesis-archive
+          test -s genesis-archive/checkpoint.pt
+          test -s genesis-archive/tokenizer.json
+          test -s genesis-archive/bpe_metrics.json
+      - name: Record hashes and provenance
+        run: |
+          cd genesis-archive
+          sha256sum checkpoint.pt tokenizer.json bpe_metrics.json > SHA256SUMS.txt
+          cat > README.txt <<'EOF'
+          Genesis original scratch BPE transformer, 3000-step experiment.
+          Training run: https://github.com/sentiencebridge/SentienceBridge/actions/runs/48555278636
+          Source commit: 570a1424bf89a0fc2b8356dca5bb1d7447fccae7
+          This is a research checkpoint, not a production deployment.
+          Older checkpoint stores model weights and config, not optimizer state.
+          Exact training resumption from this checkpoint is not supported.
+          EOF
+      - name: Publish immutable experimental prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=genesis-bpe-3000-2026-12-10
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite it"
+            exit 1
+          fi
+          gh release create "$TAG" genesis-archive/* \
+            --repo "${{ github.repository }}" \
+            --target 570a1424bf89a0fc2b8356dca5bb1d7447fccae7 \
+            --title "Genesis BPE 3000-step research checkpoint" \
+            --notes "Original scratch-trained Genesis BPE research checkpoint. Includes tokenizer, model, experiment evidence and checksums. Not production-ready; no optimizer state in this older checkpoint." \
+            --prerelease --latest=false
