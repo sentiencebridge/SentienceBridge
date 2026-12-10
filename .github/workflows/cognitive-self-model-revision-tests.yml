@@ -21,6 +21,13 @@ on:
     paths:
       - 'experiments/cognitive-integrated-*'
       - 'experiments/cognitive-adversarial-*'
+      - 'experiments/cognitive-source-provenance*'
+      - 'experiments/cognitive-evidence-quality*'
+      - 'experiments/cognitive-external-verification*'
+      - 'experiments/cognitive-verification-adjudication*'
+      - 'experiments/cognitive-verified-belief-proposals*'
+      - 'experiments/cognitive-verified-belief-simulation*'
+      - 'experiments/cognitive-adversarial-*'
       - 'experiments/cognitive-self-model*'
       - 'experiments/cognitive-belief-revision*'
       - 'experiments/cognitive-change-detector*'
