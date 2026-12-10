@@ -1,0 +1,53 @@
+name: Genesis context-length comparison
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-context-comparison.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install datasets
+      - name: Prepare shared training and validation corpora
+        run: python genesis/prepare_tinystories.py --train-stories 1500 --val-stories 150 --output /tmp/genesis-context
+      - name: Train 64-byte context baseline
+        run: |
+          OMP_NUM_THREADS=2 python genesis/train.py --data /tmp/genesis-context/train.txt --val-data /tmp/genesis-context/validation.txt --steps 600 --batch 4 --context 64 --out /tmp/genesis-context/context64.pt | tee /tmp/genesis-context/train64.log
+      - name: Train 256-byte context model
+        run: |
+          OMP_NUM_THREADS=2 python genesis/train.py --data /tmp/genesis-context/train.txt --val-data /tmp/genesis-context/validation.txt --steps 600 --batch 4 --context 256 --out /tmp/genesis-context/context256.pt | tee /tmp/genesis-context/train256.log
+      - name: Evaluate held-out bits per byte
+        run: |
+          OMP_NUM_THREADS=2 python genesis/evaluate.py --checkpoint /tmp/genesis-context/context64.pt --validation /tmp/genesis-context/validation.txt --max-windows 128 --out /tmp/genesis-context/eval64.json
+          OMP_NUM_THREADS=2 python genesis/evaluate.py --checkpoint /tmp/genesis-context/context256.pt --validation /tmp/genesis-context/validation.txt --max-windows 128 --out /tmp/genesis-context/eval256.json
+      - name: Generate text samples
+        run: |
+          OMP_NUM_THREADS=2 python genesis/generate.py --checkpoint /tmp/genesis-context/context64.pt --prompt "Once upon a time" --tokens 140 | tee /tmp/genesis-context/sample64.txt
+          OMP_NUM_THREADS=2 python genesis/generate.py --checkpoint /tmp/genesis-context/context256.pt --prompt "Once upon a time" --tokens 140 | tee /tmp/genesis-context/sample256.txt
+      - name: Upload comparison evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: genesis-context-comparison
+          path: |
+            /tmp/genesis-context/manifest.json
+            /tmp/genesis-context/train64.log
+            /tmp/genesis-context/train256.log
+            /tmp/genesis-context/eval64.json
+            /tmp/genesis-context/eval256.json
+            /tmp/genesis-context/sample64.txt
+            /tmp/genesis-context/sample256.txt
+            /tmp/genesis-context/context64.pt
+            /tmp/genesis-context/context256.pt
+          retention-days: 14
