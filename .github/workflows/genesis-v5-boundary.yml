@@ -1,0 +1,99 @@
+name: Genesis v5 boundary-controlled experiment
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-v5-boundary.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers
+      - name: Restore exact v4 tokenizer and curriculum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 48599908690 -R "${{ github.repository }}" -n genesis-v4-answer-only-evidence -D /tmp/genesis-v4
+          python genesis/prepare_dialogue_v3.py --out /tmp/genesis-v5
+          cp /tmp/genesis-v4/tokenizer.json /tmp/genesis-v5/
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from tokenizers import Tokenizer
+          d=Path('/tmp/genesis-v5')
+          t=Tokenizer.from_file(str(d/'tokenizer.json'))
+          for split in ('train','validation'):
+              raw=(d/(split+'.txt')).read_text()
+              ids=t.encode(raw).ids
+              assert t.decode(ids)==raw
+              (d/(split+'_ids.json')).write_text(json.dumps(ids))
+          PY
+      - name: Prove boundary defect and test isolated correction
+        env:
+          PYTHONPATH: genesis
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          from tokenizers import Tokenizer
+          from answer_only import answer_only_labels
+          d=Path('/tmp/genesis-v5')
+          t=Tokenizer.from_file(str(d/'tokenizer.json'))
+          source=Path('genesis/answer_only.py').read_text()
+          old='start = match.start(1)'
+          assert source.count(old)==1
+          patched=source.replace(old,old+'\n        if start > 0 and text[start - 1] == " ":\n            start -= 1')
+          namespace={}
+          exec(compile(patched,'answer_only_v5.py','exec'),namespace)
+          fix=namespace['answer_only_labels']
+          recovered=0
+          for split in ('train','validation'):
+              raw=(d/(split+'.txt')).read_text()
+              ids,before=answer_only_labels(raw,t)
+              new_ids,after=fix(raw,t)
+              assert ids==new_ids
+              enc=t.encode(raw)
+              starts=[m.start(1) for m in re.finditer(r'(?m)^Genesis: (.+)$',raw)]
+              indices={i for i,(s,e) in enumerate(enc.offsets) if any(s<=b<e for b in starts)}
+              assert len(indices)==len(starts)
+              assert all(after[i]==ids[i] for i in indices)
+              changed=[i for i,(a,b) in enumerate(zip(before,after)) if a!=b]
+              assert all(before[i]==-100 and after[i]==ids[i] for i in changed)
+              recovered+=sum(before[i]==-100 for i in indices)
+              print(split,'answers',len(starts),'recovered first tokens',sum(before[i]==-100 for i in indices),'total changed labels',len(changed))
+          assert recovered>0,'No missing first tokens: stop before training'
+          # Apply only in this ephemeral runner, keeping v4 source unchanged.
+          Path('genesis/answer_only.py').write_text(patched)
+          PY
+      - name: Train controlled v5 from scratch
+        run: |
+          python genesis/train_answer_only.py --data-dir /tmp/genesis-v5 --steps 500 --batch 8 --context 128 --out /tmp/genesis-v5/checkpoint.pt
+      - name: Compare identical deterministic probes
+        run: |
+          for version in v4 v5; do
+            python genesis/evaluate_dialogue_greedy.py --checkpoint /tmp/genesis-$version/checkpoint.pt --tokenizer /tmp/genesis-$version/tokenizer.json --probes /tmp/genesis-v5/heldout_probes.json --out /tmp/genesis-$version/scores.json
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-v5-boundary-evidence
+          retention-days: 14
+          path: |
+            /tmp/genesis-v5/checkpoint.pt
+            /tmp/genesis-v5/tokenizer.json
+            /tmp/genesis-v5/answer_metrics.json
+            /tmp/genesis-v5/scores.json
+            /tmp/genesis-v4/scores.json
