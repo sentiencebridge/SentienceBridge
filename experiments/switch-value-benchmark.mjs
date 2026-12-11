@@ -12,11 +12,11 @@ import {trainDynamic,runDynamicEpisode} from './dynamic-strategy-benchmark.mjs';
 import {CANDIDATES,emptySwitchModel,addSwitchGrade,freezeSwitch,decideSwitch,utility} from './cognitive-switch-value.mjs';
 import {modelHash} from './strategy-selection-benchmark.mjs';
 const copy=structuredClone;
-function start(ep,seed){
+export function start(ep,seed){
  const {state,report}=runTemporalCycle(emptyTemporalCycle(),{claim:copy(ep.claim),observations:copy(ep.initial),events:copy(ep.initialEvents)});
  return {state,report,remaining:shuffle(ep.options,seed).map(o=>copy(o.descriptor)),previous:null,records:[{request:0,selection:null,payloadCounts:{observations:0,events:0},...assess(report,ep.target,ep.truth)}]};
 }
-function advance(ep,s,policy,decision=null){
+export function advance(ep,s,policy,decision=null){
  const remaining=copy(s.remaining),left=5-s.records.length,request=s.records.length;
  const context=observableContext(remaining,s.state,s.report);
  const plan=['hybrid-one','hybrid-two'].includes(policy)?hybridPlan(copy(remaining),copy(s.state),copy(s.report),left,{horizon:policy==='hybrid-one'?1:2}):
