@@ -10,7 +10,7 @@ STATUS={
  'contested':'contested','unassessed':'unassessed',
  'provenance-undetermined':'uncertain'
 }
-NAMES={'mem_first':'first','mem_second':'second','mem_base':'base','mem_extra':'extra'}
+NAMES={'mem_first':'first','mem_second':'second','mem_base':'base','mem_extra':'extra','mem_independent':'independent'}
 QUESTIONS={
  'assessment':('What is the assessment?','How is the claim assessed?','What is the current conclusion?'),
  'uncertainty':('Which reports are disputed?','Which identities are uncertain?','Which reports remain unresolved?'),
