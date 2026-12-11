@@ -14,8 +14,8 @@ import {utility,CANDIDATES} from './cognitive-switch-value.mjs';
 import {modelHash} from './strategy-selection-benchmark.mjs';
 const copy=structuredClone;
 const outcome=r=>({correct:r.correct,falseCommitment:r.falseCommitment,unsupportedCommitment:r.unsupportedCommitment});
-const activeId=s=>selectLead('active',copy(s.remaining),copy(s.state),copy(s.report));
-function advanceLead(ep,s,id,decision=null){
+export const activeId=s=>selectLead('active',copy(s.remaining),copy(s.state),copy(s.report));
+export function advanceLead(ep,s,id,decision=null){
  const remaining=copy(s.remaining),index=remaining.findIndex(d=>d.id===id);
  if(index<0)throw Error('Unavailable lead');
  const selection=remaining.splice(index,1)[0],packet=ep.options.find(o=>o.descriptor.id===id).payload;
@@ -24,7 +24,7 @@ function advanceLead(ep,s,id,decision=null){
  payloadCounts:{observations:packet.observations.length,events:packet.events.length},...assess(r.report,ep.target,ep.truth)};
  return {state:r.state,report:r.report,remaining,previous:'active',records:[...s.records,record]};
 }
-function finish(ep,s,id){
+export function finish(ep,s,id){
  let n=advanceLead(ep,s,id);
  while(n.records.length<5)n=advanceLead(ep,n,activeId(n));
  return {outcome:outcome(n.records.at(-1)),actions:n.records.slice(s.records.length).map(r=>r.selection.id)};
