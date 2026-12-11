@@ -53,3 +53,30 @@ def evaluation_set(names,split,seed,n):
         rows.extend([dict(r,pair=i) for r in pair])
         rows.append(social(rng,split))
     return rows
+
+import torch,json
+from evaluate_dialogue_greedy import answer
+@torch.no_grad()
+def evaluate_language(m,tok,format_prompt,rows,story_ids,tag,step,out,phase):
+    m.eval()
+    results=[]
+    for r in rows:
+        got=answer(m,tok,format_prompt(r['prompt']),max_tokens=32)
+        results.append(dict(r,actual=got,exact=got.casefold()==r['expected'].casefold(),contains_key=r['key'].casefold() in got.casefold()))
+    rng=random.Random(3388);losses=[]
+    for _ in range(12):
+        starts=[rng.randrange(len(story_ids)-96) for _ in range(4)]
+        x=torch.stack([story_ids[i:i+96] for i in starts])
+        y=torch.stack([story_ids[i+1:i+97] for i in starts])
+        _,loss=m(x,y);losses.append(float(loss))
+    from collections import defaultdict
+    groups=defaultdict(list);pairs=defaultdict(list)
+    for r in results:
+        groups[r['category']].append(r['exact'])
+        if 'pair' in r:pairs[r['pair']].append(r['exact'])
+    report=dict(categories={k:[sum(v),len(v)] for k,v in groups.items()},paired_correct=sum(all(v) for v in pairs.values()),paired_total=len(pairs),model=tag,step=step,phase=phase,dialogue_exact=sum(r['exact'] for r in results),dialogue_key=sum(r['contains_key'] for r in results),dialogue_total=len(results),story_loss=sum(losses)/len(losses),samples=results[:8])
+    if phase=='test':
+        report['open_samples']=[dict(prompt=p,actual=answer(m,tok,format_prompt(p),max_tokens=48)) for p in ['Human: Hello, how are you?\nGenesis:','Human: What can you tell me about yourself?\nGenesis:','Human: I had a difficult day.\nGenesis:','Human: Why do people ask questions?\nGenesis:','Human: Can we talk about something interesting?\nGenesis:']]
+    (out/f'{tag}_language_{phase}_{step}.json').write_text(json.dumps(dict(report,results=results),indent=2))
+    print(json.dumps(report),flush=True)
+    return report
