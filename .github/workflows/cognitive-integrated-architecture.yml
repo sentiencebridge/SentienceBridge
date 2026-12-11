@@ -1,0 +1,40 @@
+name: Integrated Cognitive Architecture
+on:
+  push:
+    branches: [experiment/cognitive-integrated-architecture]
+    paths: ['experiments/architecture/**','experiments/self-model-*','.github/workflows/cognitive-integrated-architecture.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test experiments/architecture/*.test.mjs experiments/self-model-*.test.mjs experiments/cognitive-integrated-loop.test.mjs experiments/cognitive-self-model.test.mjs experiments/cognitive-belief-revision.test.mjs
+      - name: Run synthetic calibration and multi-cycle demonstration
+        run: |
+          mkdir -p /tmp/cognitive-architecture
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {runCalibrationStudy} from './experiments/self-model-calibration.mjs';
+          import {initialState,cognitiveCycle} from './experiments/architecture/cognitive-cycle.mjs';
+          const study=runCalibrationStudy();
+          fs.writeFileSync('/tmp/cognitive-architecture/calibration.json',JSON.stringify(study,null,2));
+          console.log(JSON.stringify({calibration:{control:study.control,treatment:study.treatment,trainingCount:study.trainingCount,heldoutCount:study.heldoutCount}}));
+          let state=initialState();
+          for(const [i,stance] of ['supports','supports','contradicts'].entries()){
+            const id='obs_'+i;
+            const result=cognitiveCycle(state,{claims:i===0?[{id:'claim_a',subject:'Hypothesis',object:'Proposal'}]:[],observations:[{id,text:'Hypothesis '+stance+' proposal.',source:'synthetic:'+id,origin:'synthetic:'+id}],grades:i===0?[]:[{cycle:i,claimId:'claim_a',expected:i===1?'insufficient-independent-evidence':'provisionally-supported',source:'synthetic:fixture_grader'}]});
+            state=result.state;
+            console.log(JSON.stringify({cycle:state.cycle,assessment:result.record.predictions[0].assessment,reliability:result.record.predictions[0].reliability,questions:result.record.reflection.questions}));
+          }
+          fs.writeFileSync('/tmp/cognitive-architecture/cycles.json',JSON.stringify(state,null,2));
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cognitive-architecture-synthetic-evidence
+          path: /tmp/cognitive-architecture/
+          retention-days: 14
