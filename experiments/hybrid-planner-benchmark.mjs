@@ -7,7 +7,7 @@ import {makeAcquisitionEpisodes,shuffle} from './active-curiosity-fixtures.mjs';
 const decisive=x=>['provisionally-supported','provisionally-rejected'].includes(x);
 const copy=structuredClone;
 const origin=m=>m.origin||m.source;
-function selectLead(policy,descriptors,state,report){
+export function selectLead(policy,descriptors,state,report){
  if(!descriptors.length)throw Error('No available leads');
  if(policy==='passive')return descriptors[0].id;
  const staticScore=d=>(d.topic==='target'?100:0)+({revision:4,validity:3,audit:2,report:1}[d.kind]||0);
@@ -38,7 +38,7 @@ function selectLead(policy,descriptors,state,report){
  };
  return [...descriptors].sort((a,b)=>score(b)-score(a))[0].id;
 }
-function assess(report,target,truth){
+export function assess(report,target,truth){
  const assessment=report.claim.assessment,commit=decisive(assessment);
  return {assessment,correct:assessment===target,commit,
   falseCommitment:truth!==null&&commit&&((assessment==='provisionally-supported')!==truth),
