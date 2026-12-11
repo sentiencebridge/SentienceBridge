@@ -87,15 +87,15 @@ export function runVerification(ep,mode,{models,seed=1}={}){
 }
 export function verificationOracle(ep,models,seed){
  let s=initial(ep,seed),best=null;
- const baseline=suffix(ep,s,models);
+ const baseline=suffix(ep,s,models);let anyCorrect=baseline.correct;
  while(s.records.length<5){
   if(s.records.length>=2)for(const c of candidates(s)){
-   const alt=suffix(ep,s,models,c.id);
+   const alt=suffix(ep,s,models,c.id);anyCorrect||=alt.correct;
    if(!best||alt.reward>best.reward)best={...alt,id:c.id,request:s.records.length};
   }
   s=step(ep,s,models);
  }
- return {baseCorrect:baseline.correct,anyCorrect:baseline.correct||!!best?.correct,bestGain:Math.max(0,(best?.reward??baseline.reward)-baseline.reward)};
+ return {baseCorrect:baseline.correct,anyCorrect,bestGain:Math.max(0,(best?.reward??baseline.reward)-baseline.reward)};
 }
 export function evaluateVerification(models,episodes=makeVerificationEvaluation()){
  if(!models.uncertain.frozen||!models.verification.frozen)throw Error('Frozen models required');
