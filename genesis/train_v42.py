@@ -42,7 +42,8 @@ def intent_label(row):
               'You live in ','Your friend lives in ','Your friend is named ',
               'My name is Genesis.','I do not know your favorite food.']
     matches=[i for i,p in enumerate(prefixes) if answer.startswith(p)]
-    return matches[0] if len(matches)==1 else None
+    # Known and unknown food responses share the same question intent.
+    return (3 if matches[0]==8 else matches[0]) if len(matches)==1 else None
 
 def main(root,stories,out):
     root,stories,out=map(Path,(root,stories,out));out.mkdir(parents=True,exist_ok=True)
@@ -241,7 +242,7 @@ def main(root,stories,out):
             evaluate_complete(m,tok,format_prompt,fresh_test,'v41_fresh_complete',0,out,'test')
             evaluate_complete(m,tok,format_prompt,extra_test,'v41_extra_complete',0,out,'test')
         torch.manual_seed(3209)
-        intent_head=torch.nn.Linear(cfg.width,9)
+        intent_head=torch.nn.Linear(cfg.width,8)
         opt=torch.optim.AdamW(list(m.parameters())+list(intent_head.parameters()),lr=4e-5);sampler=random.Random(3540);lang_rng=random.Random(3541);pair_rng=random.Random(3542);story_rng=random.Random(3543);episode_rng=random.Random(3544);composition_rng=random.Random(3645);ground_rng=random.Random(3746);diverse_rng=random.Random(3947);cont_rng=random.Random(4147);best=-1;best_step=0;generated_episode_count=0;aligned_count=0;unmatched_count=0;transition_count=0
         for step in range(1,751):
             count=sampler.choice([2,3,4])
