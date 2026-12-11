@@ -1,4 +1,4 @@
-name: Cognitive Lab three-dispute canonical environments
+name: Cognitive Lab three-dispute canonical environments corrected fixtures
 on:
   push:
     branches: [experiment/cognitive-integrated-cycle]
