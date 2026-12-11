@@ -1,0 +1,24 @@
+name: Cognitive Lab learned provenance response
+on:
+  push:
+    branches: [experiment/cognitive-integrated-cycle]
+    paths: ['.github/workflows/lineage-response.yml','experiments/lineage-response*','experiments/cognitive-lineage-response.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test experiments/*.test.mjs
+      - run: node experiments/lineage-response-run.mjs /tmp/lineage-response
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lineage-response-benchmark-v1
+          path: /tmp/lineage-response/
+          retention-days: 14
