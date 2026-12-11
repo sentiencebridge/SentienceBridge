@@ -86,12 +86,14 @@ function evaluateSequence(s,sequence){
  const [d,...rest]=sequence;
  return outcomes(s,d).reduce((sum,o)=>sum+o.prob*(rest.length?.20*stateValue(o.next)+.80*evaluateSequence(o.next,rest):stateValue(o.next)),0);
 }
-export function planResearch(descriptors,state,report,remaining,{horizon=2}={}){
+export function planResearch(descriptors,state,report,remaining,{horizon=2,firstIds=null}={}){
  if(!Array.isArray(descriptors)||!descriptors.length||descriptors.length>16||!Number.isInteger(remaining)||remaining<1)throw Error('Invalid planning bounds');
  if(!Number.isInteger(horizon)||horizon<1||horizon>2)throw Error('Horizon must be one or two');
  const depth=Math.min(horizon,remaining,descriptors.length),s=planningState(state,report);
+ if(firstIds!==null&&(!Array.isArray(firstIds)||!firstIds.length||firstIds.some(id=>!descriptors.some(d=>d.id===id))))throw Error('Invalid first-action constraint');
+ const eligible=firstIds===null?descriptors:descriptors.filter(d=>firstIds.includes(d.id));
  let best=null;
- for(const first of descriptors){
+ for(const first of eligible){
   const sequences=depth===1?[[first]]:descriptors.filter(d=>d.id!==first.id).map(second=>[first,second]);
   for(const sequence of sequences){
    const gain=estimatedInformationGain(s,first);
