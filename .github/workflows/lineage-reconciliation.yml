@@ -1,0 +1,24 @@
+name: Cognitive Lab acquired provenance reconciliation
+on:
+  push:
+    branches: [experiment/cognitive-integrated-cycle]
+    paths: ['.github/workflows/lineage-reconciliation.yml','experiments/lineage-reconciliation*','experiments/cognitive-lineage-reconciliation.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test experiments/*.test.mjs
+      - run: node experiments/lineage-reconciliation-run.mjs /tmp/lineage-reconciliation
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lineage-reconciliation-benchmark-v1
+          path: /tmp/lineage-reconciliation/
+          retention-days: 14
