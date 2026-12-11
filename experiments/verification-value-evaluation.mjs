@@ -35,7 +35,7 @@ export function makeVerificationEvaluation(){
   }
   options.push({descriptor:{id:'noise_a',kind:'report',topic:'other',origin:syn('noise')},payload:{observations:[{id:'mem_noise',source:syn('noise'),text:'An unrelated process supports another result.'}],events:[]}},audit('noise_b','noise_b',[true,false,true]));
   for(const id of ['mem_lead_a','mem_lead_b']){
-   const m=options.flatMap(o=>o.payload.observations).find(m=>m.id===id);
+   const m=options.flatMap(o=>o.payload?.observations??[]).find(m=>m.id===id);
    options.push({descriptor:{id:'verify_'+id,kind:'verification',topic:'target',reportId:id},attestation:{reportId:id,witnesses:TRUSTED_WITNESSES.map(w=>({id:w,origin:m.origin}))}});
   }
   rows.push({id:'verify_eval_'+f+'_'+i,family:families[f],claim,initial,initialEvents:[],options:shuffle(options,391109+f*137+i*23),target,truth,forgedId,forgedOrigin});
