@@ -89,8 +89,19 @@ def main(checkpoint,corpus,stories,out):
     subjects={k:{r['context']['claim']['subject'] for r in v} for k,v in data.items()}
     assert not subjects['train']&subjects['validation'] and not subjects['train']&subjects['test'] and not subjects['validation']&subjects['test']
     for split,rows in data.items():
-        for r in rows:
-            for mode in ('evidence','packet'):encode(tok,project(r,mode),r['answer'],cfg.context)
+        for mode in ('evidence','packet'):
+            lengths=[]
+            for r in rows:
+                p=project(r,mode)
+                prompt_len=len(tok.encode(p).ids)
+                answer_len=len(tok.encode(' '+r['answer']+'\n<end>').ids)
+                encode(tok,p,r['answer'],cfg.context)
+                assert answer_len<=min(64,cfg.context-prompt_len), (r['id'],mode,prompt_len,answer_len)
+                lengths.append((prompt_len,answer_len))
+            print(json.dumps(dict(phase='preflight',split=split,projection=mode,rows=len(rows),
+                max_prompt=max(p for p,a in lengths),max_answer=max(a for p,a in lengths),
+                max_training_tokens=max(p+a-1 for p,a in lengths),
+                context=cfg.context)),flush=True)
     # Fixed, stratified validation subset; full held-out test evaluated once.
     valid=[]
     for intent in sorted({r['intent'] for r in data['validation']}):
