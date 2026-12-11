@@ -4,7 +4,7 @@ import {addAttestation} from './cognitive-provenance-attestation.mjs';
 import {makeRobustEvaluation} from './assumption-robust-evaluation.mjs';
 export function makeCanonicalCases(){
  return makeRobustEvaluation().map((ep,i)=>{
-  const x=structuredClone(ep),subject='Canonical'+i;
+  const x=structuredClone(ep),subject='Canonical '+String.fromCharCode(65+Math.floor(i/26),65+i%26);
   const old=x.input.claim.subject;
   x.input.claim.subject=subject;x.input.claim.id='canonical_'+i;x.id=x.input.claim.id;
   for(const m of [...x.input.initial,...x.input.history.flatMap(p=>p.observations)])m.text=m.text.replace(old,subject);
