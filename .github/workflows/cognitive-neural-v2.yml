@@ -1,0 +1,50 @@
+name: Genesis cognitive neural interface V2
+on:
+  push:
+    branches: [experiment/genesis-cognitive-interface]
+    paths: ['.github/workflows/cognitive-neural-v2.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  neural:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      GH_TOKEN: ${{ github.token }}
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: dde0e4541fbe6188a8889158b0a1b5bb18d90918
+          path: genesis-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers datasets
+      - name: Restore verified V40 and interface V1 artifacts
+        run: |
+          gh run download 48877780215 -R "$GITHUB_REPOSITORY" -n genesis-v40-evidence -D /tmp/v40
+          gh run download 48885842075 -R "$GITHUB_REPOSITORY" -n cognitive-language-interface-v1 -D /tmp/corpus
+      - name: Prepare replay corpus
+        run: python genesis-source/genesis/prepare_tinystories.py --train-stories 5000 --val-stories 200 --output /tmp/stories
+      - name: Train and evaluate matched neural projections
+        run: |
+          mkdir -p /tmp/cognitive-neural
+          cp /tmp/stories/manifest.json /tmp/cognitive-neural/story_manifest.json
+          export PYTHONPATH="$PWD/genesis-source/genesis:$PWD/integration"
+          python -m py_compile integration/cognitive_prompt_v2.py integration/train_cognitive_v2.py
+          python integration/train_cognitive_v2.py /tmp/v40 /tmp/corpus /tmp/stories /tmp/cognitive-neural
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cognitive-neural-interface-v2
+          path: /tmp/cognitive-neural/
+          retention-days: 14
