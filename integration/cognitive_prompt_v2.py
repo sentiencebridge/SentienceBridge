@@ -25,12 +25,16 @@ def project(row,mode):
     assert mode in ('evidence','packet')
     c=row['context']
     text='Claim: '+c['claim']['subject']+' '+c['claim']['object'].lower()+'.'
+    # Reversible compact notation: origin labels omit the common synthetic:
+    # namespace, while report IDs and all source passages are unchanged.
     for e in c['evidence']:
-        text+=' Report '+e['id']+' from '+e['declaredOrigin']+': '+e['excerpt']
+        origin=e['declaredOrigin']
+        assert origin.startswith('synthetic:')
+        text+=' '+e['id']+' ('+origin.removeprefix('synthetic:')+'): '+e['excerpt']
     if mode=='packet':
-        text+=' Computed assessment: '+PHRASES[c['assessment']]+'.'
-        text+=' Disputed reports: '+(', '.join(c['unresolvedIds']) or 'none')+'.'
-        text+=' Proposed identity check: '+(c['nextResearch']['reportId'] if c['nextResearch'] else 'none')+'.'
+        text+=' Assessment: '+PHRASES[c['assessment']]+'.'
+        text+=' Disputed: '+(', '.join(c['unresolvedIds']) or 'none')+'.'
+        text+=' Check: '+(c['nextResearch']['reportId'] if c['nextResearch'] else 'none')+'.'
     return 'Human: '+text+'\nHuman: <query_start>'+row['question']+'<query_end>\nGenesis:'
 
 def content_match(row,actual):
