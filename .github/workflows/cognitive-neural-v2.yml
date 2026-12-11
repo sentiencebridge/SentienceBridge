@@ -1,4 +1,4 @@
-name: Genesis cognitive neural interface V2
+name: Genesis cognitive neural interface V2 compact
 on:
   push:
     branches: [experiment/genesis-cognitive-interface]
