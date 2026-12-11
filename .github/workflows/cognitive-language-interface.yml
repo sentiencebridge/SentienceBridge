@@ -1,0 +1,24 @@
+name: Cognitive Lab Genesis language interface
+on:
+  push:
+    branches: [experiment/genesis-cognitive-interface]
+    paths: ['.github/workflows/cognitive-language-interface.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test experiments/*.test.mjs
+      - run: node experiments/cognitive-language-run.mjs /tmp/cognitive-language
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cognitive-language-interface-v1
+          path: /tmp/cognitive-language/
+          retention-days: 14
