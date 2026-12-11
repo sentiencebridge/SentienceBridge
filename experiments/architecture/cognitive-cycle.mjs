@@ -22,7 +22,7 @@ export function cognitiveCycle(previous,{observations=[],claims=[],grades=[]}={}
   state.memory.push({id:o.id,text:o.text,source:o.source,origin:o.origin});
  }
  for(const c of claims){
-  if(!id(c.id)||!label(c.subject)||!label(c.object)||Object.hasOwn(state.claims,c.id))throw Error('Invalid or repeated claim');
+  if(!id(c.id)||c.id.length>40||!label(c.subject)||!label(c.object)||Object.hasOwn(state.claims,c.id))throw Error('Invalid or repeated claim');
   const subject=c.subject.toLowerCase(),object=c.object.toLowerCase();
   if(Object.values(state.claims).some(x=>x.subject===subject&&x.object===object))throw Error('Duplicate claim pair');
   state.claims[c.id]={id:c.id,subject,object,assessment:'unassessed'};
@@ -31,7 +31,7 @@ export function cognitiveCycle(previous,{observations=[],claims=[],grades=[]}={}
  // Only feedback about a recorded prior prediction may update reliability.
  // The caller supplies the expected label as an independent synthetic grader.
  for(const g of grades){
-  if(!id(g.id)||!synthetic(g.source)||!labels.has(g.expected)||!Number.isInteger(g.cycle)||g.cycle<1||g.cycle>previous.cycle||!id(g.claimId))throw Error('Invalid external grade');
+  if(!synthetic(g.source)||!labels.has(g.expected)||!Number.isInteger(g.cycle)||g.cycle<1||g.cycle>previous.cycle||!id(g.claimId))throw Error('Invalid external grade');
   const past=previous.history.find(h=>h.cycle===g.cycle)?.predictions.find(p=>p.id===g.claimId);
   if(!past)throw Error('No prior prediction to grade');
   const gradeKey='grade_'+g.cycle+'_'+g.claimId;
@@ -43,7 +43,7 @@ export function cognitiveCycle(previous,{observations=[],claims=[],grades=[]}={}
   const result=evaluateEvidence(state.memory,{claimSubject:c.subject,claimObject:c.object});
   const before=c.assessment;
   c.assessment=result.claim.assessment;
-  predictions.push({id:c.id,subject:c.subject,object:c.object,previous:before,assessment:c.assessment,evidence:result.evidence,contradictions:result.contradictions,provenance:result.provenance,retrieval:recall(state,c.subject+' '+c.object,{limit:3}).map(r=>({index:r.index,source:r.source,score:r.score})),reliability:predictReliability(state.selfModel,'evidence_revision')});
+  predictions.push({id:c.id,subject:c.subject,object:c.object,previous:before,assessment:c.assessment,evidence:result.evidence,contradictions:result.contradictions,provenance:result.provenance,evidenceQuality:result.evidenceQuality,retrieval:recall(state,c.subject+' '+c.object,{limit:3}).map(r=>({index:r.index,source:r.source,score:r.score})),reliability:predictReliability(state.selfModel,'evidence_revision')});
  }
  // Prioritize contested beliefs, then insufficient evidence. No task execution.
  const gaps=predictions.filter(p=>['contested','unassessed','insufficient-independent-evidence'].includes(p.assessment)).sort((a,b)=>Number(b.assessment==='contested')-Number(a.assessment==='contested'));
