@@ -1,0 +1,64 @@
+name: eden-v21
+on:
+  push:
+    branches: ['experiment/eden-v15']
+    paths: ['.github/workflows/eden-v21.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  eden:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          cd experiments/games/eden
+          python -m unittest -v test_eden_v1 test_eden_v2 test_eden_v3 test_eden_v4
+          python -c 'from replay_v3 import replay; assert len(replay()) <= 121'
+      - uses: actions/checkout@v4
+        with:
+          ref: ee4ccc8a97e4134254240ec3ddb46dc0d6d93ab7
+          path: ethos-source
+      - run: PYTHONPATH="$PWD/ethos-source/experiments/ethos" python experiments/games/eden/audit_bridge_v5.py
+      - uses: actions/checkout@v4
+        with:
+          ref: 023e5d55861bd07640ab4601a15402bc2ae00cbf
+          path: genesis-source
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-memory-v71
+          run-id: 49008908654
+          github-token: ${{ github.token }}
+          path: /tmp/v71
+      - run: PYTHONPATH="$PWD/genesis-source/genesis" python experiments/games/eden/genesis_memory_bridge_v6.py /tmp/v71
+      - uses: actions/checkout@v4
+        with:
+          ref: c0a4b1d1616f0b1256049ce555a7889d0615d719
+          path: cognitive-source
+      - run: |
+          python experiments/games/eden/resource_probes_v7.py > /tmp/eden-probes.json
+          node experiments/games/eden/cognitive_bridge_v7.mjs /tmp/eden-probes.json "$PWD/cognitive-source/experiments/selective-calibration-v40.mjs"
+      - run: |
+          node experiments/games/eden/calibrate_ttl_v8.mjs /tmp/eden-probes.json "$PWD/cognitive-source/experiments/selective-calibration-v40.mjs" /tmp/eden-policy.json
+          python experiments/games/eden/mission_calibration_v8.py /tmp/eden-policy.json
+      - run: python experiments/games/eden/mission_adaptation_v9.py
+      - run: PYTHONPATH="$PWD/genesis-source/genesis" python experiments/games/eden/local_custody_v10.py /tmp/v71
+      - run: PYTHONPATH="$PWD/genesis-source/genesis" python experiments/games/eden/local_history_gap_v11.py /tmp/v71
+      - run: PYTHONPATH="$PWD/genesis-source/genesis" python experiments/games/eden/local_history_count_v12.py /tmp/v71
+      - run: PYTHONPATH="$PWD/ethos-source/experiments/ethos:$PWD/genesis-source/genesis" python experiments/games/eden/authenticated_history_v13.py
+      - run: PYTHONPATH="$PWD/ethos-source/experiments/ethos:$PWD/genesis-source/genesis" python experiments/games/eden/authenticated_neural_recall_v14.py /tmp/v71
+      - run: PYTHONPATH="$PWD/ethos-source/experiments/ethos:$PWD/genesis-source/genesis" python experiments/games/eden/domain_neural_recall_v15.py /tmp/v71
+      - run: PYTHONPATH="$PWD/ethos-source/experiments/ethos:$PWD/genesis-source/genesis" python experiments/games/eden/semantic_recall_v16.py
+      - run: PYTHONPATH="$PWD/ethos-source/experiments/ethos:$PWD/genesis-source/genesis" python experiments/games/eden/semantic_recall_v17.py
+      - run: PYTHONPATH="$PWD/ethos-source/experiments/ethos:$PWD/genesis-source/genesis" python experiments/games/eden/semantic_neural_recall_v18.py /tmp/v71
+      - run: PYTHONPATH="$PWD/ethos-source/experiments/ethos:$PWD/genesis-source/genesis" python experiments/games/eden/semantic_retained_v19.py /tmp/v71
+      - run: PYTHONPATH="$PWD/ethos-source/experiments/ethos:$PWD/genesis-source/genesis" python experiments/games/eden/observed_neural_recall_v20.py /tmp/v71
+      - run: PYTHONPATH="$PWD/ethos-source/experiments/ethos:$PWD/genesis-source/genesis" python experiments/games/eden/observed_neural_recall_v21.py /tmp/v71
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python experiments/games/eden/test_observatory_v3.py
