@@ -50,5 +50,5 @@ def main(status_path,policy_path):
         assert status<500,(label,status);checks[label+'_http']=status
     status,body=req('GET',read,public,owner_token);assert status==200 and body==asset
     status,_=req('GET','/storage/v1/object/authenticated/'+bucket+'/v1/extra.onnx',admin,admin_token);assert 400<=status<500
-    print(json.dumps(dict(protocol='genesis-local-supabase-storage-v1',owner_download=True,bytes=len(asset),denials=checks,unchanged=True,caveat='Real local Auth and Storage APIs, synthetic model-sized bytes and disposable accounts only. Does not validate hosted CDN, production authentication, or revocation of previously downloaded bytes.'})),flush=True)
+    print(json.dumps(dict(protocol='genesis-local-supabase-storage-v1',owner_download=True,bytes=len(asset),denials=checks,unchanged=True,caveat='Real local Auth and Storage APIs, synthetic model-sized bytes and disposable accounts only. Does not validate hosted CDN, production authentication, or revocation of previously downloaded bytes.')),flush=True)
 if __name__=='__main__':main(*sys.argv[1:])
