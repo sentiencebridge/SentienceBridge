@@ -1,0 +1,32 @@
+"""Local browser integration: actual click controls, win, reset, no external requests."""
+import functools,http.server,threading
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+root=Path(__file__).resolve().parent
+server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(root)))
+threading.Thread(target=server.serve_forever,daemon=True).start()
+base=f'http://127.0.0.1:{server.server_port}/'
+try:
+    with sync_playwright() as p:
+        b=p.chromium.launch();page=b.new_page(viewport={'width':390,'height':844});external=[];errors=[]
+        def guard(route):
+            if not route.request.url.startswith(base):external.append(route.request.url);route.abort()
+            else:route.continue_()
+        page.route('**/*',guard);page.on('pageerror',lambda e:errors.append(str(e)))
+        page.goto(base+'v2.html');expect(page.locator('#status')).to_have_text('0/3 seeds recovered · 0 moves')
+        assert page.locator('#board span').count()==81
+        expect(page.locator('#challenge')).to_contain_text('Optimal starting route:')
+        page.locator('#hint').click();expect(page.locator('#hint-text')).to_contain_text('Try moving')
+        expect(page.locator('#status')).to_have_text('0/3 seeds recovered · 0 moves')
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        directions=page.evaluate("""async()=>{const {newGame,path,move}=await import('./engine.mjs');let g=newGame(17),out=[];for(const target of [...g.goals,80])for(const next of path(g,target)){const d=({1:'right','-1':'left',9:'down','-9':'up'})[next-g.pos];out.push(d);g=move(g,d);}return out;}""")
+        for d in directions:page.locator(f'[data-dir="{d}"]').click()
+        expect(page.locator('#status')).to_contain_text('Garden restored!')
+        page.locator('#seed').fill('42');page.locator('#reset').click()
+        expect(page.locator('#status')).to_have_text('0/3 seeds recovered · 0 moves')
+        page.locator('#seed').fill('-1');page.locator('#reset').click()
+        expect(page.locator('#status')).to_contain_text('Enter a whole-number seed')
+        assert not errors and not external
+        b.close()
+        print('SIGNAL_GARDEN_V2_BROWSER_PASS mobile win reset invalid_seed no_external_requests')
+finally:server.shutdown();server.server_close()
