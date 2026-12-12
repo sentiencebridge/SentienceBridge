@@ -1,0 +1,35 @@
+name: cycle-integration-v81
+on:
+  push:
+    branches: ['experiment/genesis-cognitive-interface']
+    paths: ['.github/workflows/cycle-integration-v81.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: df04ab3936470fd8943fd45f94ad0a87bd036f34
+          path: genesis-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/checkout@v4
+        with:
+          ref: 10f76d133b19cb6970c7145859264513c5596fe8
+          path: voice-source
+      - uses: actions/checkout@v4
+        with:
+          ref: 675f1288ae6b09e6ceda8a659316076817020e8b
+          path: cognitive-source
+      - run: node cognitive-source/experiments/export-decision-records-v46.mjs > /tmp/decision-records.jsonl
+      - run: |
+          export PYTHONPATH="$PWD/voice-source/genesis:$PWD/genesis-source/genesis:$PWD/integration"
+          python integration/evaluate_composed_voice_v81.py /tmp/decision-records.jsonl
+          python integration/retention_voice_v81.py
