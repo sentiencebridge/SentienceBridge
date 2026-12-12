@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {direction} from './controls-v8.mjs';
+test('alternate keyboard controls and invalid keys',()=>{assert.equal(direction('W','wasd'),'up');assert.equal(direction('ArrowUp','wasd'),null);assert.equal(direction('a','arrows'),null);assert.equal(direction('ArrowLeft','both'),'left');assert.equal(direction('D','both'),'right');assert.equal(direction('constructor','both'),null);assert.equal(direction('w','__proto__'),null);});
