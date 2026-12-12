@@ -5,7 +5,7 @@ async function run(){
  ort.env.wasm.numThreads=1;
  ort.env.wasm.wasmPaths=new URL('./runtime/',location.href).href;
  const start=performance.now();
- const session=await ort.InferenceSession.create('./genesis.onnx',{executionProviders:['wasm']});
+ const session=await ort.InferenceSession.create('./genesis.onnx',{executionProviders:['wasm'],graphOptimizationLevel:'disabled'});
  const loadMs=performance.now()-start;
  const cases=[];let checked=0;
  for(const fixture of fixtures){
