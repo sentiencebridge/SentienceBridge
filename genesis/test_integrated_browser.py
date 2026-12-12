@@ -2,8 +2,8 @@ import json,sys,threading,hashlib
 from pathlib import Path
 from functools import partial
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
-from playwright.sync_api import sync_playwright,expect
 def main(root):
+    from playwright.sync_api import sync_playwright,expect
     root=Path(root).resolve()
     manifest=json.loads((root/'manifest.json').read_text())
     assert manifest['steps']==68 and manifest['max_total_variation']<1e-4
