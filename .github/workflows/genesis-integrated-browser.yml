@@ -1,4 +1,4 @@
-name: Genesis integrated private browser fixture
+name: Genesis integrated private browser fixture startup diagnostics
 on:
   push:
     branches: [experiment/cognitive-lab-genesis]
