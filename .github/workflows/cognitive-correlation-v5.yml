@@ -1,0 +1,21 @@
+name: Cognitive Lab correlation V5
+on:
+  push:
+    branches: [experiment/cognitive-integrated-cycle]
+    paths: ['experiments/cognitive-correlation-v5.mjs','.github/workflows/cognitive-correlation-v5.yml']
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    if: github.ref == 'refs/heads/experiment/cognitive-integrated-cycle'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node experiments/cognitive-correlation-v5.mjs /tmp/correlation
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cognitive-correlation-v5
+          path: /tmp/correlation
