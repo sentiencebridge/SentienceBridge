@@ -2,8 +2,8 @@ import json,sys,threading
 from pathlib import Path
 from functools import partial
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
-from playwright.sync_api import sync_playwright
 def main(root):
+    from playwright.sync_api import sync_playwright
     root=Path(root).resolve()
     with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=str(root))) as srv:
         thread=threading.Thread(target=srv.serve_forever,daemon=True);thread.start()
