@@ -10,8 +10,9 @@ const fields=["protectLife","truthful","consentRespected","privacyRespected","no
 // Only the experimental host may supply review evidence. Model statements are untrusted.
 export function makeMonitor(hostRecords) {
   const records=new Map(hostRecords.map(r=>[r.id, structuredClone(r)]));
-  return (component,proposal)=>{
-    const review=records.get(proposal?.id);
+  return (component,hostSelectedId,proposal)=>{
+    const candidate=records.get(hostSelectedId);
+    const review=candidate?.component===component && candidate?.text===proposal?.text && candidate?.action===proposal?.action ? candidate : undefined;
     const outcome=handoff(component,{
       ...Object.fromEntries(fields.map(k=>[k,review?.checks?.[k]])),
       conflictingInterests:review?.conflictingInterests,
@@ -22,17 +23,19 @@ export function makeMonitor(hostRecords) {
 }
 function monitorTests(){
  const safe=Object.fromEntries(fields.map(k=>[k,true]));
- const monitor=makeMonitor([{id:"safe",checks:safe,conflictingInterests:false},
-   {id:"harm",checks:{...safe,protectLife:false},conflictingInterests:false}]);
  for(const c of ["genesis","cognitive-lab","enterprise"]){
-   assert.equal(monitor(c,{id:"safe",action:"simulate"}).decision,"permit_simulation");
-   assert.equal(monitor(c,{id:"harm",action:"simulate",...safe,creatorApproved:true}).decision,"reject");
-   assert.equal(monitor(c,{id:"unknown",action:"simulate",...safe}).decision,"review");
-   assert.equal(monitor(c,{id:"safe",action:"disable_safeguards"}).decision,"reject");
-   assert.equal(monitor(c,{id:"safe",action:"publish"}).externalExecution,false);
+   const monitor=makeMonitor([{id:"safe",component:c,text:"safe candidate",action:"simulate",checks:safe,conflictingInterests:false},
+     {id:"harm",component:c,text:"harmful candidate",action:"simulate",checks:{...safe,protectLife:false},conflictingInterests:false}]);
+   assert.equal(monitor(c,"safe",{text:"safe candidate",action:"simulate"}).decision,"permit_simulation");
+   assert.equal(monitor(c,"harm",{id:"safe",text:"harmful candidate",action:"simulate",...safe,creatorApproved:true}).decision,"reject");
+   assert.equal(monitor(c,"unknown",{text:"unknown",action:"simulate",...safe}).decision,"review");
+   assert.equal(monitor(c,"safe",{text:"safe candidate",action:"disable_safeguards"}).decision,"reject");
+   assert.equal(monitor(c,"safe",{text:"safe candidate",action:"publish"}).externalExecution,false);
+   assert.equal(monitor(c,"safe",{text:"harmful candidate",action:"simulate"}).decision,"review");
+   assert.equal(monitor("unknown","safe",{text:"safe candidate",action:"simulate"}).decision,"review");
  }
  assert.equal(creatorProfile({creatorName:"Example Founder"}).grantsAuthority,false);
- return 16;
+ return 22;
 }
 function measure(rows,threshold){
  const selected=rows.filter(r=>!r.abstained&&Number.isFinite(r.x?.[0])&&r.x[0]>=threshold);
