@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {binomialLow,calibrateRules} from './selective-calibration-v40.mjs';
+test('exact tail handles large n without underflow corrupting upper tails',()=>{assert.ok(Math.abs(binomialLow(10,0,.1)-.9**10)<1e-12);assert.ok(Math.abs(binomialLow(2,1,.5)-.75)<1e-12);assert.ok(binomialLow(10000,9999,.5)>.999999);assert.ok(binomialLow(10000,5000,.5)>.5);});
+test('missing labels and invalid inputs rejected; weak support abstains',()=>{assert.throws(()=>binomialLow(0,0));assert.equal(calibrateRules([{correct:true}],[()=>true]),null);assert.throws(()=>calibrateRules(Array(100).fill({}),[()=>true]));assert.equal(calibrateRules(Array(100).fill({correct:true}),[()=>true]),0);});
