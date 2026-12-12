@@ -1,0 +1,28 @@
+import {privateModelLoader} from './private_model_loader.mjs';
+import {ownerGenesisController} from './owner_genesis_controller.mjs';
+const el=id=>document.getElementById(id);
+const {sessions,apiUrl,publicKey}=window.fixtureConfig;delete window.fixtureConfig;
+if(new URL(apiUrl).hostname!=='127.0.0.1'&&new URL(apiUrl).hostname!=='localhost')throw Error('Local fixture only');
+const api=(path,token,options={})=>fetch(apiUrl+path,{...options,headers:{apikey:publicKey,Authorization:'Bearer '+token,...options.headers},cache:'no-store',redirect:'error'});
+const owner=sessions.owner.user.id,other=sessions.other.user.id;let session=sessions.owner;
+const trusted=await fetch('./trusted_assets.json').then(r=>r.json());
+let user=session.user,listener=null,downloads=0,workerStarts=0,terminations=0,lastResult=null;
+const client={auth:{
+ getUser:async(token)=>{if(!token&&!session)return {data:{user:null},error:true};const credential=token||session.access_token;const r=await api('/auth/v1/user',credential);if(!r.ok)return {data:{user:null},error:true};const verified=await r.json();if(verified.id===owner){const check=await api('/storage/v1/object/authenticated/genesis-private-models/v1/manifest.json',credential);if(!check.ok)return {data:{user:null},error:true};await check.text();}return {data:{user:verified}};},
+ getSession:async()=>({data:{session}}),
+ onAuthStateChange:cb=>{listener=cb;return {data:{subscription:{unsubscribe(){listener=null;}}}};}
+}};
+const loader=privateModelLoader({client,projectUrl:'https://fixture.invalid',publishableKey:'sb_publishable_test_only',ownerId:owner,fetchImpl:(url,options)=>{
+
+ const names={'/storage/v1/object/authenticated/genesis-private-models/v1/genesis.onnx':'genesis.onnx','/storage/v1/object/authenticated/genesis-private-models/v1/tokenizer.json':'tokenizer.json'};
+ const name=names[url.pathname];if(!name)return Promise.resolve(new Response('',{status:404}));
+ downloads++;return api('/storage/v1/object/authenticated/genesis-private-models/v1/'+name,options.headers.Authorization.slice(7),{signal:options.signal});
+}});
+const ctl=ownerGenesisController({client,ownerId:owner,loader,assets:trusted.assets,manifest:trusted.manifest,workerFactory:()=>{
+ const w=new Worker('./genesis_worker.mjs',{type:'module'});workerStarts++;const stop=w.terminate.bind(w);w.terminate=()=>{terminations++;stop();};return w;
+},onProgress:stage=>{el('status').textContent='Loading: '+stage;console.log('Genesis worker: '+stage);},onClear:()=>{lastResult=null;el('answer').textContent='';el('context').value='';el('question').value='';el('ask').disabled=true;}});
+el('load').onclick=async()=>{el('status').textContent='Loading';el('load').disabled=true;try{await ctl.start();el('status').textContent='Ready';el('ask').disabled=false;}catch(e){el('status').textContent='Error: '+e.message;}finally{el('load').disabled=false;}};
+el('ask').onclick=async()=>{el('status').textContent='Generating';el('ask').disabled=true;try{const r=await ctl.ask(el('context').value,el('question').value);lastResult=r;el('answer').textContent=r.answer;el('status').textContent='Unverified neural response';el('ask').disabled=false;}catch(e){el('status').textContent='Error: '+e.message;}};
+el('logout').onclick=async()=>{const token=session?.access_token;session=null;user=null;listener?.('SIGNED_OUT',null);const r=await api('/auth/v1/logout?scope=local',token,{method:'POST'});el('status').textContent=r.ok?'Signed out':'Logout failed';};
+window.fixture={stats:()=>({downloads,workerStarts,terminations,lastResult}),nonowner:()=>{session=sessions.other;user=session.user;listener?.('SIGNED_IN',{user});},owner:()=>{session=sessions.owner;user=session.user;listener?.('SIGNED_IN',{user});}};
+window.addEventListener('pagehide',()=>ctl.close());
