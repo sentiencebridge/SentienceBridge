@@ -1,0 +1,40 @@
+name: Isolated multi-track audit V5
+on:
+  push:
+    branches: [experiment/ethos-v1]
+    paths: ['experiments/ethos/multi-track-v5.mjs', '.github/workflows/isolated-multi-track-v5.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/experiment/ethos-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: cognitive-adaptive-hazard-v3
+          run-id: 48979654053
+          github-token: ${{ github.token }}
+          path: /tmp/lab
+      - uses: actions/download-artifact@v4
+        with:
+          name: neural-integration-v35
+          run-id: 48979714137
+          github-token: ${{ github.token }}
+          path: /tmp/integration
+      - run: |
+          set -euo pipefail
+          l="$(find /tmp/lab -name rows.json -type f -print -quit)"
+          i="$(find /tmp/integration -name handoff.json -type f -print -quit)"
+          test -n "$l" && test -n "$i"
+          node experiments/ethos/multi-track-v5.mjs "$(dirname "$l")" "$(dirname "$i")" /tmp/report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: isolated-multi-track-v5
+          path: /tmp/report.json
