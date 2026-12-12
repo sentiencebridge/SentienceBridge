@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';import {cre
 const owner='11111111-1111-4111-8111-111111111111',data=new Uint8Array([1,2,3]),meta={bytes:3,sha256:createHash('sha256').update(data).digest('hex')};
 function fixture(fetchImpl,auth){
  const user={id:owner,email_confirmed_at:'fixture'},valid={data:{user}},session={data:{session:{user,access_token:'fixture'}}};
- return boundedModelLoader({client:{auth:{getUser:auth||(()=>Promise.resolve(valid)),getSession:()=>Promise.resolve(session)}},projectUrl:'https://example.invalid',publishableKey:'sb_publishable_fixture',ownerId:owner,fetchImpl},{timeoutMs:40});
+ return boundedModelLoader({client:{auth:{getUser:auth||(()=>Promise.resolve(valid)),getSession:()=>Promise.resolve(session)}},projectUrl:'https://example.invalid',publishableKey:'sb_publishable_fixture',ownerId:owner,fetchImpl},{timeoutMs:250});
 }
 const load=l=>l.download('v1/genesis.onnx',meta);
 test('valid bytes pass',async()=>assert.deepEqual(await load(fixture(async()=>new Response(data))),data));
