@@ -1,0 +1,28 @@
+name: Neural integration calibration prior shift V30
+on:
+  push:
+    branches: [experiment/genesis-cognitive-interface]
+    paths: ['.github/workflows/reciprocal-adaptive-prior-v30.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  design:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test experiments/reciprocal-adaptive-prior.test.mjs experiments/reciprocal-calibration-counts.test.mjs
+      - run: gh run download 48919659899 -R "$GITHUB_REPOSITORY" -n reciprocal-exact-calibration-v28 -D /tmp/design
+      - run: node experiments/reciprocal-adaptive-prior-v30.mjs /tmp/design
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reciprocal-adaptive-prior-v30
+          path: /tmp/design/prior_shift_summary.json
+          retention-days: 14
