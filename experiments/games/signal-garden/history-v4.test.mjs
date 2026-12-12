@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {newGame} from './engine.mjs';import {solve} from './solver-v2.mjs';import {session,step,undo,hintUsed} from './history-v4.mjs';
+test('undo restores exact game snapshot, hints remain counted',()=>{let s=session(newGame(17));const original=s.game,d=solve(s.game)[0];s=hintUsed(s);s=step(s,d);assert.equal(s.game.moves,1);s=undo(s);assert.deepEqual(s.game,original);assert.equal(s.hints,1);assert.equal(s.undos,1);assert.equal(undo(s),s);});
+test('undo restores pre-win state',()=>{let s=session(newGame(17));for(const d of solve(s.game))s=step(s,d);assert.ok(s.game.won);s=undo(s);assert.equal(s.game.won,false);assert.equal(solve(s.game).length,1);});
+test('invalid moves do not fill history',()=>{let s=session(newGame(17));assert.equal(step(s,'up'),s);assert.equal(s.history.length,0);});
