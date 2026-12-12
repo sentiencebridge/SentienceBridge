@@ -2,7 +2,7 @@ name: Genesis cancellation race V5
 on:
   push:
     branches: [experiment/cognitive-lab-genesis]
-    paths: ['.github/workflows/genesis-cancellation-v5.yml']
+    paths: ['.github/workflows/genesis-cancellation-v5.yml','genesis/browser_portability/bounded_model_loader_v5*.mjs']
 permissions:
   contents: read
 jobs:
