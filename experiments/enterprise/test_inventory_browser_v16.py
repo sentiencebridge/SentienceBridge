@@ -1,0 +1,36 @@
+"""Local-only browser test with synthetic files and no uploads."""
+import functools,http.server,threading,json
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+root=Path(__file__).resolve().parent
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*args):pass
+    def do_POST(self):self.send_error(405)
+def main():
+    server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(root)))
+    t=threading.Thread(target=server.serve_forever,daemon=True);t.start()
+    base=f'http://127.0.0.1:{server.server_port}/'
+    h='product,serial,location\n'
+    files={'expected':h+'P1,001,A\nP1,002,B\n','first':h+'P1,001,A\n','second':h+'P1,001,A\nP1,003,B\n','metadata':json.dumps(dict(first=dict(snapshot='S1',session='1',counter='A',covered=['A','B']),second=dict(snapshot='S1',session='2',counter='B',covered=['A','B'])))}
+    try:
+      with sync_playwright() as p:
+        b=p.chromium.launch();page=b.new_page();requests=[];errors=[]
+        def guard(route):
+            requests.append((route.request.method,route.request.url))
+            if route.request.method!='GET' or not route.request.url.startswith(base):route.abort()
+            else:route.continue_()
+        page.route('**/*',guard);page.on('pageerror',lambda e:errors.append(str(e)))
+        page.goto(base+'inventory-local-v15.html')
+        for key,value in files.items():page.locator('#'+key).set_input_files(dict(name=key+('.json' if key=='metadata' else '.csv'),mimeType='text/plain',buffer=value.encode()))
+        page.locator('#run').click();expect(page.locator('#output')).to_contain_text('review_only')
+        result=json.loads(page.locator('#output').inner_text())
+        assert [r['recount_agrees'] for r in result['rows']]==[True,True,False]
+        assert result['rows'][0]['serial']=='001' and not any(r['adjustment_allowed'] for r in result['rows'])
+        page.locator('#clear').click();expect(page.locator('#output')).to_be_empty()
+        assert all(page.locator('#'+k).input_value()=='' for k in files)
+        page.locator('#run').click();expect(page.locator('#output')).to_have_text('Invalid or incomplete input')
+        assert not errors and all(m=='GET' and u.startswith(base) for m,u in requests)
+        b.close()
+        print(json.dumps(dict(protocol='enterprise-browser-v16',synthetic_report=result,clear_passed=True,invalid_input_passed=True,external_requests=0,page_errors=errors,caveat='Local Chromium fixture; not deployed, no demand or authenticated operator evidence.')),flush=True)
+    finally:server.shutdown();server.server_close()
+if __name__=='__main__':main()
