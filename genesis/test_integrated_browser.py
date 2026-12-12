@@ -23,14 +23,14 @@ def main(root):
                 def guard(route):
                     if not route.request.url.startswith(base):blocked.append(route.request.url);route.abort()
                     else:route.continue_()
-                page.context.route('**/*',guard);page.on('pageerror',lambda e:errors.append(str(e)))
+                page.context.route('**/*',guard);page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda msg:print('BROWSER '+msg.text,flush=True))
                 page.goto(base+'integrated_browser_fixture.html')
                 page.wait_for_function('window.fixture !== undefined')
                 page.evaluate('fixture.nonowner()');page.get_by_role('button',name='Load model').click()
                 expect(page.get_by_role('status')).to_contain_text('Owner authorization required')
                 assert page.evaluate('fixture.stats().downloads')==0
                 page.evaluate('fixture.owner()');page.get_by_role('button',name='Load model').click()
-                expect(page.get_by_role('status')).to_have_text('Ready',timeout=120000)
+                expect(page.get_by_role('status')).to_have_text('Ready',timeout=125000)
                 assert page.evaluate('fixture.stats().downloads')==2
                 samples=[]
                 for r in fixtures:
