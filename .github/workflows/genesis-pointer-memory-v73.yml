@@ -1,0 +1,35 @@
+name: Genesis pointer memory V73
+on:
+  push:
+    branches: [experiment/ethos-v1]
+    paths: ['genesis/train_pointer_memory_v73.py','.github/workflows/genesis-pointer-memory-v73.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/experiment/ethos-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers==0.23.3
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-memory-v71
+          run-id: 49008908654
+          github-token: ${{ github.token }}
+          path: /tmp/v71
+      - run: python genesis/train_pointer_memory_v73.py /tmp/v71 /tmp/v73
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-pointer-memory-v73
+          path: /tmp/v73
+          retention-days: 14
