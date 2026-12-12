@@ -31,7 +31,7 @@ export function cases(models=trainRobust()){
  return out;
 }
 export function publicRows(cs){
- return cs.map(c=>({id:c.id,intent:'research',context:c.packet}));
+ return cs.map(c=>({id:c.id,intent:'research',context:{claim:c.packet.claim,evidence:c.packet.evidence.map(({id,excerpt,declaredOrigin})=>({id,excerpt,declaredOrigin}))}}));
 }
 const normalize=s=>typeof s==='string'?s.trim().toLowerCase().replace(/\s+/g,' '):'';
 export function parseProposal(actual,packet){
