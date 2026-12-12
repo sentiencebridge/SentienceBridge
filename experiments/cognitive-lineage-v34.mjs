@@ -1,0 +1,8 @@
+// Separate calibration across known scenarios; unknown environment withholds.
+import assert from 'node:assert/strict';
+let seed=341997;const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+function run(scenario,n){const stats=[0,1,2,3].map(required=>({required,accepted:0,wrong:0}));for(let i=0;i<n;i++){const truth=Math.floor(rng()*5),bad=rng()<.1,w=(truth+1)%5;const rs=Array.from({length:3},()=>scenario==='missing'?w:(scenario==='ordinary'?rng()<.1:bad)?w:truth);const anchors=Array.from({length:3},()=>({available:rng()<.95,value:(scenario==='correlated'?bad:rng()<.02)?w:truth}));for(const s of stats)if(rs.every(x=>x===rs[0])&&anchors.slice(0,s.required).every(a=>a.available&&a.value===rs[0])){s.accepted++;s.wrong+=Number(rs[0]!==truth);}}return stats;}
+const scenarios=['ordinary','shared','missing','correlated'];const upper=s=>s.accepted?s.wrong/s.accepted+Math.sqrt(Math.log(16/.05)/(2*s.accepted)):1;
+const choices=new Map(scenarios.map(k=>[k,run(k,20000).filter(s=>upper(s)<=.02).sort((a,b)=>b.accepted-a.accepted)[0]?.required??null]));
+assert.equal(choices.get('missing'),null);assert.equal(choices.get('correlated'),null);
+for(const k of [...scenarios,'unknown']){const required=choices.get(k)??null;const stats=run(k==='unknown'?'correlated':k,20000);const r=required===null?{accepted:0,wrong:0}:stats[required];console.log(JSON.stringify({protocol:'lineage-v34',scenario:k,required,...r,total:20000,authority:false,caveat:'Scenario identity is supplied by simulator, not learned. Misclassified environments invalidate calibration. No operational promotion.'}));}
