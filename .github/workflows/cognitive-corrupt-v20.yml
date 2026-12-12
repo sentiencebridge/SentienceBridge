@@ -1,0 +1,17 @@
+name: Cognitive Lab corrupt observations V20
+on:
+  push:
+    branches: [experiment/cognitive-integrated-cycle]
+    paths: ['experiments/cognitive-leaf-memo-v16.mjs','experiments/cognitive-corrupt-v20.mjs','.github/workflows/cognitive-corrupt-v20.yml']
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    if: github.ref == 'refs/heads/experiment/cognitive-integrated-cycle'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node experiments/cognitive-corrupt-v20.mjs
