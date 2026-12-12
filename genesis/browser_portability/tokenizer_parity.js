@@ -10,7 +10,9 @@ async function run(){
   for(const r of rows){
    const enc=await tok.encode(r.text);
    try{
-    const ids=Array.from(enc.ids??enc.get_ids?.()??enc.getIds?.());
+    const rawIds=ArrayBuffer.isView(enc)||Array.isArray(enc)?enc:enc.ids??enc.get_ids?.()??enc.getIds?.();
+    if(!rawIds||typeof rawIds[Symbol.iterator]!=='function')throw Error('Unknown encoding result shape');
+    const ids=Array.from(rawIds);
     if(JSON.stringify(ids)!==JSON.stringify(r.ids))throw Error('Encode mismatch '+JSON.stringify(r.text));
     const arr=Uint32Array.from(ids);
     const decoded=await tok.decode(arr,true),special=await tok.decode(arr,false);
