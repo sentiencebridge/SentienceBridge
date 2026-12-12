@@ -1,0 +1,36 @@
+name: Genesis graphical browser validation
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-graphical-browser.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONPATH: genesis
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - run: python -m py_compile genesis/local_browser_server.py genesis/test_local_browser_graphical.py
+      - run: node --check genesis/local_browser/app.js
+      - run: gh run download 48919755514 -R "$GITHUB_REPOSITORY" -n genesis-contextual-query -D /tmp/v45
+      - run: python genesis/test_local_browser_http.py /tmp/v45 /tmp/position
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-graphical-browser
+          path: /tmp/position/
+          retention-days: 14
