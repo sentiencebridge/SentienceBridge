@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {visible,reveal} from './exploration-v9.mjs';
+test('edge visibility does not wrap, exploration retains discovery',()=>{assert.deepEqual(visible(0),[0,1,2,9,10,18]);assert.equal(visible(40).length,13);const a=reveal(new Set(),0),b=reveal(a,18);assert.equal(a.size,6);assert.ok([...a].every(i=>b.has(i)));assert.ok(b.size>a.size);assert.throws(()=>visible(-1));});
