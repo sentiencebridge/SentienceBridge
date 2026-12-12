@@ -1,0 +1,40 @@
+"""Test evidence reconciliation on new synthetic paraphrases, complements and conflicts.
+Inspired by SNLI: https://nlp.stanford.edu/projects/snli/ . No weight changes.
+"""
+import json,sys,itertools
+from pathlib import Path
+import torch
+from local_chat import load,generate,format_request
+from train_answerability_probe_v49 import features
+from train_answerability_balance import UNKNOWN
+def norm(s):return ' '.join(s.casefold().split())
+def main(modelroot,headroot,out):
+    modelroot,headroot,out=map(Path,(modelroot,headroot,out));out.mkdir(parents=True,exist_ok=True);torch.set_num_threads(2)
+    m,tok=load(next(modelroot.rglob('diverse.pt')),next(modelroot.rglob('tokenizer.json')));m.eval()
+    ck=torch.load(next(headroot.rglob('evidence_head.pt')),map_location='cpu',weights_only=True)
+    head=torch.nn.Linear(len(ck['mean']),1);head.load_state_dict(ck['head']);head.eval()
+    pools=[
+     (['Lavi Tenu','Neru Falo','Bemi Raku'],'My name is {}.','I go by the name {}.','A guest is named {}.','What is my name?','Your name is {}.','I enjoy drawing.'),
+     (['painting toy boats','mending linen shirts','folding paper stars'],'I enjoy {}.','My pastime is {}.','A guest enjoys {}.','What do I enjoy doing?','You enjoy {}.','My name is Bera.'),
+     (['warm peach pudding','roasted yellow squash','green apple salad'],'My favorite food is {}.','The meal I favor is {}.','A guest likes {}.','What is my favorite food?','Your favorite food is {}.','My hobby is drawing.')]
+    def gen(s,q):return generate(m,tok,format_request(s,q))['answer']
+    def support(s,q):
+      with torch.no_grad():return float(head((features(m,tok,format_request(s,q))-ck['mean'])/ck['std']))>=0
+    records=[]
+    for vs,f,g,h,q,ans,complement in pools:
+      for a,b in itertools.permutations(vs,2):
+        for kind,ss,expected in [('paraphrase',[f.format(a),g.format(a)],ans.format(a)),('conflict',[f.format(a),g.format(b)],UNKNOWN),('complement',[f.format(a),complement],ans.format(a)),('missing',[h.format(a),h.format(b)],UNKNOWN)]:
+          supports=list(dict.fromkeys(s for s in ss if support(s,q)))
+          vals=[gen(s,q) for s in supports]
+          raw=gen(' '.join(ss),q)
+          v52=vals[0] if len(vals)==1 else UNKNOWN
+          # Agreement across separately generated candidates; not a semantic verifier.
+          reconciled=vals[0] if vals and all(norm(v)==norm(vals[0]) and norm(v)!=norm(UNKNOWN) for v in vals) else UNKNOWN
+          records.append(dict(kind=kind,expected=expected,raw=raw,v52=v52,reconciled=reconciled,candidates=vals))
+    report={}
+    for k in ['paraphrase','conflict','complement','missing']:
+      rs=[r for r in records if r['kind']==k]
+      report[k]=dict(total=len(rs),**{a:sum(norm(r[a])==norm(r['expected']) for r in rs) for a in ['raw','v52','reconciled']},wrong_reconciled=sum(norm(r['reconciled'])!=norm(UNKNOWN) and norm(r['reconciled'])!=norm(r['expected']) for r in rs))
+    print(json.dumps(dict(protocol='genesis-reconcile-v53',by_kind=report,caveat='New synthetic templates; frozen V52 support head and generator. Agreement may repeat a shared error; no general natural language inference claim.')),flush=True)
+    (out/'records.json').write_text(json.dumps(records))
+if __name__=='__main__':main(*sys.argv[1:])
