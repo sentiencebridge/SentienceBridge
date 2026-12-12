@@ -1,0 +1,40 @@
+name: Genesis state persistence V58
+on:
+  push:
+    branches: [experiment/ethos-v1]
+    paths: ['genesis/train_state_v58.py','.github/workflows/genesis-state-v58.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/experiment/ethos-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers==0.23.3
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-matched-wording-v46
+          run-id: 48979587165
+          github-token: ${{ github.token }}
+          path: /tmp/v46
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-evidence-v52
+          run-id: 48986662925
+          github-token: ${{ github.token }}
+          path: /tmp/v52
+      - run: python genesis/train_state_v58.py /tmp/v46 /tmp/v58
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-state-v58
+          path: /tmp/v58
