@@ -1,0 +1,7 @@
+# Inventory review: validation hypothesis (2026-12-12)
+
+Odoo documents location-based cycle counts and barcode inventory adjustments: https://www.odoo.com/documentation/19.0/applications/inventory_and_mrp/inventory/warehouses_storage/inventory_management/cycle_counts.html and https://www.odoo.com/documentation/19.0/applications/inventory_and_mrp/barcode/operations/adjustments.html . This establishes competition, not demand for our product. SBA market research guidance: https://www.sba.gov/counseling/plan-your-business/ .
+
+Hypothesis: small teams already exporting serialized count files may need a local, read-only, independent recount review tool without integrating an ERP. Not an ERP replacement. No claim of uniqueness or demand.
+
+Owner-supervised validation only: recruit 5 consenting operators unaffiliated with confidential employer records; use synthetic files; compare manual spreadsheet workflow versus prototype, counterbalance order. Record completion time, missed discrepancies, errors and perceived usefulness anonymously; no names, contacts, or real inventory data. Provisional decision criteria: at least 4/5 complete without assistance, no missed seeded discrepancies, median time reduction >=20%, at least 3/5 independently describe recurring need. Small pilot only, not statistically representative. Ask about existing tools and willingness to pay without charging or collecting payment. No outreach or purchases authorized by this document.
