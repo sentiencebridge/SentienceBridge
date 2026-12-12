@@ -1,0 +1,33 @@
+name: Cognitive Lab exact response outcome audit
+on:
+  push:
+    branches: [experiment/genesis-cognitive-interface]
+    paths: ['.github/workflows/availability-exact-response-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify planning and public interface
+        run: |
+          node --check experiments/availability-exact-response-audit.mjs
+          node --test experiments/reciprocal-proposals.test.mjs experiments/reciprocal-finite-lookahead.test.mjs experiments/reciprocal-informative-plan.test.mjs
+      - name: Restore frozen V15 likelihood predictions
+        run: gh run download 48914436643 -R "$GITHUB_REPOSITORY" -n reciprocal-learned-availability-v15 -D /tmp/audit
+      - name: Integrate all possible response outcomes
+        run: node experiments/availability-exact-response-audit.mjs evaluate /tmp/audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: availability-exact-response-audit
+          path: /tmp/audit/expected_*.json
+          retention-days: 14
