@@ -1,0 +1,28 @@
+name: Cognitive Lab paired verification audit
+on:
+  push:
+    branches: [experiment/genesis-cognitive-interface]
+    paths: ['.github/workflows/verification-paired-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test experiments/reciprocal-verification-paired.test.mjs experiments/reciprocal-shared-status.test.mjs
+      - run: gh run download 48917654809 -R "$GITHUB_REPOSITORY" -n reciprocal-status-diagnostic-v25 -D /tmp/audit
+      - run: node experiments/reciprocal-verification-paired-run.mjs /tmp/audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verification-paired-audit
+          path: /tmp/audit/paired_summary.json
+          retention-days: 14
