@@ -1,0 +1,36 @@
+name: Cognitive and neural cost calibration audit V6
+on:
+  push:
+    branches: [experiment/genesis-cognitive-interface]
+    paths: ['.github/workflows/reciprocal-cost-v6-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test bounded interface
+        run: node --test experiments/reciprocal-proposals.test.mjs
+      - name: Restore immutable V5 predictions
+        run: |
+          gh run download 48908186970 -R "$GITHUB_REPOSITORY" -n reciprocal-cost-v5 -D /tmp/prior
+          mkdir -p /tmp/audit
+          cp /tmp/prior/scores.json /tmp/audit/scores.json
+      - name: Check syntax and run calibration audit
+        run: |
+          node --check experiments/reciprocal-cost-v6-audit.mjs
+          node experiments/reciprocal-cost-v6-audit.mjs evaluate /tmp/audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reciprocal-cost-v6-audit
+          path: /tmp/audit/
+          retention-days: 14
