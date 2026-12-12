@@ -1,6 +1,6 @@
 // Owner-only browser inference lifecycle; staged and injected dependencies.
 // RLS remains the real download boundary. Never trust UI state as access control.
-export function ownerGenesisController({client,ownerId,loader,assets,manifest,workerFactory,onClear=()=>{}}){
+export function ownerGenesisController({client,ownerId,loader,assets,manifest,workerFactory,onClear=()=>{},onProgress=()=>{}}){
  let epoch=0,worker=null,ready=false,pending=null,sequence=0,closed=false,starting=false;
  const fail=e=>{if(pending){clearTimeout(pending.timer);pending.reject(e);pending=null;}};
  function invalidate(){epoch++;ready=false;starting=false;loader.invalidate();if(worker){worker.terminate();worker=null;}fail(Error('Session ended'));onClear();}
@@ -27,7 +27,9 @@ export function ownerGenesisController({client,ownerId,loader,assets,manifest,wo
    await authorize();if(generation!==epoch)throw Error('Session ended');
    worker=workerFactory();const ownWorker=worker;
    worker.onmessage=({data})=>{
-    if(worker!==ownWorker||generation!==epoch||!pending||data?.id!==pending.id)return;
+    if(worker!==ownWorker||generation!==epoch)return;
+    if(data?.type==='progress'){onProgress(String(data.stage));return;}
+    if(!pending||data?.id!==pending.id)return;
     const p=pending;pending=null;clearTimeout(p.timer);if(data.error)p.reject(Error(data.error));else p.resolve(data);
    };
    worker.onerror=()=>{if(worker===ownWorker)invalidate();};
