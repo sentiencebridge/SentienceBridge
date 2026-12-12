@@ -1,0 +1,15 @@
+name: cycle-lineage-v26
+on:
+  push:
+    branches: ['experiment/cognitive-integrated-cycle']
+    paths: ['.github/workflows/cycle-lineage-v26.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node experiments/cognitive-lineage-v26.mjs

@@ -1,0 +1,24 @@
+name: Integrated cognitive benchmark
+on:
+  push:
+    branches: [experiment/cognitive-integrated-cycle]
+    paths: ['experiments/integrated-cycle-benchmark*','.github/workflows/integrated-cycle-benchmark.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test experiments/*.test.mjs
+      - run: node experiments/integrated-cycle-benchmark-run.mjs /tmp/cognitive-benchmark
+      - uses: actions/upload-artifact@v4
+        with:
+          name: integrated-cycle-benchmark-v1
+          path: /tmp/cognitive-benchmark/
+          retention-days: 14

@@ -1,0 +1,24 @@
+name: Cognitive Lab independent provenance attestation
+on:
+  push:
+    branches: [experiment/cognitive-integrated-cycle]
+    paths: ['.github/workflows/provenance-attestation.yml','experiments/provenance-attestation*','experiments/cognitive-provenance-attestation.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test experiments/*.test.mjs
+      - run: node experiments/provenance-attestation-run.mjs /tmp/provenance-attestation
+      - uses: actions/upload-artifact@v4
+        with:
+          name: provenance-attestation-benchmark-v1
+          path: /tmp/provenance-attestation/
+          retention-days: 14

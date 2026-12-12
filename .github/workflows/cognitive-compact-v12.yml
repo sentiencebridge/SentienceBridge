@@ -1,0 +1,17 @@
+name: Cognitive Lab compact cache V12
+on:
+  push:
+    branches: [experiment/cognitive-integrated-cycle]
+    paths: ['experiments/cognitive-compact-memo-v12.mjs','experiments/cognitive-compact-v12.mjs','.github/workflows/cognitive-compact-v12.yml']
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    if: github.ref == 'refs/heads/experiment/cognitive-integrated-cycle'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node experiments/cognitive-compact-v12.mjs

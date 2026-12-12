@@ -1,0 +1,17 @@
+name: Cognitive Lab terminal replication V14
+on:
+  push:
+    branches: [experiment/cognitive-integrated-cycle]
+    paths: ['experiments/cognitive-terminal-memo-v13.mjs','experiments/cognitive-terminal-v14.mjs','.github/workflows/cognitive-terminal-v14.yml']
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    if: github.ref == 'refs/heads/experiment/cognitive-integrated-cycle'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node experiments/cognitive-terminal-v14.mjs
