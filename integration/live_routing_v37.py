@@ -1,0 +1,62 @@
+"""Live CPU inference from frozen V35. Intent rejection inspired by https://aclanthology.org/D19-1131/."""
+import json,math,re,sys,random
+from collections import Counter
+from pathlib import Path
+import torch
+from tokenizers import Tokenizer
+from model import Config
+from span_gate_model_v41 import SpanGateGenesis
+from evaluate_dialogue_greedy import answer
+from train_packet_handoff_v35 import project,QUESTIONS,MORE,short_answer
+from cognitive_prompt_v3 import content_match
+FORMS={k:list(QUESTIONS[k])+MORE[k][:5] for k in QUESTIONS}
+FRESH={
+ 'assessment':['How well does the evidence establish the claim?','Give your judgment of the claim.','Is the claim supported or uncertain?'],
+ 'uncertainty':['Identify reports with unresolved source identities.','Which origins remain in dispute?','List reports whose provenance is uncertain.'],
+ 'evidence':['Quote the original report word for word.','Repeat the primary observation.','What exactly did the base report state?'],
+ 'research':['What source should we investigate next?','Which report needs another check?','Recommend the next verification step.']}
+OOS=['What is the weather tomorrow?','Tell me a joke.','Translate this into French.','How do I bake bread?','What is your favorite color?','Find the nearest coffee shop.','What time is it?','Delete my account.','How do stars form?','What is two plus two?','Write a poem.','Book a flight.']
+def words(q):return re.findall(r'[a-z]+',q.lower())
+counts={k:Counter(w for q in qs for w in words(q)) for k,qs in FORMS.items()}
+vocab=set().union(*(set(c) for c in counts.values()))
+def route(q):
+    ts=words(q);known=[t for t in ts if t in vocab]
+    if len(known)<3 or len(known)/max(1,len(ts))<.5:return None
+    scores=sorted([(sum(math.log((c[t]+1)/(sum(c.values())+len(vocab))) for t in known),k) for k,c in counts.items()],reverse=True)
+    return scores[0][1] if scores[0][0]-scores[1][0]>=1.0 else None
+# Complement the lexical classifier with a nearest-prototype agreement check.
+def prototype(q):
+    ts=set(words(q))
+    if not ts:return None
+    scores=sorted([(max(len(ts&set(words(x)))/len(ts|set(words(x))) for x in qs),k) for k,qs in FORMS.items()],reverse=True)
+    return scores[0][1] if scores[0][0]>=.18 and scores[0][0]-scores[1][0]>=.04 else None
+def guarded(q):
+    a,b=route(q),prototype(q)
+    return a if a and a==b else None
+FRESH2={
+'assessment':['What judgment can the evidence support?','How certain is the claim itself?','State the overall conclusion from the evidence.'],
+'uncertainty':['Which report identities are still disputed?','List uncertain source identities.','Which origins are unresolved?'],
+'evidence':['Repeat the exact wording of the base observation.','What did the initial report state?','Quote the report itself.'],
+'research':['Which report warrants further investigation?','What is the next source to verify?','Identify the next check to perform.']}
+NEAR=['What is the current weather report?','Which identity should I use to log in?','Quote the next song.','What conclusion can I draw from my bank balance?','Check my credit report.','What is the next flight?','List disputed charges on my card.','Write a new report.','Quote my password.','Which report should I delete?','Which sources sell shoes?','Assess this rash.']
+AMBIG=['Give the assessment and quote the report.','Which identities are disputed and which should be checked?','State the conclusion and the next check.','Quote the report and identify disputed sources.']
+def main(modelroot,tokroot,out):
+    modelroot,tokroot,out=map(Path,(modelroot,tokroot,out));out.mkdir(parents=True,exist_ok=True);torch.set_num_threads(2)
+    ck=torch.load(next(modelroot.rglob('diverse_handoff.pt')),map_location='cpu',weights_only=True)
+    tok=Tokenizer.from_file(str(next(tokroot.rglob('tokenizer.json'))))
+    m=SpanGateGenesis(Config(**ck['config']));m.boundary_id=ck['boundary_id'];m.end_question_id=ck['end_question_id'];m.load_state_dict(ck['model']);m.eval()
+    rows=json.loads(next(modelroot.rglob('handoff.json')).read_text());rng=random.Random(71241);records=[]
+    def gen(p):
+        cap=min(32,m.config.context-len(tok.encode(p).ids));assert cap>0
+        return answer(m,tok,p,max_tokens=cap)
+    for intent,qs in FRESH2.items():
+      for r in rng.sample([r for r in rows if r['split']=='test32' and r['intent']==intent],8):
+        r=dict(r,answer=short_answer(r));base=project(r,'packet',0)
+        for q in qs:
+          raw=gen(base.replace('<query_start>'+QUESTIONS[intent][0]+'<query_end>','<query_start>'+q+'<query_end>'))
+          a,b=route(q),guarded(q);ans=None if a is None else gen(project(dict(r,intent=a),'packet',0))
+          records.append(dict(q=q,id=r['id'],intent=intent,raw=raw,routed=ans,raw_ok=content_match(r,raw),route_ok=ans is not None and content_match(r,ans),guard_ok=b is not None and ans is not None and content_match(r,ans),route_intent=a,guard_intent=b))
+    oos=[dict(q=q,route=route(q),guard=guarded(q)) for q in NEAR+AMBIG]
+    report=dict(protocol='live-routing-v37',total=len(records),raw=sum(r['raw_ok'] for r in records),route=sum(r['route_ok'] for r in records),guard=sum(r['guard_ok'] for r in records),route_coverage=sum(r['route_intent'] is not None for r in records),guard_coverage=sum(r['guard_intent'] is not None for r in records),oos_total=len(oos),route_rejected=sum(r['route'] is None for r in oos),guard_rejected=sum(r['guard'] is None for r in oos),caveat='12 new in-scope templates on reused roots and 16 deliberately difficult near-scope or ambiguous questions; not independent broad evaluation. No external execution.')
+    print(json.dumps(report),flush=True);(out/'report.json').write_text(json.dumps(dict(report=report,records=records,oos=oos),indent=2))
+if __name__=='__main__':main(*sys.argv[1:])
