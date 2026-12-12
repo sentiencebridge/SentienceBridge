@@ -1,0 +1,55 @@
+"""Matched packet-field augmentation vs original-packet training, no deployed authority."""
+import json,sys,random,copy
+from pathlib import Path
+import torch
+from tokenizers import Tokenizer
+from model import Config
+from span_gate_model_v41 import SpanGateGenesis
+from train_packet_handoff_v35 import project,short_answer,batch
+from cognitive_prompt_v3 import STATUS
+from evaluate_dialogue_greedy import answer
+def main(root,tokroot):
+    torch.set_num_threads(2);root,tokroot=map(Path,(root,tokroot))
+    ck=torch.load(next(root.rglob('diverse_handoff.pt')),map_location='cpu',weights_only=True)
+    tok=Tokenizer.from_file(str(next(tokroot.rglob('tokenizer.json'))))
+    rows=json.loads(next(root.rglob('handoff.json')).read_text())
+    train=[r for r in rows if r['split']=='train32' and r['intent']=='assessment']
+    replay=[r for r in rows if r['split']=='train32' and r['intent']!='assessment']
+    held=[r for r in rows if r['split']=='test32' and r['intent']=='assessment']
+    other=[r for r in rows if r['split']=='test32' and r['intent']!='assessment']
+    assert not {r['root'] for r in train}&{r['root'] for r in held}
+    test=list({r['root']:r for r in held}.values())[:24]
+    labels=list(STATUS);candidates=['The claim is '+v+'.' for v in STATUS.values()]
+    for arm in ('control','field_balanced'):
+        torch.manual_seed(6001);m=SpanGateGenesis(Config(**ck['config']));m.boundary_id=ck['boundary_id'];m.end_question_id=ck['end_question_id'];m.load_state_dict(ck['model'])
+        rng=random.Random(6002);opt=torch.optim.AdamW(m.parameters(),lr=3e-5)
+        for step in range(60):
+            items=[]
+            for r in rng.sample(train,8):
+                z=copy.deepcopy(r);k=rng.choice(labels);v=rng.randrange(8)
+                if arm=='field_balanced':z['context']['assessment']=k
+                items.append((project(z,'packet',v),short_answer(z)))
+            for r in rng.sample(replay,4):items.append((project(r,'packet',rng.randrange(8)),short_answer(r)))
+            x,y=batch(items,tok,m.config.context);m.train();_,loss=m(x,y);assert torch.isfinite(loss)
+            opt.zero_grad();loss.backward();assert torch.isfinite(torch.nn.utils.clip_grad_norm_(m.parameters(),1.));opt.step()
+        m.eval()
+        @torch.no_grad()
+        def rank(r,v):
+            p=project(r,'packet',v);ids=tok.encode(p).ids;scores=[]
+            for a in candidates:
+                full=tok.encode(p+' '+a+' <end>').ids
+                assert full[:len(ids)]==ids and len(full)<=m.config.context
+                lp,_=m(torch.tensor([full[:-1]]));vals=lp[0,len(ids)-1:,:].gather(-1,torch.tensor(full[len(ids):]).unsqueeze(-1)).squeeze(-1)
+                scores.append((float(vals.sum()),a))
+            scores.sort(reverse=True);return scores[0][1]
+        by={k:dict(correct=0,total=0,paired=0) for k in labels};original=0
+        for r in test:
+            base=rank(r,8)==short_answer(r);original+=base
+            for k in labels:
+                z=copy.deepcopy(r);z['context']['assessment']=k
+                good=rank(z,8)==short_answer(z);by[k]['correct']+=good;by[k]['paired']+=good and base;by[k]['total']+=1
+        retain=0
+        for r in other[:24]:
+            p=project(r,'packet',8);retain+=answer(m,tok,p,max_tokens=min(32,m.config.context-len(tok.encode(p).ids))).casefold()==short_answer(r).casefold()
+        print(json.dumps(dict(protocol='integration-v60',arm=arm,by_label=by,original_correct=original,original_total=len(test),other_intent_correct=retain,other_intent_total=min(24,len(other)),qualified=False,operational_accepted=0,caveat='Packet-field fidelity only; interventions may contradict evidence. Same training roots and updates, historical held roots, one held paraphrase. No independent reasoning, deployment or saved checkpoint.')),flush=True)
+if __name__=='__main__':main(*sys.argv[1:])
