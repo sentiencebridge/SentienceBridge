@@ -1,0 +1,2 @@
+// Local-only player feedback, no telemetry or monetization.
+export function summarize(c){if(!c||c.index!==3||c.results.length!==3)return null;const totals=c.results.reduce((a,r)=>({moves:a.moves+r.moves,optimal:a.optimal+r.optimal,hints:a.hints+r.hints,undos:a.undos+r.undos}),{moves:0,optimal:0,hints:0,undos:0});return {...totals,extraMoves:totals.moves-totals.optimal,unassisted:totals.hints===0&&totals.undos===0};}
