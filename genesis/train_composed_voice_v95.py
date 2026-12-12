@@ -14,7 +14,7 @@ def plan(row):
     return parts
 def supervision(row):
     text=target(row);a,*rest=text.split(' . ',1)
-    if not rest:return [a+' .']
+    if not rest:return [text]
     prefix,num,dot=rest[0].rsplit(' ',2)
     return [a+' .',prefix,num+' '+dot]
 def features(parts):
