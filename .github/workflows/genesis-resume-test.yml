@@ -1,0 +1,26 @@
+name: Genesis resumable checkpoint regression
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths:
+      - 'genesis/train_bpe.py'
+      - 'genesis/test_resume_bpe.py'
+      - '.github/workflows/genesis-resume-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  resume:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install tokenizers
+      - name: Verify uninterrupted and resumed training match
+        run: OMP_NUM_THREADS=2 python genesis/test_resume_bpe.py

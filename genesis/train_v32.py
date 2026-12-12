@@ -1,0 +1,218 @@
+"""V32: matched continuation, mixed relational curriculum and untouched template tests."""
+import random,json,sys,itertools,collections
+from pathlib import Path
+import torch
+from tokenizers import Tokenizer
+from model import Config
+from memory_model_v24 import MemoryGenesis
+from question_model_v30 import IsolatedQuestionGenesis
+from role_model_v31 import RoleQuestionGenesis
+from evaluate_dialogue_greedy import answer
+
+def main(root,out):
+    root,out=map(Path,(root,out));out.mkdir(parents=True,exist_ok=True)
+    tok=Tokenizer.from_file(str(next(root.rglob('tokenizer.json'))))
+    ck=torch.load(next(root.rglob('role_best.pt')),map_location='cpu',weights_only=True)
+    cfg=Config(**ck['config'])
+    start_id=ck['boundary_id'];end_id=ck['end_question_id']
+    assert tok.token_to_id('<query_start>')==start_id and tok.token_to_id('<query_end>')==end_id
+    assert tok.get_vocab_size()==cfg.vocab_size
+    def format_prompt(p):
+        # Last sentence is the question in this synthetic benchmark.
+        body,suffix=p.rsplit('\nGenesis:',1)
+        split=body.rfind('. ')+2
+        if split<2:split=len('Human: ')
+        return body[:split]+'<query_start>'+body[split:]+'<query_end>\nGenesis:'+suffix
+    def formatted(r):
+        return dict(r,prompt=format_prompt(r['prompt']))
+    pool=[''.join(x).capitalize() for x in itertools.product('bdfgklmnprst','aeiou','lmnr','aeiou')]
+    random.Random(2201).shuffle(pool)
+    train=pool[:700];val=pool[700:760];test=pool[900:1000]
+    assert len(test)==100 and not set(train)&set(val+test) and not set(val)&set(test)
+    objects=['book','cup','hat','kite','lamp','bag','ball','chair']
+    kinds=['chain','distractor','return','revision','unknown','identity','two_objects']
+    def make(rng,names,kind,hops,variant):
+        a,b,c,d,e,f,g,h=rng.sample(names,8);obj,other=rng.sample(objects,2)
+        if kind=='identity':
+            q=[f'My name is {a}. {b} is my friend. What is my name?',f'You can call me {a}. My friend is {b}. Which name did I give you?',f'I introduce myself as {a}. My friend is {b}. Who am I?',f'{b} is my friend, and I am called {a}. What should you call me?'][variant];expected=a
+        elif kind=='revision':
+            q=f'{a} says the {obj} belongs to {b}. Later {a} corrects this: the {obj} belongs to {c}. {d} has a {other}.';expected=c
+        elif kind=='unknown':
+            q=f'{a} owns a {obj}. {a} gives it to {b}. {c} owns a {other}. Who owns the missing notebook?';expected='I do not know'
+        elif kind=='two_objects':
+            base=f'{a} owns a {obj}. {b} owns a {other}. {a} gives the {obj} to {c}. {b} gives the {other} to {d}. {c} gives the {obj} to {e}.'
+            target,expected=rng.choice([(obj,e),(other,d)])
+            return dict(prompt='Human: '+base+f' Who owns the {target} now?\nGenesis:',expected=expected+'.',category=kind,base=base,alternate=other if target==obj else obj,alternate_answer=d if target==obj else e)
+        else:
+            chain=[a,b,c,d,e,g,h][:hops+1];q=f'{a} owns a {obj}.'
+            for src,dst in zip(chain,chain[1:]):
+                q+=' '+[f'{src} gives the {obj} to {dst}.',f'{src} hands the {obj} to {dst}.',f'{dst} receives the {obj} from {src}.',f'The {obj} passes from {src} to {dst}.'][variant]
+                if kind=='distractor':q+=f' {f} has a {other}.'
+            expected=chain[-1]
+            if kind=='return':q+=f' {expected} returns the {obj} to {a}.';expected=a
+        if kind not in ('unknown','identity'):q+=' '+[f'Who owns the {obj} now?',f'Who has the {obj}?',f'Who is the current owner of the {obj}?',f'Whose {obj} is it now?'][variant]
+        return dict(prompt='Human: '+q+'\nGenesis:',expected=expected+'.',category=kind,hops=hops,variant=variant)
+    def suites(names,seed,n):
+        rng=random.Random(seed);result={}
+        for label,hs,vs,ks in [('short',[1,2],[0,1],kinds[:6]),('length',[5,6],[0,1],kinds[:3]),('phrasing',[1,2],[3],['chain','distractor','return','identity']),('two_objects',[2],[0],['two_objects'])]:
+            rows=[make(rng,names,k,rng.choice(hs),rng.choice(vs)) for k in ks for _ in range(n)]
+            if label=='two_objects':
+                rows=[z for i,r in enumerate(rows) for z in [dict(r,pair=i),dict(prompt='Human: '+r['base']+f" Who owns the {r['alternate']} now?\nGenesis:",expected=r['alternate_answer']+'.',category='two_objects',pair=i)]]
+            result[label]=rows
+        return result
+    def paired(rng,names,count,events,variant):
+        objs=rng.sample(objects,count)
+        owners=dict(zip(objs,rng.sample(names,count)))
+        latest={o:f'{owners[o]} owns a {o}.' for o in objs}
+        statements=list(latest.values())
+        rng.shuffle(statements)
+        for _ in range(events):
+            o=rng.choice(objs);src=owners[o]
+            dst=rng.choice([n for n in names if n not in owners.values()])
+            statements.append([f'{src} gives the {o} to {dst}.',f'{src} hands the {o} to {dst}.',f'{dst} receives the {o} from {src}.',f'The {o} passes from {src} to {dst}.'][variant])
+            owners[o]=dst;latest[o]=statements[-1]
+        base=' '.join(statements)
+        return [dict(prompt='Human: '+base+f' Who owns the {o} now?\nGenesis:',expected=owners[o]+'.',category='binding',object_count=count,evidence=latest[o],query_object=objects.index(o)) for o in objs]
+    def relational(rng,names,count,events,variant,domain):
+        objs=rng.sample(objects,count)
+        values=dict(zip(objs,rng.sample(names,count)))
+        # Arbitrary names act as labels for locations or associated people.
+        if domain=='location':
+            initial=lambda o,v: f'The {o} is in {v}.'
+            update=lambda o,a,b: [f'The {o} moves from {a} to {b}.',f'{b} is now the location of the {o}.',f'The {o} leaves {a} and arrives in {b}.',f'The {o} is relocated to {b} from {a}.'][variant]
+            ask=lambda o: f'Where is the {o} now?'
+        else:
+            initial=lambda o,v: f'The {o} was made by {v}.'
+            update=lambda o,a,b: [f'The record for the {o} is corrected: it was made by {b}.',f'{b}, not {a}, made the {o}.',f'The maker of the {o} is now recorded as {b}.',f'An updated record names {b} as maker of the {o}.'][variant]
+            ask=lambda o: f'Who made the {o}?'
+        latest={o:initial(o,values[o]) for o in objs}
+        statements=list(latest.values());rng.shuffle(statements)
+        for _ in range(events):
+            o=rng.choice(objs);a=values[o];b=rng.choice([n for n in names if n not in values.values()])
+            latest[o]=update(o,a,b);statements.append(latest[o]);values[o]=b
+        base=' '.join(statements)
+        return [dict(prompt='Human: '+base+' '+ask(o)+'\nGenesis:',expected=values[o]+'.',category=domain,object_count=count,evidence=latest[o],query_object=objects.index(o)) for o in objs]
+    def relational_suite(names,seed,n,count,events,variant,domain):
+        rng=random.Random(seed)
+        return [dict(r,pair=i) for i in range(n) for r in relational(rng,names,count,events,variant,domain)]
+    def binding_suite(names,seed,n,count,events,variant):
+        rng=random.Random(seed)
+        return [dict(r,pair=i) for i in range(n) for r in paired(rng,names,count,events,variant)]
+    validation=suites(val,3201,10);final=suites(test,3202,30)
+    # Independent questions; paired metrics require every answer in a scene.
+    validation['binding_two']=binding_suite(val,3203,16,2,4,0)
+    validation['binding_three']=binding_suite(val,3204,12,3,5,1)
+    final['binding_two']=binding_suite(test,3205,40,2,5,1)
+    final['binding_three']=binding_suite(test,3206,40,3,6,0)
+    final['binding_rephrased']=binding_suite(test,3207,30,3,6,3)
+    validation['binding_rephrased']=binding_suite(val,3212,12,3,6,3)
+    final['binding_four']=binding_suite(test,3211,30,4,7,0)
+    validation['binding_four']=binding_suite(val,3213,12,4,7,0)
+    for d,seed in [('location',3220),('maker',3230)]:
+        validation['binding_'+d]=relational_suite(val,seed,12,3,5,1,d)
+        final['binding_'+d]=relational_suite(test,seed+1,30,3,6,2,d)
+        final['binding_'+d+'_novel']=relational_suite(test,seed+2,30,3,6,3,d)
+    # New scene seeds, previously evaluated entity pool.
+    # Prior V24 held-out entities were inspected; these are new prompts, not virgin entities.
+    assert not {r['prompt'] for rows in validation.values() for r in rows}&{r['prompt'] for rows in final.values() for r in rows}
+    def encode(r):
+        r=formatted(r)
+        p=tok.encode(r['prompt']).ids;a=tok.encode(' '+r['expected']+'\n<end>').ids;f=p+a
+        assert len(f)<=cfg.context+1 and tok.decode(f)==r['prompt']+' '+r['expected']+'\n<end>'
+        return f[:-1],[-100]*(len(p)-1)+a
+    def batch(rows):
+        rows=[encode(r) for r in rows];L=max(len(x) for x,y in rows)
+        return torch.tensor([x+[0]*(L-len(x)) for x,y in rows]),torch.tensor([y+[-100]*(L-len(y)) for x,y in rows])
+    @torch.no_grad()
+    def evaluate(m,tag,step,sets,phase):
+        m.eval();report={}
+        for label,rows in sets.items():
+            results=[];vectors={};groups=collections.defaultdict(lambda:[0,0])
+            for original in rows:
+                r=formatted(original)
+                got=answer(m,tok,r['prompt'],max_tokens=24);exact=got.casefold()==r['expected'].casefold()
+                diag={}
+                if 'evidence' in r:
+                    enc=tok.encode(r['prompt']);m(torch.tensor([enc.ids]))
+                    pos=len(enc.ids)-1;start=r['prompt'].rfind(r['evidence']);end=start+len(r['evidence'])
+                    inds=[j for j,(a,b) in enumerate(enc.offsets) if a<end and b>start]
+                    att=m.evidence_attention[0,pos].exp();ptr=m.pointer_attention[0,pos]
+                    v=m.question_vector[0,pos].clone();prev=vectors.get(r['pair']);vectors[r['pair']]=v
+                    diag=dict(query_class_correct=int(m.query_logits[0,pos].argmax())==r['query_object'],evidence_mass=float(att[inds].sum()),evidence_top_correct=int(att.argmax()) in inds,pointer_evidence_mass=float(ptr[inds].sum()),question_cosine=None if prev is None else float(torch.nn.functional.cosine_similarity(v,prev,dim=0)))
+                    name=r['expected'][:-1];local=r['evidence'].rfind(name);assert local>=0
+                    owner=[j for j,(a,b) in enumerate(enc.offsets) if a<start+local+len(name) and b>start+local]
+                    diag['pointer_owner_mass']=float(ptr[owner].sum())
+                    if isinstance(m,RoleQuestionGenesis):
+                        role=m.role_attention[0,pos].exp()
+                        diag['role_owner_mass']=float(role[owner].sum())
+                        diag['role_top_correct']=int(role.argmax()) in owner
+                results.append(dict(r,actual=got,exact=exact,diagnostics=diag));groups[r['category']][0]+=int(exact);groups[r['category']][1]+=1
+            report[label]=dict(correct=sum(r['exact'] for r in results),total=len(results),categories=dict(groups),results=results)
+            if label=='two_objects' or label.startswith('binding'):
+                scenes=collections.defaultdict(list)
+                for r in results:scenes[r['pair']].append(r['exact'])
+                report[label]['all_correct_scenes']=sum(all(v) for v in scenes.values())
+                report[label]['scene_total']=len(scenes)
+        (out/f'{tag}_{phase}_{step}.json').write_text(json.dumps(report,indent=2))
+        print(json.dumps(dict(model=tag,step=step,phase=phase,**{k:{a:b for a,b in v.items() if a!='results'} for k,v in report.items()})),flush=True)
+        if phase=='test':
+            for label in report:
+                ds=[r['diagnostics'] for r in report[label]['results'] if r['diagnostics']]
+                if ds:print(json.dumps(dict(model=tag,suite=label,diagnostics={k:sum(float(d[k]) for d in ds if d[k] is not None)/max(1,sum(d[k] is not None for d in ds)) for k in ds[0]})),flush=True)
+            for label in report:print(json.dumps(dict(model=tag,step=step,suite=label,samples=report[label]['results'][:4])),flush=True)
+        return sum(v.get('all_correct_scenes',v['correct'])/v.get('scene_total',v['total']) for v in report.values())/len(report)
+    tok.save(str(out/'tokenizer.json'))
+    # Verify offsets and training labels before optimization.
+    for r in paired(random.Random(2888),train,3,5,0):
+        assert r['evidence'] in r['prompt'] and r['expected'][:-1] in r['evidence']
+    for tag in ['control','mixed']:
+        torch.manual_seed(3208)
+        m=RoleQuestionGenesis(cfg)
+        m.boundary_id=start_id;m.end_question_id=end_id
+        m.load_state_dict(ck['model'])
+        if tag=='control':evaluate(m,'v31_baseline',0,final,'test')
+        torch.manual_seed(3209)
+        opt=torch.optim.AdamW(m.parameters(),lr=8e-5);sampler=random.Random(3210);best=-1;best_step=0
+        for step in range(1,1501):
+            count=sampler.choice([2,3,4])
+            events=sampler.randint(3,6)
+            variant=sampler.randrange(3)
+            domain=sampler.choice(['location','maker'])
+            # Consume identical random draws in both arms; curriculum is the intervention.
+            owned=paired(sampler,train,count,events,variant)
+            alt=relational(sampler,train,count,events,variant,domain)
+            rows=paired(sampler,train,3,sampler.randint(3,6),sampler.randrange(4))
+            rows+=(alt if tag=='mixed' else owned)
+            rows += [make(sampler,train,sampler.choice(kinds[:6]),sampler.randint(1,6),sampler.randrange(4)) for _ in range(3)]
+            m.train();x,y=batch(rows);logp,loss=m(x,y)
+            if True:
+                terms=[]
+                for i,r in enumerate(rows):
+                    if 'evidence' not in r:continue
+                    p=format_prompt(r['prompt']);enc=tok.encode(p)
+                    start=p.rfind(r['evidence']);end=start+len(r['evidence'])
+                    assert start>=0
+                    positions=[j for j,(a,b) in enumerate(enc.offsets) if a<end and b>start]
+                    assert positions and max(positions)<len(enc.ids)-1
+                    # Probability mass assigned to supporting statement at first answer position.
+                    terms.append(-torch.logsumexp(m.evidence_attention[i,len(enc.ids)-1,positions],dim=0))
+                    terms.append(torch.nn.functional.cross_entropy(m.query_logits[i,len(enc.ids)-1].unsqueeze(0),torch.tensor([r['query_object']])))
+                    if True:
+                        name=r['expected'][:-1];local=r['evidence'].rfind(name);assert local>=0
+                        owner=[j for j,(a,b) in enumerate(enc.offsets) if a<start+local+len(name) and b>start+local]
+                        assert owner and set(owner)<=set(positions)
+                        terms.append(-torch.logsumexp(m.role_attention[i,len(enc.ids)-1,owner],dim=0))
+                auxiliary=torch.stack(terms).mean()
+                loss=loss+auxiliary
+                if step%250==0:print(json.dumps(dict(model=tag,step=step,evidence_loss=auxiliary.item())),flush=True)
+            assert torch.isfinite(loss)
+            opt.zero_grad(set_to_none=True);loss.backward();norm=torch.nn.utils.clip_grad_norm_(m.parameters(),1.);assert torch.isfinite(norm);opt.step()
+            if step%250==0:
+                score=evaluate(m,tag,step,validation,'validation')
+                checkpoint=dict(model=m.state_dict(),config=vars(cfg),steps=step,architecture=tag,source_steps=ck.get('steps'),boundary_id=start_id,end_question_id=end_id)
+                torch.save(checkpoint,out/f'{tag}_{step}.pt')
+                if score>best:best=score;best_step=step;torch.save(checkpoint,out/f'{tag}_best.pt')
+        chosen=torch.load(out/f'{tag}_best.pt',map_location='cpu',weights_only=True);m.load_state_dict(chosen['model'])
+        print(json.dumps(dict(model=tag,selected_step=best_step,validation_macro_accuracy=best)),flush=True)
+        evaluate(m,tag,best_step,final,'test')
+if __name__=='__main__':main(*sys.argv[1:])

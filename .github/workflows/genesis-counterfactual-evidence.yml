@@ -1,0 +1,34 @@
+name: Genesis counterfactual evidence audit
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-counterfactual-evidence.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONPATH: genesis
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers
+      - run: python genesis/audit_counterfactual_evidence.py --test
+      - run: gh run download 48915046585 -R "$GITHUB_REPOSITORY" -n genesis-supporting-fact -D /tmp/v45
+      - run: python genesis/audit_counterfactual_evidence.py /tmp/v45 /tmp/position
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-counterfactual-evidence
+          path: /tmp/position/
+          retention-days: 14

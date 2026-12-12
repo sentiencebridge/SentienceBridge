@@ -1,0 +1,59 @@
+name: Genesis continue resumable checkpoint
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-resume-continuation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  continue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install tokenizers
+      - name: Recover previous checkpoint and exact tokenized data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/genesis-resume
+          gh run download 48563264495 --repo "${{ github.repository }}" --name genesis-resumable-pilot --dir /tmp/genesis-resume
+          test -s /tmp/genesis-resume/checkpoint.pt
+          test -s /tmp/genesis-resume/tokenizer.json
+          test -s /tmp/genesis-resume/train_ids.json
+          test -s /tmp/genesis-resume/validation_ids.json
+      - name: Continue original model from step 100 to step 300
+        run: |
+          OMP_NUM_THREADS=2 python genesis/train_bpe.py --data-dir /tmp/genesis-resume --resume /tmp/genesis-resume/checkpoint.pt --steps 300 --batch 8 --context 128 --save-every 25 --out /tmp/genesis-resume/continued-checkpoint.pt | tee /tmp/genesis-resume/continue.log
+      - name: Verify training continuation
+        run: |
+          python - <<'PY'
+          import torch
+          ck=torch.load('/tmp/genesis-resume/continued-checkpoint.pt',weights_only=True,map_location='cpu')
+          assert ck['steps']==300
+          assert 'optimizer' in ck and 'torch_rng' in ck and 'python_rng' in ck
+          print('Genesis continuation verified: step 300')
+          PY
+      - name: Preserve new checkpoint and matching data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: genesis-resumed-300
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            /tmp/genesis-resume/continued-checkpoint.pt
+            /tmp/genesis-resume/tokenizer.json
+            /tmp/genesis-resume/train_ids.json
+            /tmp/genesis-resume/validation_ids.json
+            /tmp/genesis-resume/validation.txt
+            /tmp/genesis-resume/continue.log
+            /tmp/genesis-resume/bpe_metrics.json

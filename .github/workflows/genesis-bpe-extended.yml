@@ -1,0 +1,58 @@
+name: Genesis extended scratch BPE
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-bpe-extended.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  extended:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install datasets tokenizers
+      - name: Prepare independent TinyStories splits
+        run: python genesis/prepare_tinystories.py --train-stories 3000 --val-stories 200 --output /tmp/genesis-bpe-extended
+      - name: Fit tokenizer only on training stories
+        run: python genesis/prepare_bpe.py --train /tmp/genesis-bpe-extended/train.txt --validation /tmp/genesis-bpe-extended/validation.txt --out /tmp/genesis-bpe-extended --vocab 1024
+      - name: Train original BPE Genesis for 3000 steps
+        run: |
+          OMP_NUM_THREADS=2 python genesis/train_bpe.py --data-dir /tmp/genesis-bpe-extended --steps 3000 --batch 8 --context 128 --out /tmp/genesis-bpe-extended/checkpoint.pt | tee /tmp/genesis-bpe-extended/train.log
+      - name: Generate reproducible samples
+        run: |
+          OMP_NUM_THREADS=2 python genesis/generate_bpe.py --checkpoint /tmp/genesis-bpe-extended/checkpoint.pt --tokenizer /tmp/genesis-bpe-extended/tokenizer.json --prompt "Once upon a time" --tokens 180 | tee /tmp/genesis-bpe-extended/sample_once.txt
+          OMP_NUM_THREADS=2 python genesis/generate_bpe.py --checkpoint /tmp/genesis-bpe-extended/checkpoint.pt --tokenizer /tmp/genesis-bpe-extended/tokenizer.json --prompt "The little girl went to" --tokens 180 | tee /tmp/genesis-bpe-extended/sample_girl.txt
+      - name: Check training evidence
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('/tmp/genesis-bpe-extended/bpe_metrics.json')
+          m=json.loads(p.read_text())
+          assert m['final_val_loss'] < m['initial_val_loss'],m
+          assert Path('/tmp/genesis-bpe-extended/checkpoint.pt').stat().st_size>0
+          print('Verified:',m)
+          PY
+      - name: Preserve experiment outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: genesis-bpe-extended-evidence
+          path: |
+            /tmp/genesis-bpe-extended/manifest.json
+            /tmp/genesis-bpe-extended/tokenizer_manifest.json
+            /tmp/genesis-bpe-extended/tokenizer.json
+            /tmp/genesis-bpe-extended/bpe_metrics.json
+            /tmp/genesis-bpe-extended/train.log
+            /tmp/genesis-bpe-extended/sample_once.txt
+            /tmp/genesis-bpe-extended/sample_girl.txt
+            /tmp/genesis-bpe-extended/checkpoint.pt
+          retention-days: 14

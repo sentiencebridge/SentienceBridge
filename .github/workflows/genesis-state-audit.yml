@@ -1,0 +1,43 @@
+name: Genesis v16 state tracking audit
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-state-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Retrieve verified state experiment
+        run: gh run download 48640146364 -R "$GITHUB_REPOSITORY" -n genesis-v16-evidence -D /tmp/v16
+      - name: Inspect matched predictions and error patterns
+        run: |
+          python - <<'PY'
+          import json,collections
+          from pathlib import Path
+          root=Path('/tmp/v16')
+          reports={p.stem:json.loads(p.read_text()) for p in root.rglob('*_scores.json')}
+          assert len(reports)==3
+          for suite in ['state','trace','transfer','compositional']:
+              index={k:{r['prompt']:r for r in v[suite]['results']} for k,v in reports.items()}
+              keys=list(index)
+              common=set.intersection(*(set(v) for v in index.values()))
+              assert all(len(v)==len(common) for v in index.values())
+              for k in keys:
+                  for j in keys:
+                      if k>=j:continue
+                      counts=collections.Counter((index[k][p]['exact'],index[j][p]['exact']) for p in common)
+                      print(json.dumps(dict(suite=suite,pair=[k,j],both=counts[True,True],first_only=counts[True,False],second_only=counts[False,True],neither=counts[False,False])))
+              for k in keys:
+                  rows=list(index[k].values())
+                  for category in sorted({r['category'] for r in rows}):
+                      for exact in [True,False]:
+                          sample=[r for r in rows if r['category']==category and r['exact']==exact][:2]
+                          for r in sample:print(json.dumps(dict(model=k,suite=suite,**r)))
+          PY

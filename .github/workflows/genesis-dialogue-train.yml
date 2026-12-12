@@ -1,0 +1,61 @@
+name: Genesis scratch dialogue training
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-dialogue-train.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dialogue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install tokenizers
+      - name: Build original dialogue corpus
+        run: python genesis/prepare_dialogue.py --out /tmp/genesis-dialogue
+      - name: Train tokenizer on dialogue training split only
+        run: python genesis/prepare_bpe.py --train /tmp/genesis-dialogue/train.txt --validation /tmp/genesis-dialogue/validation.txt --out /tmp/genesis-dialogue --vocab 512
+      - name: Train fresh original model on CPU
+        run: |
+          set -o pipefail
+          OMP_NUM_THREADS=2 python genesis/train_bpe.py --data-dir /tmp/genesis-dialogue --steps 500 --batch 8 --context 128 --save-every 100 --out /tmp/genesis-dialogue/checkpoint.pt | tee /tmp/genesis-dialogue/train.log
+      - name: Verify complete checkpoint and record raw conversational samples
+        run: |
+          set -o pipefail
+          python - <<'PY'
+          import torch
+          ck=torch.load('/tmp/genesis-dialogue/checkpoint.pt',weights_only=True,map_location='cpu')
+          assert ck['steps']==500
+          assert all(k in ck for k in ('model','optimizer','config','torch_rng','python_rng','data_fingerprint'))
+          print('Dialogue checkpoint verified at step 500')
+          PY
+          for prompt in 'Human: Hello. Genesis:' 'Human: What is your name? Genesis:' 'Human: My name is Zora. What is my name? Genesis:' 'Human: What is three plus three? Genesis:'; do
+            printf 'PROMPT: %s\n' "$prompt" | tee -a /tmp/genesis-dialogue/probes.txt
+            OMP_NUM_THREADS=2 python genesis/generate_bpe.py --checkpoint /tmp/genesis-dialogue/checkpoint.pt --tokenizer /tmp/genesis-dialogue/tokenizer.json --prompt "$prompt" --tokens 45 | tee -a /tmp/genesis-dialogue/probes.txt
+          done
+      - name: Preserve experiment evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: genesis-dialogue-scratch-500
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            /tmp/genesis-dialogue/checkpoint.pt
+            /tmp/genesis-dialogue/tokenizer.json
+            /tmp/genesis-dialogue/train_ids.json
+            /tmp/genesis-dialogue/validation_ids.json
+            /tmp/genesis-dialogue/validation.txt
+            /tmp/genesis-dialogue/dialogue_manifest.json
+            /tmp/genesis-dialogue/tokenizer_manifest.json
+            /tmp/genesis-dialogue/bpe_metrics.json
+            /tmp/genesis-dialogue/train.log
+            /tmp/genesis-dialogue/probes.txt

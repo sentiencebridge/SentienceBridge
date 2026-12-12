@@ -1,0 +1,45 @@
+name: Genesis v3 vs v4 deterministic dialogue comparison
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-compare.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers
+      - name: Download preserved v3 and v4 checkpoints
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/genesis-v3 /tmp/genesis-v4
+          gh run download 48584840944 -R "${{ github.repository }}" -n genesis-v3-500 -D /tmp/genesis-v3
+          gh run download 48599908690 -R "${{ github.repository }}" -n genesis-v4-answer-only-evidence -D /tmp/genesis-v4
+          find /tmp/genesis-v3 /tmp/genesis-v4 -name 'checkpoint.pt' -print
+      - name: Recreate fixed held-out probes
+        run: python genesis/prepare_dialogue_v3.py --out /tmp/genesis-probes
+      - name: Score both models with identical prompts and greedy decoding
+        run: |
+          python genesis/evaluate_dialogue_greedy.py --checkpoint /tmp/genesis-v3/checkpoint.pt --tokenizer /tmp/genesis-v3/tokenizer.json --probes /tmp/genesis-probes/heldout_probes.json --out /tmp/genesis-v3/scores.json
+          python genesis/evaluate_dialogue_greedy.py --checkpoint /tmp/genesis-v4/checkpoint.pt --tokenizer /tmp/genesis-v4/tokenizer.json --probes /tmp/genesis-probes/heldout_probes.json --out /tmp/genesis-v4/scores.json
+      - name: Preserve full comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: genesis-v3-v4-greedy-comparison
+          retention-days: 14
+          path: |
+            /tmp/genesis-v3/scores.json
+            /tmp/genesis-v4/scores.json

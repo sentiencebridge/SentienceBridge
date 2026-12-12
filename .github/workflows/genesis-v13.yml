@@ -1,0 +1,46 @@
+name: Genesis v13 targeted rehearsal
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-v13.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONPATH: genesis
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers datasets
+      - name: Restore v11 extended checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 48631410337 -R "${{ github.repository }}" -n genesis-v11-evidence -D /tmp/v11baseline
+      - name: Prepare separate story splits
+        run: python genesis/prepare_tinystories.py --train-stories 1000 --val-stories 100 --output /tmp/stories
+      - name: Matched targeted rehearsal experiment
+        run: |
+          mkdir -p /tmp/v13
+          cp /tmp/stories/manifest.json /tmp/v13/story_manifest.json
+          python -m py_compile genesis/prepare_dialogue_v13.py genesis/train_v13.py
+          python genesis/prepare_dialogue_v13.py
+          python genesis/train_v13.py /tmp/v11baseline /tmp/stories /tmp/v13
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-v13-evidence
+          path: /tmp/v13/
+          retention-days: 14

@@ -1,0 +1,41 @@
+name: Genesis v4 answer-only smoke
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths:
+      - 'genesis/answer_only.py'
+      - 'genesis/test_answer_only.py'
+      - 'genesis/train_answer_only.py'
+      - '.github/workflows/genesis-v4-answer-only.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers
+      - name: Verify masking tests
+        run: python -m unittest discover -s genesis -p 'test_answer_only.py' -v
+      - name: Prepare small original conversation curriculum
+        run: |
+          python genesis/prepare_dialogue_v3.py --out /tmp/genesis-v4
+          python genesis/prepare_bpe.py --train /tmp/genesis-v4/train.txt --validation /tmp/genesis-v4/validation.txt --out /tmp/genesis-v4 --vocab 512
+      - name: Verify answer-only training and checkpoint
+        run: OMP_NUM_THREADS=2 python genesis/train_answer_only.py --data-dir /tmp/genesis-v4 --steps 5 --batch 4 --context 128 --out /tmp/genesis-v4/checkpoint.pt
+      - name: Verify checkpoint objective
+        run: |
+          python - <<'PY'
+          import torch
+          c=torch.load('/tmp/genesis-v4/checkpoint.pt',map_location='cpu',weights_only=True)
+          assert c['steps']==5 and c['objective']=='answer_only'
+          print('Genesis answer-only smoke passed')
+          PY
