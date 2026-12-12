@@ -1,0 +1,57 @@
+name: Neural integration V35
+on:
+  push:
+    branches: [experiment/genesis-cognitive-interface]
+    paths:
+      - 'integration/train_packet_handoff_v35.py'
+      - '.github/workflows/neural-integration-v35.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    if: github.ref == 'refs/heads/experiment/genesis-cognitive-interface'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: df04ab3936470fd8943fd45f94ad0a87bd036f34
+          path: genesis-source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers
+      - uses: actions/download-artifact@v4
+        with:
+          name: reciprocal-packet-handoff-v34
+          run-id: 48969297686
+          github-token: ${{ github.token }}
+          path: /tmp/v34
+      - uses: actions/download-artifact@v4
+        with:
+          name: cognitive-neural-interface-v3
+          run-id: 48895369665
+          github-token: ${{ github.token }}
+          path: /tmp/v3-tokenizer
+      - run: |
+          set -euo pipefail
+          mkdir -p /tmp/v35-input /tmp/v35
+          cp "$(find /tmp/v34 -name diverse_handoff.pt -print -quit)" /tmp/v35-input/packet_handoff.pt
+          cp "$(find /tmp/v3-tokenizer -name tokenizer.json -print -quit)" /tmp/v35-input/tokenizer.json
+          cp "$(find /tmp/v34 -name handoff.json -print -quit)" /tmp/v35/handoff.json
+          export PYTHONPATH="$PWD/genesis-source/genesis:$PWD/integration"
+          python -m py_compile integration/train_packet_handoff_v35.py
+          python integration/train_packet_handoff_v35.py --test
+          python integration/train_packet_handoff_v35.py /tmp/v35-input /tmp/v35
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neural-integration-v35
+          path: /tmp/v35/
