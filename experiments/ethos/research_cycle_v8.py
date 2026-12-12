@@ -85,4 +85,4 @@ def enterprise():
     assert assess(evidence,10)=='review_demand_method'
     return dict(passed=3,idea='Original inventory discrepancy reconciliation template',evidence=evidence,status=assess(evidence),spend_authorized=False,caveat='Free substitutes indicate competition, not market size or willingness to pay. No employer records, competitor copying or outreach.')
 if __name__=='__main__':
-    print(json.dumps(dict(protocol='research-cycle-v8',lab=lab(),ethos=ethos(),enterprise=enterprise(),lab_caveat='New synthetic binary decision task with known likelihoods; not existing Cognitive Lab policy or real world performance. Matched signals; 2400 episodes.'),flush=True))
+    print(json.dumps(dict(protocol='research-cycle-v8',lab=lab(),ethos=ethos(),enterprise=enterprise(),lab_caveat='New synthetic binary decision task with known likelihoods; not existing Cognitive Lab policy or real world performance. Matched signals; 2400 episodes.')),flush=True)
