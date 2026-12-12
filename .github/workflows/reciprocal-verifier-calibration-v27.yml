@@ -1,0 +1,34 @@
+name: Cognitive Lab and Genesis verifier calibration V27
+on:
+  push:
+    branches: [experiment/genesis-cognitive-interface]
+    paths: ['.github/workflows/reciprocal-verifier-calibration-v27.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify posterior and planner
+        run: |
+          node --check experiments/reciprocal-verifier-calibration-v27.mjs
+          node --test experiments/reciprocal-proposals.test.mjs experiments/reciprocal-finite-lookahead.test.mjs experiments/reciprocal-informative-plan.test.mjs experiments/reciprocal-shared-status.test.mjs experiments/reciprocal-verifier-calibration.test.mjs
+      - name: Restore frozen V23 predictions
+        run: gh run download 48917133209 -R "$GITHUB_REPOSITORY" -n reciprocal-semantic-adaptation-v23 -D /tmp/audit
+      - name: Evaluate independently calibrated diagnostic reliability
+        run: node experiments/reciprocal-verifier-calibration-v27.mjs evaluate /tmp/audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reciprocal-verifier-calibration-v27
+          path: |
+            /tmp/audit/calibration_*.json
+          retention-days: 14
