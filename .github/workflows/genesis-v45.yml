@@ -2,7 +2,7 @@ name: Genesis V45 counterfactual answer ranking
 on:
   push:
     branches: [experiment/cognitive-lab-genesis]
-    paths: ['.github/workflows/genesis-v45.yml']
+    paths: ['.github/workflows/genesis-v45.yml', 'genesis/train_v45.py']
   workflow_dispatch:
 permissions:
   contents: read
