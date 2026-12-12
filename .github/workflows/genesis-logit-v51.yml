@@ -1,0 +1,40 @@
+name: Genesis logit risk V51
+on:
+  push:
+    branches: [experiment/ethos-v1]
+    paths: ['.github/workflows/genesis-logit-v51.yml','genesis/audit_logit_risk_v51.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/experiment/ethos-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers==0.23.3
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-matched-wording-v46
+          run-id: 48979587165
+          github-token: ${{ github.token }}
+          path: /tmp/v46
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-answerability-probe-v49
+          run-id: 48984934911
+          github-token: ${{ github.token }}
+          path: /tmp/v49
+      - run: python genesis/audit_logit_risk_v51.py /tmp/v46 /tmp/v49 /tmp/v51
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-logit-risk-v51
+          path: /tmp/v51
