@@ -27,8 +27,8 @@ def main(status_path,policy_path):
         user=ok(req('POST','/auth/v1/admin/users',admin,admin if admin.count('.')==2 else None,dict(email=email,password=pw,email_confirm=True)))
         login=ok(req('POST','/auth/v1/token?grant_type=password',public,None,dict(email=email,password=pw)))
         assert login['user']['id']==user['id']
-        return user['id'],login['access_token']
-    owner,owner_token=create('owner');other,other_token=create('other')
+        return user['id'],login['access_token'],email,pw
+    owner,owner_token,_,_=create('owner');other,other_token,other_email,other_pw=create('other')
     subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-v','owner_uuid='+owner,'-f',str(Path(policy_path).resolve())],check=True,stdout=subprocess.DEVNULL)
     admin_token=admin if admin.count('.')==2 else None
     bucket='genesis-private-models'
@@ -43,6 +43,9 @@ def main(status_path,policy_path):
     checks={}
     # Verify immutable user UUID authorization, not editable profile metadata.
     ok(req('PUT','/auth/v1/user',public,other_token,dict(data={'owner':True,'creator':True,'owner_uuid':owner})))
+    refreshed=ok(req('POST','/auth/v1/token?grant_type=password',public,None,dict(email=other_email,password=other_pw)))
+    assert refreshed['user']['user_metadata']['owner'] is True and refreshed['user']['id']==other
+    other_token=refreshed['access_token']
     status,_=req('GET',read,public,other_token);assert 400<=status<500;checks['metadata_claim']=status
     status,_=req('GET',read,public,'invalid-token');assert 400<=status<500;checks['invalid_token']=status
     for name,payload in [('tokenizer.json',b'{"fixture":true}'),('manifest.json',b'{"fixture":true}')]:
