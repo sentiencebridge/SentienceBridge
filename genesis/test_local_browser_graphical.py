@@ -2,11 +2,11 @@
 import json,sys,threading
 from pathlib import Path
 import torch
-from playwright.sync_api import sync_playwright,expect
 from local_chat import load,generate,format_request
 from local_browser_server import make_server
 
 def main(root,out):
+    from playwright.sync_api import sync_playwright,expect
     root,out=map(Path,(root,out));out.mkdir(parents=True,exist_ok=True);torch.set_num_threads(2)
     model,tok=load(next(root.rglob('control_contextual_query.pt')),next(root.rglob('tokenizer.json')))
     with make_server(model,tok) as srv:
