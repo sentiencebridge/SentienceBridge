@@ -1,0 +1,43 @@
+name: cycle-integration-v87
+on:
+  push:
+    branches: ['experiment/genesis-cognitive-interface']
+    paths: ['.github/workflows/cycle-integration-v87.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: df04ab3936470fd8943fd45f94ad0a87bd036f34
+          path: genesis-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/checkout@v4
+        with:
+          ref: 913a571dde2724f6116d486b5e974e97037a9d56
+          path: voice-source
+      - uses: actions/checkout@v4
+        with:
+          ref: 5183290ceb6db6e880438b387881acb524602bce
+          path: cognitive-source
+      - run: node cognitive-source/experiments/export-snapshots-v49.mjs > /tmp/snapshots.jsonl
+      - run: |
+          export PYTHONPATH="$PWD/voice-source/genesis:$PWD/genesis-source/genesis:$PWD/integration"
+          python integration/test_context_v87.py /tmp/snapshots.jsonl
+      - run: pip install onnx==1.17.0 playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: |
+          npm install --prefix /tmp/ort101 --no-audit --no-fund onnxruntime-web@1.20.1
+          python voice-source/genesis/export_dialogue_v101.py /tmp/dialogue101
+          cp /tmp/ort101/node_modules/onnxruntime-web/dist/* /tmp/dialogue101/
+          cp voice-source/genesis/browser_dialogue_v101_safe.mjs /tmp/dialogue101/browser_dialogue_v101.mjs
+          python voice-source/genesis/test_browser_voice_v100.py /tmp/dialogue101
+          python integration/test_browser_dialogue_v87.py /tmp/dialogue101 /tmp/snapshots.jsonl
