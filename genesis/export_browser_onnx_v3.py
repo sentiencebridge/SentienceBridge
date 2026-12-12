@@ -58,9 +58,9 @@ def main(root,out):
             # the original criterion or certify production.
             if not np.allclose(original,actual,atol=.003,rtol=.0005):
                 strict_log_parity=False
-            p=np.exp(original.astype(np.float64));a=np.exp(actual.astype(np.float64))
-            tv=float(np.abs(p-a).sum()/2);prob_error=float(np.abs(p-a).max())
-            important=p>=1e-4
+            ref_probs=np.exp(original.astype(np.float64));a=np.exp(actual.astype(np.float64))
+            tv=float(np.abs(ref_probs-a).sum()/2);prob_error=float(np.abs(ref_probs-a).max())
+            important=ref_probs>=1e-4
             important_error=float(np.abs(original[important]-actual[important]).max())
             max_tv=max(max_tv,tv);max_probability_error=max(max_probability_error,prob_error);max_important_log_error=max(max_important_log_error,important_error)
             assert abs(a.sum()-1)<1e-4 and tv<1e-4 and prob_error<1e-4 and important_error<.003, f'Distribution mismatch: TV={tv}, max_probability_error={prob_error}, important_log_error={important_error}'
