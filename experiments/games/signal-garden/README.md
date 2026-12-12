@@ -1,0 +1,2 @@
+# Signal Garden (working title)
+Original local-only browser puzzle prototype. Serve this directory with a local static HTTP server and open index.html. Recover three seeds and reach the exit. Seeded procedural maps are checked for reachability, but solvability is not evidence of enjoyment or demand. No external assets, model calls, analytics, monetization, accounts or deployment. Research goal: evaluate generated levels and later explore meaningful agent behavior. Human approval required before publishing or commercial transactions.
