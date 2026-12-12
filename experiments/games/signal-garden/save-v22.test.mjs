@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {restore,serialize} from './save-v22.mjs';
+test('single world save rejects unexpected fields and preserves valid legacy format',()=>{const raw=serialize(17,[],true,'both');assert.equal(restore(raw).state.game.seed,17);assert.throws(()=>restore(JSON.stringify({...JSON.parse(raw),authority:true})));const d=JSON.parse(raw);delete d.keys;d.unexpected='both';assert.throws(()=>restore(JSON.stringify(d)));});
