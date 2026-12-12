@@ -17,7 +17,7 @@ const loader=privateModelLoader({client,projectUrl:'https://fixture.invalid',pub
 }});
 const ctl=ownerGenesisController({client,ownerId:owner,loader,assets:trusted.assets,manifest:trusted.manifest,workerFactory:()=>{
  const w=new Worker('./genesis_worker.mjs',{type:'module'});workerStarts++;const stop=w.terminate.bind(w);w.terminate=()=>{terminations++;stop();};return w;
-},onClear:()=>{lastResult=null;el('answer').textContent='';el('context').value='';el('question').value='';el('ask').disabled=true;}});
+},onProgress:stage=>{el('status').textContent='Loading: '+stage;console.log('Genesis worker: '+stage);},onClear:()=>{lastResult=null;el('answer').textContent='';el('context').value='';el('question').value='';el('ask').disabled=true;}});
 el('load').onclick=async()=>{el('status').textContent='Loading';el('load').disabled=true;try{await ctl.start();el('status').textContent='Ready';el('ask').disabled=false;}catch(e){el('status').textContent='Error: '+e.message;}finally{el('load').disabled=false;}};
 el('ask').onclick=async()=>{el('status').textContent='Generating';el('ask').disabled=true;try{const r=await ctl.ask(el('context').value,el('question').value);lastResult=r;el('answer').textContent=r.answer;el('status').textContent='Unverified neural response';el('ask').disabled=false;}catch(e){el('status').textContent='Error: '+e.message;}};
 el('logout').onclick=()=>{user=null;listener?.('SIGNED_OUT',null);el('status').textContent='Signed out';};
