@@ -127,6 +127,17 @@ def main(root,stories,out):
     for i in range(60):
         for attempt in range(1000):
             e=continuation_scene(fresh_pair_rng,test,'test',i%3)
+            # The original hobby/food-only family has a tiny finite surface space.
+            # Expand only the fresh test vocabulary with meaningful combinations.
+            if i%3==2:
+                act=next(t[3] for t in e['turns'][1:] if 'You enjoy ' in t[1])
+                food=next(t[3] for t in e['turns'][1:] if 'Your favorite food is ' in t[1])
+                activities=['collecting sea shells','drawing city maps','repairing bicycle gears','reading travel books','building wooden shelves','growing garden flowers','writing short songs','walking forest paths']
+                foods=['baked sweet potatoes','warm vegetable stew','fresh cucumber salad','roasted green beans','spiced tomato rice','grilled lemon fish','soft banana bread','steamed winter squash']
+                av=fresh_pair_rng.choice(activities);fv=fresh_pair_rng.choice(foods)
+                def transform(x):
+                    return x.replace(act,av).replace(food,fv) if x is not None else None
+                e=dict(kind=e['kind'],turns=[tuple(transform(x) for x in t) for t in e['turns']])
             keys={r['prompt'] for r in contrast_rows(e)}
             if not keys & seen:
                 fresh_pairs.append(e);seen.update(keys);break
