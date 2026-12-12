@@ -1,0 +1,14 @@
+name: Isolated prototype gateway V88
+on:
+  push:
+    branches: ['experiment/genesis-cognitive-interface']
+    paths: ['.github/workflows/prototype-gateway-v88.yml']
+permissions:
+  contents: read
+jobs:
+  authorization:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test integration/prototype_gateway_v88.test.mjs
