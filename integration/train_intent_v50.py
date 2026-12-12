@@ -29,8 +29,8 @@ def main(root,tokroot,out):
       feedback=checked_response(r,actual,True)
       assert feedback['answer'] is not None
       pool.append((p,target,feedback['mode']=='symbolic',r['intent']))
-    errors=[(p,t) for p,t,e,k in pool if e];allrows=[(p,t) for p,t,e in pool]
-    successes=[(p,t) for p,t,e in pool if not e];assert errors and successes
+    errors=[(p,t) for p,t,e,k in pool if e];allrows=[(p,t) for p,t,e,k in pool]
+    successes=[(p,t) for p,t,e,k in pool if not e];assert errors and successes
     groups={k:[(p,t) for p,t,e,i in pool if i==k] for k in ('assessment','uncertainty','evidence','research')}
     assert all(groups.values())
     held=[(project(r,'packet',v),short_answer(r),r['intent']) for r in rng.sample(test,64) for v in (8,10)]
