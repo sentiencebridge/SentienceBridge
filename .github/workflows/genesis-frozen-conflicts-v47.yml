@@ -1,0 +1,43 @@
+name: Genesis frozen conflict audit V47
+on:
+  push:
+    branches: [experiment/ethos-v1]
+    paths: ['genesis/audit_frozen_conflicts_v47.py', '.github/workflows/genesis-frozen-conflicts-v47.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/experiment/ethos-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers==0.23.3
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-paired-abstention
+          run-id: 48967337129
+          github-token: ${{ github.token }}
+          path: /tmp/v45
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-matched-wording-v46
+          run-id: 48979587165
+          github-token: ${{ github.token }}
+          path: /tmp/v46
+      - run: |
+          python -m py_compile genesis/audit_frozen_conflicts_v47.py
+          python genesis/audit_frozen_conflicts_v47.py /tmp/v45 /tmp/v46 /tmp/v47
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-frozen-conflicts-v47
+          path: /tmp/v47
