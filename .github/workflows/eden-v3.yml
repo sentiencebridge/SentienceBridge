@@ -1,0 +1,23 @@
+name: eden-v3
+on:
+  push:
+    branches: ['experiment/eden-v3']
+    paths: ['.github/workflows/eden-v3.yml']
+permissions:
+  contents: read
+jobs:
+  eden:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          cd experiments/games/eden
+          python -m unittest -v test_eden_v1 test_eden_v2 test_eden_v3
+          python benchmark_v3.py
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python experiments/games/eden/test_observatory_v3.py
