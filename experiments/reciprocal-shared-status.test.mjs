@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {sharedStatusWorlds,openProbability} from './reciprocal-shared-status.mjs';
+import {observe} from './reciprocal-informative-plan.mjs';
+const ws=[{assumptions:{a:'x',b:'u'},assessment:'x',p:.5},{assumptions:{a:'y',b:'v'},assessment:'y',p:.5}];
+const l=(id,w)=>w.status?.8:.2;
+test('joint status prior preserves every world and mass',()=>{const w=sharedStatusWorlds(ws,.3);assert.equal(w.length,4);assert.ok(Math.abs(openProbability(w)-.3)<1e-12);assert.ok(Math.abs(w.reduce((s,w)=>s+w.p,0)-1)<1e-12);});
+test('failed request updates shared status without deleting source worlds',()=>{const p=observe(sharedStatusWorlds(ws,.5),'a',{kind:'failure'},l);assert.equal(p.worlds.length,4);assert.ok(Math.abs(openProbability(p.worlds)-.2)<1e-12);const next=p.worlds.reduce((s,w)=>s+w.p*l('b',w),0);assert.ok(Math.abs(next-.32)<1e-12);});
+test('success narrows identities but retains both status possibilities',()=>{const p=observe(sharedStatusWorlds(ws,.5),'a',{kind:'success',origin:'x'},l);assert.equal(p.worlds.length,2);assert.ok(p.worlds.every(w=>w.assumptions.a==='x'));assert.ok(Math.abs(openProbability(p.worlds)-.8)<1e-12);});
+test('invalid status probability rejected',()=>{for(const q of [0,1,NaN])assert.throws(()=>sharedStatusWorlds(ws,q));});
