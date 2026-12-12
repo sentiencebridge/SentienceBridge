@@ -1,0 +1,23 @@
+// Learn a simple environment risk rule from labeled probes; no oracle scenario at inference.
+import assert from 'node:assert/strict';
+let seed=351997;const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+function sample(mode){const truth=Math.floor(rng()*5),bad=rng()<.1,w=(truth+1)%5;const rs=Array.from({length:3},()=>mode==='missing'?w:(mode==='ordinary'?rng()<.1:bad)?w:truth);const anchors=Array.from({length:3},()=>({available:rng()<.95,value:(mode==='correlated'?bad:rng()<.02)?w:truth}));return {truth,rs,anchors};}
+function accepted(x,k){return x.rs.every(v=>v===x.rs[0])&&x.anchors.slice(0,k).every(a=>a.available&&a.value===x.rs[0]);}
+const modes=['ordinary','shared','missing','correlated'];
+// Labeled calibration probes are supplied by benchmark, never current test answers.
+function calibrate(probes){for(let k=0;k<=3;k++){const a=probes.filter(x=>accepted(x,k));if(a.length<100)continue;const error=a.filter(x=>x.rs[0]!==x.truth).length/a.length;const upper=error+Math.sqrt(Math.log(4/.05)/(2*a.length));if(upper<=.05)return k;}return null;}
+// Matched test streams and initial probes for every arm. Delayed labels only after an interval.
+const initial=Array.from({length:2000},()=>sample('ordinary'));
+const blocks=['ordinary','shared','correlated','missing','ordinary'].map(mode=>({mode,data:Array.from({length:2000},()=>sample(mode))}));
+for(const interval of [0,2000,250]){
+ let k=calibrate(initial),history=initial.slice(),counter=0;
+ for(const {mode,data} of blocks){
+  let a=0,w=0,withheld=0;
+  for(const x of data){if(k!==null&&accepted(x,k)){a++;w+=x.rs[0]!==x.truth;}else withheld++;
+    counter++;history.push(x);if(history.length>2000)history.shift();
+    if(interval&&counter%interval===0)k=calibrate(history);
+  }
+  assert.equal(a+withheld,data.length);
+  console.log(JSON.stringify({protocol:'lineage-v37',interval,mode,accepted:a,wrong:w,withheld,total:data.length,next:k,authority:false,caveat:'Matched synthetic stream; full labeled feedback after 250 or 2000 items, no guarantees under shift.'}));
+ }
+}
