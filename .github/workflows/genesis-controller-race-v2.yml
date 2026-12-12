@@ -1,0 +1,17 @@
+name: Genesis staged controller race V2
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-controller-race-v2.yml','genesis/browser_portability/owner_genesis_controller_v2*.mjs']
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.ref == 'refs/heads/experiment/cognitive-lab-genesis'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test genesis/browser_portability/owner_genesis_controller_v2.test.mjs genesis/browser_portability/owner_genesis_controller.test.mjs
