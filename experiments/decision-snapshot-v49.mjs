@@ -1,0 +1,5 @@
+import {createHash} from 'node:crypto';import {snapshot as build} from './decision-snapshot-v48.mjs';
+// Restricted schema: ASCII keys/strings, safe integers, booleans, null. Not a general JCS implementation.
+export function canonical(x){if(x===null||typeof x==='boolean'||typeof x==='string'&&/^[\x20-\x7e]*$/.test(x)||Number.isSafeInteger(x))return JSON.stringify(x);if(Array.isArray(x)&&Array.from({length:x.length},(_,i)=>Object.hasOwn(x,i)).every(Boolean))return '['+x.map(canonical).join(',')+']';if(x&&Object.getPrototypeOf(x)===Object.prototype)return '{'+Object.keys(x).sort().map(k=>canonical(k)+':'+canonical(x[k])).join(',')+'}';throw Error('unsupported canonical value');}
+export function snapshot(id,revision,reports,anchors,k){const {body}=build(id,revision,reports,anchors,k);return {body,digest:createHash('sha256').update(canonical(body)).digest('hex')};}
+export function verify(s,retained){try{const b=s.body,d=b.data,e=snapshot(b.id,b.revision,d.reports,d.anchors,d.record.required);return s.digest===retained&&e.digest===retained&&canonical(e.body)===canonical(b);}catch{return false;}}
