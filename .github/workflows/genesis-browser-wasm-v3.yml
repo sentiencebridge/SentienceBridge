@@ -1,4 +1,4 @@
-name: Genesis browser WASM stability V3
+name: Genesis browser WASM stability V3 prompt fix
 on:
   push:
     branches: [experiment/cognitive-lab-genesis]
