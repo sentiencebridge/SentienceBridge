@@ -1,0 +1,34 @@
+name: cycle-integration-v83
+on:
+  push:
+    branches: ['experiment/genesis-cognitive-interface']
+    paths: ['.github/workflows/cycle-integration-v83.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: df04ab3936470fd8943fd45f94ad0a87bd036f34
+          path: genesis-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/checkout@v4
+        with:
+          ref: dd43fa269dec8317b1f71cf826ab976b4bbef55a
+          path: voice-source
+      - uses: actions/checkout@v4
+        with:
+          ref: 5183290ceb6db6e880438b387881acb524602bce
+          path: cognitive-source
+      - run: node cognitive-source/experiments/export-snapshots-v49.mjs > /tmp/snapshots.jsonl
+      - run: |
+          export PYTHONPATH="$PWD/voice-source/genesis:$PWD/genesis-source/genesis:$PWD/integration"
+          python integration/test_context_v83.py /tmp/snapshots.jsonl
