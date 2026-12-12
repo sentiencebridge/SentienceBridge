@@ -1,0 +1,72 @@
+"""Matched state persistence curriculum; synthetic data, CPU only.
+Weston et al., https://arxiv.org/abs/1502.05698
+"""
+import json,random,sys,itertools
+from pathlib import Path
+import torch
+import train_answerability_balance as base
+from local_chat import load,generate
+from train_matched_wording_v46 import scene
+from train_position_pilot import replay
+from audit_position_transfer import reasoning
+from audit_object_v57 import cases
+def row(ss,obj,owner):
+    return dict(prompt='Human: '+' '.join(ss)+' <query_start>Who owns the '+obj+' now?<query_end>\nGenesis:',expected=owner+'.')
+def sample(rng,intervention):
+    a,b,c,d=rng.sample(['Nari','Kulo','Tero','Bami','Semu','Riko','Malo','Deni'],4)
+    obj,other=rng.sample(['cup','hat','kite','lamp','bag','chair'],2)
+    target=f'{a} owns a {obj}.'
+    common=[f'{d} owns a {other}.',f'{d} gives the {other} to {c}.']
+    unchanged=row([target,*common],obj,a)
+    # Control sees equal label frequency, with a transfer to the same answer.
+    control=row([f'{b} owns a {obj}.',f'{b} gives the {obj} to {a}.',common[0]],obj,a)
+    transferred=row([target,f'{a} gives the {obj} to {b}.',*common],obj,b)
+    # Keep labels, objects, and relative event order identical. Vary only
+    # placement of the target fact among unrelated events.
+    order=rng.randrange(3)
+    varied=row([*common[:order],target,*common[order:]],obj,a)
+    return [varied if intervention else unchanged,transferred]
+def main(root,out):
+    root,out=map(Path,(root,out));out.mkdir(parents=True,exist_ok=True);torch.set_num_threads(2)
+    ckpath=next(root.rglob('persistence.pt'));tokpath=next(root.rglob('tokenizer.json'));ck=torch.load(ckpath,map_location='cpu',weights_only=True)
+    suites={}
+    for r in cases():
+        obj=r['q'].split()[3]
+        suites.setdefault(r['kind'],[]).append(dict(prompt='Human: '+' '.join(r['sentences'])+' <query_start>'+r['q']+'<query_end>\nGenesis:',expected=r['expected']))
+    suites['single_fact']=[row([f'{a} owns a {o}.'],o,a) for a in ['Karo','Tavi','Feno','Nolu'] for o in ['book','ball']]
+    suites['retention']=list(reasoning())
+    # Fresh recombinations: names and objects exchanged across earlier pools,
+    # two unrelated events around the target, including reversed distractor order.
+    suites['fresh_persistence']=[]
+    for a,b,c in itertools.permutations(['Karo','Tavi','Feno','Nolu'],3):
+        obj,other='chair','cup'
+        suites['fresh_persistence'].append(row([f'{b} owns a {other}.',f'{a} owns a {obj}.',f'{b} gives the {other} to {c}.'],obj,a))
+    rng_eval=random.Random(59171)
+    held=[base.scene(rng_eval,False) for _ in range(24)]
+    for k in ('complete','known','unknown'):suites['language_'+k]=[x[k] for x in held]
+    
+    suites['fresh_order_book']=[row([f'{b} owns a ball.',f'{b} gives the ball to {c}.',f'{a} owns a book.'],'book',a) for a,b,c in itertools.permutations(['Karo','Tavi','Feno','Nolu'],3)]
+    for arm in ('baseline','control','diverse_order'):
+        torch.manual_seed(5811);m,tok=load(ckpath,tokpath)
+        if arm!='baseline':
+            rng=random.Random(5813);opt=torch.optim.AdamW(m.parameters(),lr=2e-5)
+            for _ in range(100):
+                rs=sample(rng,arm=='diverse_order')+scene(rng,True)
+                seed=rng.randrange(2**30)
+                old=base.scene(random.Random(seed),True)
+                extra=replay(seed,3)
+                rs+=extra+[old[k] for k in ('complete','known','unknown')]
+                x,y=base.pack(rs,tok,m.config.context);m.train();lp,_=m(x);mask=y.ne(-100)
+                nll=-lp.gather(-1,y.masked_fill(~mask,0).unsqueeze(-1)).squeeze(-1);loss=((nll*mask).sum(1)/mask.sum(1).clamp_min(1)).mean()
+                assert torch.isfinite(loss);opt.zero_grad();loss.backward();assert torch.isfinite(torch.nn.utils.clip_grad_norm_(m.parameters(),1.));opt.step()
+            torch.save(dict(ck,model=m.state_dict(),experiment=arm),out/(arm+'.pt'))
+        m.eval();tok.save(str(out/'tokenizer.json'))
+        for k,rs in suites.items():
+            records=[]
+            for r in rs:
+                cap=min(24,m.config.context-len(tok.encode(r['prompt']).ids));assert cap>0
+                a=generate(m,tok,r['prompt'],max_tokens=cap)['answer'];records.append(dict(r,actual=a,correct=a.casefold()==r['expected'].casefold()))
+            print(json.dumps(dict(arm=arm,suite=k,total=len(records),correct=sum(r['correct'] for r in records))),flush=True)
+            (out/(arm+'_'+k+'.json')).write_text(json.dumps(records))
+    print(json.dumps(dict(protocol='genesis-order-v60',caveat='Matched 100-step continuation from V58; identical answer labels and replay, target fact placement varied only. Prior fresh persistence suite now diagnostic; new book/ball combinations reuse familiar entities. No checkpoint promotion.')),flush=True)
+if __name__=='__main__':main(*sys.argv[1:])
