@@ -122,8 +122,16 @@ def main(root,stories,out):
     contrast_val=[continuation_scene(pairval_rng,val,'val',i%3) for i in range(24)]
     contrast_test=[continuation_scene(pairtest_rng,test,'test',i%3) for i in range(60)]
     fresh_pair_rng=random.Random(4516)
-    fresh_pairs=[continuation_scene(fresh_pair_rng,test,'test',i%3) for i in range(60)]
-    assert not {str(e) for e in fresh_pairs}&{str(e) for e in contrast_test+contrast_val}
+    fresh_pairs=[]
+    seen={r['prompt'] for e in contrast_test+contrast_val for r in contrast_rows(e)}
+    for i in range(60):
+        for attempt in range(1000):
+            e=continuation_scene(fresh_pair_rng,test,'test',i%3)
+            keys={r['prompt'] for r in contrast_rows(e)}
+            if not keys & seen:
+                fresh_pairs.append(e);seen.update(keys);break
+        else:raise RuntimeError('Insufficient distinct contrast scenes')
+    assert len(fresh_pairs)==60
     objects=['book','cup','hat','kite','lamp','bag','ball','chair']
     kinds=['chain','distractor','return','revision','unknown','identity','two_objects']
     def make(rng,names,kind,hops,variant):
