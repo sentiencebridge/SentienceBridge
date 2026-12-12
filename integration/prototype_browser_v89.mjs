@@ -3,14 +3,14 @@ const names=['explicit.onnx','context.onnx','voice.onnx','explain.onnx','snapsho
 const hex=/^[a-f0-9]{64}$/;
 const sha=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
 const decode=b=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(b));
-export async function openPrototype({endpoint,release,getToken,createDialogue,ort,fetcher=fetch}){
- if(!hex.test(release)||new URL(endpoint).protocol!=='https:')throw Error('Unavailable');
+export async function openPrototype({endpoint,release,publishableKey,getToken,createDialogue,ort,fetcher=fetch}){
+ if(typeof publishableKey!=='string'||!publishableKey||!hex.test(release)||new URL(endpoint).protocol!=='https:')throw Error('Unavailable');
  let closed=false,dialogue=null,manifest=null,snapshot=null;
  async function request(body){
   if(closed)throw Error('Unavailable');
   const token=await getToken();
   if(typeof token!=='string'||!token)throw Error('Unavailable');
-  const r=await fetcher(endpoint,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',redirect:'error',credentials:'omit'});
+  const r=await fetcher(endpoint,{method:'POST',headers:{apikey:publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',redirect:'error',credentials:'omit'});
   if(!r.ok||closed)throw Error('Unavailable');
   return r;
  }
