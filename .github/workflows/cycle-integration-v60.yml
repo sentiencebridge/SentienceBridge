@@ -1,0 +1,38 @@
+name: cycle-integration-v60
+on:
+  push:
+    branches: ['experiment/genesis-cognitive-interface']
+    paths: ['.github/workflows/cycle-integration-v60.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: df04ab3936470fd8943fd45f94ad0a87bd036f34
+          path: genesis-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install tokenizers
+      - uses: actions/download-artifact@v4
+        with:
+          name: neural-integration-v35
+          run-id: 48979714137
+          github-token: ${{ github.token }}
+          path: /tmp/v35
+      - uses: actions/download-artifact@v4
+        with:
+          name: cognitive-neural-interface-v3
+          run-id: 48895369665
+          github-token: ${{ github.token }}
+          path: /tmp/tok
+      - run: |
+          export PYTHONPATH="$PWD/genesis-source/genesis:$PWD/integration"
+          python integration/train_counterfactual_v60.py /tmp/v35 /tmp/tok
