@@ -1,0 +1,83 @@
+"""Live CPU inference from frozen V35. Intent rejection inspired by https://aclanthology.org/D19-1131/."""
+import json,math,re,sys,random
+from collections import Counter
+from pathlib import Path
+import torch
+from tokenizers import Tokenizer
+from model import Config
+from span_gate_model_v41 import SpanGateGenesis
+from evaluate_dialogue_greedy import answer
+from train_packet_handoff_v35 import project,QUESTIONS,MORE,short_answer
+from cognitive_prompt_v3 import content_match
+from packet_checked_response import checked_response
+FORMS={k:list(QUESTIONS[k])+MORE[k][:5] for k in QUESTIONS}
+FRESH={
+ 'assessment':['How well does the evidence establish the claim?','Give your judgment of the claim.','Is the claim supported or uncertain?'],
+ 'uncertainty':['Identify reports with unresolved source identities.','Which origins remain in dispute?','List reports whose provenance is uncertain.'],
+ 'evidence':['Quote the original report word for word.','Repeat the primary observation.','What exactly did the base report state?'],
+ 'research':['What source should we investigate next?','Which report needs another check?','Recommend the next verification step.']}
+OOS=['What is the weather tomorrow?','Tell me a joke.','Translate this into French.','How do I bake bread?','What is your favorite color?','Find the nearest coffee shop.','What time is it?','Delete my account.','How do stars form?','What is two plus two?','Write a poem.','Book a flight.']
+def words(q):return re.findall(r'[a-z]+',q.lower())
+counts={k:Counter(w for q in qs for w in words(q)) for k,qs in FORMS.items()}
+vocab=set().union(*(set(c) for c in counts.values()))
+def route(q):
+    ts=words(q);known=[t for t in ts if t in vocab]
+    if len(known)<3 or len(known)/max(1,len(ts))<.5:return None
+    scores=sorted([(sum(math.log((c[t]+1)/(sum(c.values())+len(vocab))) for t in known),k) for k,c in counts.items()],reverse=True)
+    return scores[0][1] if scores[0][0]-scores[1][0]>=1.0 else None
+# Complement the lexical classifier with a nearest-prototype agreement check.
+def prototype(q):
+    ts=set(words(q))
+    if not ts:return None
+    scores=sorted([(max(len(ts&set(words(x)))/len(ts|set(words(x))) for x in qs),k) for k,qs in FORMS.items()],reverse=True)
+    return scores[0][1] if scores[0][0]>=.18 and scores[0][0]-scores[1][0]>=.04 else None
+def guarded(q):
+    a,b=route(q),prototype(q)
+    return a if a and a==b else None
+FRESH2={
+'assessment':['Considering the reports, what finding is justified?','Give the conclusion, if one is supported.','What does the claim amount to on current evidence?'],
+'uncertainty':['List identities for which the source is unresolved.','Which reports have uncertain provenance?','Where do source identity disagreements remain?'],
+'evidence':['Give the exact words of the original observation.','Repeat the base report without changing its wording.','Quote the primary source excerpt.'],
+'research':['Which source should receive the next verification check?','Recommend a follow-up provenance inquiry.','What investigation should follow these reports?']}
+NEAR=['Assess my medical report.','Check the next flight report.','Quote my credit report.','Which identity do I use to sign in?','What evidence supports my tax return?','Write an original news report.','Tell me a song.','Find the nearest store.']
+AMBIG=['Quote the evidence and give the verdict.','Give both the disputed identities and next check.','Tell me the conclusion and repeat the source.','List disputes and suggest research.']
+def main(modelroot,tokroot,out):
+    modelroot,tokroot,out=map(Path,(modelroot,tokroot,out));out.mkdir(parents=True,exist_ok=True);torch.set_num_threads(2)
+    ck=torch.load(next(modelroot.rglob('diverse_handoff.pt')),map_location='cpu',weights_only=True)
+    tok=Tokenizer.from_file(str(next(tokroot.rglob('tokenizer.json'))))
+    m=SpanGateGenesis(Config(**ck['config']));m.boundary_id=ck['boundary_id'];m.end_question_id=ck['end_question_id'];m.load_state_dict(ck['model']);m.eval()
+    rows=json.loads(next(modelroot.rglob('handoff.json')).read_text());rng=random.Random(111357);records=[]
+    def gen(p):
+        cap=min(32,m.config.context-len(tok.encode(p).ids));assert cap>0
+        return answer(m,tok,p,max_tokens=cap)
+    for intent,qs in FRESH2.items():
+      for r in rng.sample([r for r in rows if r['split']=='test32' and r['intent']==intent],8):
+        r=dict(r,answer=short_answer(r));base=project(r,'packet',0)
+        for q in qs:
+          raw=gen(base.replace('<query_start>'+QUESTIONS[intent][0]+'<query_end>','<query_start>'+q+'<query_end>'))
+          a,b=route(q),guarded(q);ans=None if a is None else gen(project(dict(r,intent=a),'packet',0))
+          # The check sees the predicted intent, never the evaluation label.
+          selected=dict(r,intent=b) if b else None
+          final=None;mode='abstain'
+          if selected:
+            for candidate in (raw,ans):
+              if candidate is None:continue
+              check=checked_response(selected,candidate,allow_fallback=False)
+              if check['mode']=='neural':final=check['answer'];mode='neural';break
+          # Explicitly labeled structured fallback is allowed only after the
+          # same guarded intent and packet check; never presented as neural output.
+          fallback=checked_response(selected,raw,allow_fallback=True) if selected else None
+          hybrid=final if final is not None else fallback['answer'] if fallback and fallback['mode']=='symbolic' else None
+          # Validate provenance and preserve distinction between generated and structured answers.
+          result=checked_response(selected,hybrid,allow_fallback=False) if selected and hybrid is not None else None
+          known={x['id'] for x in r['context']['evidence']}|set(r['context']['unresolvedIds'])
+          if r['context']['nextResearch']:known.add(r['context']['nextResearch']['reportId'])
+          valid=result is not None and result['mode']=='neural' and all(i in known for i in result['provenance'])
+          # No answer may survive a packet marked incomplete.
+          blocked=checked_response(dict(selected,context=dict(selected['context'],complete=False)),hybrid,allow_fallback=True)['answer'] is None if selected and hybrid is not None else True
+          assert blocked
+          records.append(dict(provenance_valid=valid,provenance=result['provenance'] if valid else [],incomplete_blocked=blocked,hybrid=hybrid,hybrid_correct=hybrid is not None and b==intent and content_match(r,hybrid),fallback_used=hybrid is not None and final is None,final=final,final_correct=final is not None and b==intent and content_match(r,final),final_mode=mode,q=q,id=r['id'],intent=intent,raw=raw,routed=ans,raw_ok=content_match(r,raw),route_ok=ans is not None and content_match(r,ans),guard_ok=b is not None and ans is not None and content_match(r,ans),route_intent=a,guard_intent=b,agree=b is not None and ans is not None and raw.strip().casefold()==ans.strip().casefold()))
+    oos=[dict(q=q,route=route(q),guard=guarded(q)) for q in NEAR+AMBIG]
+    report=dict(protocol='live-routing-v41',provenance_valid=sum(r['provenance_valid'] for r in records),incomplete_blocked=sum(r['incomplete_blocked'] for r in records),hybrid_answered=sum(r['hybrid'] is not None for r in records),hybrid_correct=sum(r['hybrid_correct'] for r in records),fallback_used=sum(r['fallback_used'] for r in records),checked_answered=sum(r['final'] is not None for r in records),checked_correct=sum(r['final_correct'] for r in records),agreement_correct=sum(r['agree'] and r['raw_ok'] for r in records),agreement_answered=sum(r['agree'] for r in records),guarded_direct_correct=sum(r['guard_intent'] is not None and r['raw_ok'] for r in records),total=len(records),raw=sum(r['raw_ok'] for r in records),route=sum(r['route_ok'] for r in records),guard=sum(r['guard_ok'] for r in records),route_coverage=sum(r['route_intent'] is not None for r in records),guard_coverage=sum(r['guard_intent'] is not None for r in records),oos_total=len(oos),route_rejected=sum(r['route'] is None for r in oos),guard_rejected=sum(r['guard'] is None for r in oos),caveat='12 new in-scope templates on reused roots and 12 deliberately difficult near-scope or ambiguous questions; not independent broad evaluation. Packet consistency checked using predicted intent only; explicit symbolic fallback uses predicted intent, not ground truth label; no external fact verification or general moral claim. Provenance IDs checked against packet only; incomplete packet perturbation blocks fallback. No external execution.')
+    print(json.dumps(report),flush=True);(out/'report.json').write_text(json.dumps(dict(report=report,records=records,oos=oos),indent=2))
+if __name__=='__main__':main(*sys.argv[1:])
