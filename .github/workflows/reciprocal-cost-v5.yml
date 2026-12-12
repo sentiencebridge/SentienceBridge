@@ -1,0 +1,55 @@
+name: Cost-aware cognitive and neural research V5
+on:
+  push:
+    branches: [experiment/genesis-cognitive-interface]
+    paths: ['.github/workflows/reciprocal-cost-v5.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: df04ab3936470fd8943fd45f94ad0a87bd036f34
+          path: genesis-source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify bounded proposal interface
+        run: node --test experiments/reciprocal-proposals.test.mjs
+      - name: Install CPU dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers
+      - name: Restore verified V3 neural evidence model
+        run: gh run download 48895369665 -R "$GITHUB_REPOSITORY" -n cognitive-neural-interface-v3 -D /tmp/v3
+      - name: Restore observed-feedback checkpoint
+        run: |
+          gh run download 48906508399 -R "$GITHUB_REPOSITORY" -n reciprocal-proposals-v3 -D /tmp/feedback
+          cp "$(find /tmp/v3 -name tokenizer.json -print -quit)" /tmp/feedback/tokenizer.json
+      - name: Restore prior utility head
+        run: gh run download 48907284233 -R "$GITHUB_REPOSITORY" -n reciprocal-utility-v4 -D /tmp/prior
+      - name: Fit success head and compare research costs
+        run: |
+          export PYTHONPATH="$PWD/genesis-source/genesis:$PWD/integration"
+          node experiments/reciprocal-cost-v5-run.mjs export /tmp/reciprocal
+          python -m py_compile integration/reciprocal_cost_v5.py
+          python integration/reciprocal_cost_v5.py /tmp/feedback /tmp/reciprocal /tmp/prior
+          node experiments/reciprocal-cost-v5-run.mjs evaluate /tmp/reciprocal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reciprocal-cost-v5
+          path: /tmp/reciprocal/
+          retention-days: 14
