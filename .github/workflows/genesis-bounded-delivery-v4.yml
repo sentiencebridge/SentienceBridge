@@ -1,0 +1,17 @@
+name: Genesis bounded model delivery V4
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-bounded-delivery-v4.yml','genesis/browser_portability/bounded_model_loader_v4*.mjs']
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.ref == 'refs/heads/experiment/cognitive-lab-genesis'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test genesis/browser_portability/bounded_model_loader_v4.test.mjs genesis/browser_portability/private_model_loader_v3.test.mjs genesis/browser_portability/owner_genesis_controller_v3.test.mjs
