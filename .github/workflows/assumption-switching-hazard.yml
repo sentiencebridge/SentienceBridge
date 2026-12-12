@@ -1,0 +1,24 @@
+name: Cognitive Lab switching hazard posterior
+on:
+  push:
+    branches: [experiment/cognitive-integrated-cycle]
+    paths: ['.github/workflows/assumption-switching-hazard.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test experiments/*.test.mjs
+      - run: node experiments/assumption-switching-hazard-run.mjs /tmp/switching-hazard
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assumption-switching-hazard-v2
+          path: /tmp/switching-hazard/
+          retention-days: 14
