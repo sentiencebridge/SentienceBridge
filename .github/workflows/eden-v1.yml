@@ -1,0 +1,20 @@
+name: eden-v1
+on:
+  push:
+    branches: ['experiment/eden-v1']
+    paths: ['.github/workflows/eden-v1.yml']
+permissions:
+  contents: read
+jobs:
+  eden:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          cd experiments/games/eden
+          python -m unittest -v test_eden_v1
+          python benchmark_v1.py
