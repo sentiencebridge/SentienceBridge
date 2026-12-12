@@ -1,4 +1,4 @@
-name: Genesis browser tokenizer parity
+name: Genesis browser tokenizer parity RC3 API fix
 on:
   push:
     branches: [experiment/cognitive-lab-genesis]
