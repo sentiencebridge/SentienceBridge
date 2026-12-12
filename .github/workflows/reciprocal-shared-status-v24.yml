@@ -1,0 +1,35 @@
+name: Cognitive Lab and Genesis shared semantic status V24
+on:
+  push:
+    branches: [experiment/genesis-cognitive-interface]
+    paths: ['.github/workflows/reciprocal-shared-status-v24.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify posterior and planner
+        run: |
+          node --check experiments/reciprocal-shared-status-v24.mjs
+          node --test experiments/reciprocal-proposals.test.mjs experiments/reciprocal-finite-lookahead.test.mjs experiments/reciprocal-informative-plan.test.mjs experiments/reciprocal-shared-status.test.mjs
+      - name: Restore frozen V23 predictions
+        run: gh run download 48917133209 -R "$GITHUB_REPOSITORY" -n reciprocal-semantic-adaptation-v23 -D /tmp/audit
+      - name: Evaluate coherent sequential semantic uncertainty
+        run: node experiments/reciprocal-shared-status-v24.mjs evaluate /tmp/audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reciprocal-shared-status-v24
+          path: |
+            /tmp/audit/expected_*.json
+            /tmp/audit/marginal_predictions.json
+          retention-days: 14
