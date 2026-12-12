@@ -1,0 +1,21 @@
+name: Cognitive Lab informative research outcome tests
+on:
+  push:
+    branches: [experiment/genesis-cognitive-interface]
+    paths: ['.github/workflows/reciprocal-informative-plan.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify informative posterior and bounded interfaces
+        run: |
+          node --check experiments/reciprocal-informative-plan.mjs
+          node --test experiments/reciprocal-proposals.test.mjs experiments/reciprocal-finite-lookahead.test.mjs experiments/reciprocal-informative-plan.test.mjs
