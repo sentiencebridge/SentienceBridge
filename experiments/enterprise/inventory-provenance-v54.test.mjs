@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {webcrypto} from 'node:crypto';import {provenanceReview} from './inventory-provenance-v54.mjs';
+const h='product,serial,location\n',e=h+'P1,001,A\n',a=e,b=e,m=JSON.stringify({first:{snapshot:'S',session:'1',counter:'A',covered:['A']},second:{snapshot:'S',session:'2',counter:'B',covered:['A']}});
+test('strict provenance entry point rejects duplicate metadata even without browser',async()=>{const good=await provenanceReview(e,a,b,m,webcrypto.subtle);assert.equal(good.status,'review_only');assert.equal(good.source_sha256.metadata.length,64);await assert.rejects(provenanceReview(e,a,b,'{"first":null,'+m.slice(1),webcrypto.subtle));});
