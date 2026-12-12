@@ -1,0 +1,59 @@
+name: Live neural routing V45
+on:
+  push:
+    branches: [experiment/genesis-cognitive-interface]
+    paths: ['.github/workflows/live-routing-v45.yml','integration/live_routing_v45.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/experiment/genesis-cognitive-interface'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: df04ab3936470fd8943fd45f94ad0a87bd036f34
+          path: genesis-source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers==0.23.3
+      - uses: actions/download-artifact@v4
+        with:
+          name: neural-integration-v35
+          run-id: 48979714137
+          github-token: ${{ github.token }}
+          path: /tmp/v35
+      - uses: actions/download-artifact@v4
+        with:
+          name: cognitive-neural-interface-v3
+          run-id: 48895369665
+          github-token: ${{ github.token }}
+          path: /tmp/tok
+      - uses: actions/download-artifact@v4
+        with:
+          name: live-routing-v41
+          run-id: 48988417371
+          github-token: ${{ github.token }}
+          path: /tmp/feedback
+      - uses: actions/download-artifact@v4
+        with:
+          name: live-routing-v42
+          run-id: 48988948672
+          github-token: ${{ github.token }}
+          path: /tmp/negative
+      - run: |
+          export PYTHONPATH="$PWD/genesis-source/genesis:$PWD/integration"
+          python integration/live_routing_v45.py /tmp/v35 /tmp/tok /tmp/feedback /tmp/negative /tmp/v45
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live-routing-v45
+          path: /tmp/v45
