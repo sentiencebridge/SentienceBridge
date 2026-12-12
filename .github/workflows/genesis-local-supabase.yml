@@ -1,0 +1,36 @@
+name: Genesis local Supabase auth and storage validation
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-local-supabase.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  storage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v3
+        with:
+          version: '3.6.0'
+      - run: |
+          supabase --version
+          supabase init --help
+          supabase start --help
+          supabase status --help
+          mkdir -p /tmp/genesis-auth-fixture
+          cd /tmp/genesis-auth-fixture
+          supabase init
+          supabase start
+          umask 077
+          supabase status -o json > /tmp/genesis-auth-fixture/status.json
+          python "$GITHUB_WORKSPACE/genesis/audit_local_supabase_storage.py" /tmp/genesis-auth-fixture/status.json "$GITHUB_WORKSPACE/genesis/browser_portability/owner_model_policy.staged.sql"
+      - if: always()
+        run: |
+          if test -d /tmp/genesis-auth-fixture/supabase; then
+            cd /tmp/genesis-auth-fixture
+            supabase stop
+          fi
+          rm -f /tmp/genesis-auth-fixture/status.json
