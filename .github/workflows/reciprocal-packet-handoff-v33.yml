@@ -1,0 +1,46 @@
+name: Neural integration packet training V33
+on:
+  push:
+    branches: [experiment/genesis-cognitive-interface]
+    paths: ['.github/workflows/reciprocal-packet-handoff-v33.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: df04ab3936470fd8943fd45f94ad0a87bd036f34
+          path: genesis-source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers
+      - run: |
+          gh run download 48895369665 -R "$GITHUB_REPOSITORY" -n cognitive-neural-interface-v3 -D /tmp/v3
+          gh run download 48906508399 -R "$GITHUB_REPOSITORY" -n reciprocal-proposals-v3 -D /tmp/feedback
+          cp "$(find /tmp/v3 -name tokenizer.json -print -quit)" /tmp/feedback/tokenizer.json
+      - run: |
+          export PYTHONPATH="$PWD/genesis-source/genesis:$PWD/integration"
+          python integration/train_packet_handoff_v33.py --test
+          node experiments/reciprocal-packet-handoff-v33.mjs /tmp/handoff
+          python integration/train_packet_handoff_v33.py /tmp/feedback /tmp/handoff
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reciprocal-packet-handoff-v33
+          path: /tmp/handoff/
+          retention-days: 14
