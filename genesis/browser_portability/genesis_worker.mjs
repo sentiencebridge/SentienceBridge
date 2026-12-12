@@ -1,8 +1,6 @@
 // Dedicated worker: model bytes and tokenizer are transferred in memory.
 // No private asset URL, credentials, localStorage or server inference.
-import {Tokenizer} from './tokenizer-runtime/ENTRY.js';
-import './runtime/ort.min.mjs';
-import * as ort from './runtime/ort.min.mjs';
+let ort=null,Tokenizer=null;
 let session=null,tok=null,meta=null,busy=false;
 const markers=['<query_start>','<query_end>','<end>','\nHuman:','\nGenesis:'];
 export function formatRequest(context,question){
@@ -17,11 +15,17 @@ async function init({model,tokenizer,manifest}){
  if(session||tok)throw Error('Already initialized');
  if(!(model instanceof ArrayBuffer)||!(tokenizer instanceof ArrayBuffer)||!Number.isInteger(manifest?.context)||manifest.context<32||manifest.context>512||!Number.isInteger(manifest.vocab)||manifest.vocab<2||manifest.vocab>65536||manifest.padding_id!==0||manifest.model_bytes!==model.byteLength)throw Error('Unapproved model metadata');
  meta=manifest;
+ self.postMessage({type:'progress',stage:'runtime import'});
+ ort=await import('./runtime/ort.min.mjs');
+ self.postMessage({type:'progress',stage:'tokenizer import'});
+ ({Tokenizer}=await import('./tokenizer-runtime/ENTRY.js'));
+ self.postMessage({type:'progress',stage:'tokenizer initialization'});
  ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths=new URL('./runtime/',import.meta.url).href;
  const raw=new TextDecoder('utf-8',{fatal:true}).decode(tokenizer);
  const factory=Tokenizer.fromJson??Tokenizer.from_json??Tokenizer.fromString??Tokenizer.from_string;
  if(typeof factory!=='function')throw Error('Tokenizer loader unavailable');
  tok=await factory.call(Tokenizer,raw);
+ self.postMessage({type:'progress',stage:'ONNX session initialization'});
  session=await ort.InferenceSession.create(new Uint8Array(model),{executionProviders:['wasm'],graphOptimizationLevel:'disabled'});
 }
 async function generate({context,question}){
