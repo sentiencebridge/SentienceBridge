@@ -395,7 +395,8 @@ def main(root,stories,out):
                 negatives=[dict(rows[i],expected=rows[i]['negative_answer']) for i in pair_indices]
                 nx,ny=batch(negatives)
                 if tag=='sequence_rank':
-                    nlog,_=m(nx,ny)
+                    with torch.random.fork_rng(devices=[]):
+                        nlog,_=m(nx,ny)
                     neg_scores=torch.stack([nlog[j,ny[j]!=-100].gather(1,ny[j,ny[j]!=-100].unsqueeze(1)).mean() for j in range(len(negatives))])
                     ranking=torch.nn.functional.softplus(0.5+neg_scores-pos_scores).mean()
                     loss=loss+0.5*ranking
