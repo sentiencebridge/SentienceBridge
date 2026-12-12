@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {queue} from './inventory-review-v19.mjs';
+test('incomplete coverage distinct from recount conflict',()=>{const r=queue({status:'review_only',rows:[{product:'A',serial:'001',first:'not_counted',second:'not_found_in_counted_location',recount_agrees:false}]});assert.equal(r.items[0].reason,'coverage');assert.equal(r.items[0].adjustment_allowed,false);});
+test('duplicates take precedence',()=>assert.equal(queue({status:'review_only',rows:[{product:'A',serial:'002',first:'duplicate_review',second:'not_counted',recount_agrees:false}]}).items[0].reason,'duplicate'));
