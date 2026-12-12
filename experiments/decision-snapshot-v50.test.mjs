@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {snapshot,verify} from './decision-snapshot-v49.mjs';
+test('same revision different evidence and recomputed forged digest cannot replace retained head',()=>{const a=Array.from({length:3},()=>({available:true,value:1}));const s=snapshot('case-a',1,[1,1,1],a,2),t=snapshot('case-a',1,[1,1,2],a,2);assert.notEqual(s.digest,t.digest);assert.ok(verify(s,s.digest));assert.ok(verify(t,t.digest));assert.equal(verify(t,s.digest),false);assert.equal(verify({...t,digest:s.digest},s.digest),false);});
