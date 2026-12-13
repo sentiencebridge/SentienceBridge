@@ -1,0 +1,2 @@
+# Omega V4 — experiential learning
+A finite symbolic learner infers two hidden permutations from simulated binary observations, then predicts tools for unseen door combinations. Compare information-driven sampling, random sampling and no retained evidence with identical budgets. Abstention is scored as non-success. This does not yet connect Genesis or neural Eden to learning; V3's integrated stack remains preserved. No game dependencies, external actions or personal data.
