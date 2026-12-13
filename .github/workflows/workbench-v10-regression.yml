@@ -1,0 +1,46 @@
+name: Workbench V10 isolated regression
+on:
+  push:
+    branches: ['experiment/core-product-boundary-v1']
+    paths: ['.github/workflows/workbench-v10-regression.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node experiments/prototype-workbench/check-wiring.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 64aa14f4e91f3442cb6671daf65e86319dc2e357
+          path: cognitive
+          persist-credentials: false
+      - run: node --test cognitive/experiments/scenario-sequence-v121.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 9b30a1fa5686156213c9f9130b02bd3aeeb1c415
+          path: ethos
+          persist-credentials: false
+      - run: node --test ethos/experiments/ethos/approval-ledger-v118.test.mjs ethos/experiments/ethos/replay-boundary-v116.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 892d33ec6bdbb08800055dab93040a28c283960e
+          path: inventory
+          persist-credentials: false
+      - run: node --test inventory/experiments/enterprise/recount-signature-v120.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: bbb217db52d26841221b80cef55dc6065c8d2b5c
+          path: signal
+          persist-credentials: false
+      - run: node --test signal/experiments/games/signal-garden/session-disposal-v86.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: d1bd3a8906238d7cfadc248bf60eff368e0d68d1
+          path: athena
+          persist-credentials: false
+      - run: node --test athena/integration/owner-voice-v160.test.mjs athena/integration/voice-*.test.mjs
