@@ -1,0 +1,19 @@
+name: Inventory V107 browser count
+on:
+  push:
+    branches: ['experiment/inventory-v107-browser-count']
+    paths: ['.github/workflows/inventory-v107.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python experiments/enterprise/test_inventory_browser_v107.py
