@@ -1,0 +1,2 @@
+# V137 private preview
+Fix automated polling without unsafe-eval; retain strict CSP. Local email OTP and private asset tests use disposable infrastructure. No live deployment or change to production auth. Real preview requires isolated HTTPS hosting, owner policy and protected model delivery. Do not publish private models in public artifacts. Local bootstrap output suppressed to avoid logging disposable credentials.
