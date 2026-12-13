@@ -40,7 +40,7 @@ jobs:
       - run: node --test signal/experiments/games/signal-garden/recovery-expiry-v98.test.mjs signal/experiments/games/signal-garden/checkpoint-replay-v89.test.mjs signal/experiments/games/signal-garden/session-disposal-v86.test.mjs
       - uses: actions/checkout@v4
         with:
-          ref: cdc102ca6261ec6a2d0de82b6346a9e5bf84b2c7
+          ref: 1f92cb2e650091b759b5845af398d228e4ce7e27
           path: athena
           persist-credentials: false
       - run: node --test athena/integration/owner-voice-v160.test.mjs athena/integration/voice-*.test.mjs
