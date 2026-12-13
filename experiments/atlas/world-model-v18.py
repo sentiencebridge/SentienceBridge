@@ -59,9 +59,9 @@ for seed in (31,47,59):
      ids=ids[score[ids].argsort(descending=True)[:min(24,len(ids))]];chosen[ids,j]=True
     weight=available[:,j]*((rel[source[:,j]]-.5)*2).clamp(.05,1)
     used[:,j]=weight*(labels[:,j]-pred[j]);bias=(.97*bias+.2*used[:,j]).clamp(-1.5,1.5)
-    if mode in ('utility_window','utility_replay','utility_replay32','utility_window32','utility_window8','utility_replay8') and k>=0:
+    if mode in ('utility_window','utility_replay','utility_replay32','utility_window32','utility_window8','utility_replay8','utility_replay_ensemble') and k>=0:
      # Replay bounded stored contributions, replacing audited labels at arrival.
-     if mode in ('utility_replay','utility_replay32','utility_replay8'):used[:,k]=torch.where(chosen[:,k],y[:,k]-pred[k],used[:,k])
+     if mode in ('utility_replay','utility_replay32','utility_replay8','utility_replay_ensemble'):used[:,k]=torch.where(chosen[:,k],y[:,k]-pred[k],used[:,k])
      bias=torch.zeros(n)
      if mode=='utility_replay_ensemble':
       bs=[]
