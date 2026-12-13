@@ -1,0 +1,14 @@
+name: inventory-v104-scan-input
+on:
+  push:
+    branches: ['experiment/inventory-v104-scan-input']
+    paths: ['.github/workflows/inventory-v104-scan-input.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test experiments/enterprise/scan-input-v104.test.mjs
