@@ -1,0 +1,4 @@
+import {newGame,move} from './engine.mjs';import {solve} from './solver-v2.mjs';
+// New optional no-revisit puzzle variant. Solver path is only accepted if it visits each tile once.
+export function trialV50(seed){for(let i=0;i<32;i++){const n=(seed+i*4099)>>>0,g=newGame(n),route=solve(g);if(!route)continue;let s=g,seen=new Set([g.pos]),ok=true;for(const d of route){const a=move(s,d);if(a===s||seen.has(a.pos)){ok=false;break;}seen.add(a.pos);s=a;}if(ok&&s.won)return{seed:n,par:route.length};}return null;}
+export function gradeV50(seed,actions){if(!Array.isArray(actions)||actions.length>80)return null;let s=newGame(seed),seen=new Set([s.pos]);for(const d of actions){const a=move(s,d);if(a===s||seen.has(a.pos))return{complete:false,revisit:true};seen.add(a.pos);s=a;}return{complete:s.won,revisit:false,moves:s.moves};}
