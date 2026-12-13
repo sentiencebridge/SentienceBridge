@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {progressionV42} from './adaptive-progression-v42.mjs';
+const routes=Array.from({length:3},()=>({moves:10,optimal:10,hints:0,undos:0}));const a={id:'a',verified:true,routes};test('bounded progression uses valid distinct expeditions only',()=>{assert.equal(progressionV42([a]).band,'expert');assert.equal(progressionV42([a,a]),null);assert.equal(progressionV42([{...a,verified:false}]),null);assert.equal(progressionV42([a,{...a,id:'b'}]).samples,5);assert.equal(progressionV42([a]).optional,true);});
