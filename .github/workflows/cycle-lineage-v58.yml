@@ -1,0 +1,19 @@
+name: cycle-lineage-v58
+on:
+  push:
+    branches: ['experiment/cognitive-integrated-cycle']
+    paths: ['.github/workflows/cycle-lineage-v58.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test experiments/selective-calibration-v40.test.mjs
+      - run: node --test experiments/decision-record-v46.test.mjs experiments/decision-verifier-v47.test.mjs experiments/decision-snapshot-v48.test.mjs experiments/decision-snapshot-v49.test.mjs experiments/decision-snapshot-v50.test.mjs experiments/decision-snapshot-v51.test.mjs experiments/decision-head-v52.test.mjs experiments/decision-cas-v53.test.mjs experiments/decision-wire-v54.test.mjs experiments/verified-output-v55.test.mjs experiments/verified-output-v56.test.mjs experiments/verified-output-v57.test.mjs experiments/revision-stream-v58.test.mjs
+      - run: node experiments/export-decision-records-v46.mjs > /tmp/decision-records.jsonl
+      - run: node experiments/export-snapshots-v49.mjs > /tmp/snapshots.jsonl
+      - run: node experiments/cognitive-lineage-v45.mjs

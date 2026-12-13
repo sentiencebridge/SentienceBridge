@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {snapshot,verifyEnvelope} from './decision-snapshot-v51.mjs';
+test('reject unexpected or inherited envelope fields',()=>{const s=snapshot('case-a',1,[1,1,1],Array.from({length:3},()=>({available:true,value:1})),2);assert.ok(verifyEnvelope(s,s.digest));assert.equal(verifyEnvelope({...s,authority:true},s.digest),false);assert.equal(verifyEnvelope(Object.create(s),s.digest),false);assert.equal(verifyEnvelope(s,null),false);});

@@ -1,0 +1,6 @@
+import {Budget79} from './metacognitive-learning-v79.mjs';import {value} from './metacognitive-learning-v78.mjs';
+// Hard per-window budget and adaptive shadow price. No retrospective access to unchosen feedback.
+export class Budget80 extends Budget79{
+ constructor(limit=5){super();if(!Number.isFinite(limit)||limit<=0||limit>100)throw Error('budget');this.limit=limit;this.period=-1;this.spent=0;this.price=1;}
+ choose(id,c,p,u,cost){if(!Number.isInteger(id)||id<this.clock||this.pending.has(id)||this.pending.size>=128||!['agree','conflict'].includes(c)||!(p>0&&p<1)||!(u>=0&&u<1)||!['cheap','deep'].every(a=>Number.isFinite(cost[a])&&cost[a]>=0))throw Error('choice');this.clock=id;const period=Math.floor(id/100);if(period!==this.period){this.period=period;this.spent=0;}const arms=['cheap','deep'].filter(a=>this.spent+cost[a]<=this.limit+1e-12);if(!arms.length)return 'stop';const pace=(id%100+1)*this.limit/100;this.price=Math.max(.3,Math.min(3,1+(this.spent-pace)*.8));const s=arms.map(a=>this.stats(c,a)),scores=s.map((x,i)=>value(p,Math.min(.98,x.p+.7*Math.sqrt(x.p*(1-x.p)/(4+x.n))))-this.price*cost[arms[i]]);let a=arms[scores.indexOf(Math.max(...scores))];if(u<.16)a=arms[Math.floor(u/.16*arms.length)];else if(Math.max(...scores)<=0)return 'stop';this.spent+=cost[a];this.pending.set(id,{c,a});return a;}
+}

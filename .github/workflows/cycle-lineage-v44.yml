@@ -1,0 +1,16 @@
+name: cycle-lineage-v44
+on:
+  push:
+    branches: ['experiment/cognitive-integrated-cycle']
+    paths: ['.github/workflows/cycle-lineage-v44.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test experiments/selective-calibration-v40.test.mjs
+      - run: node experiments/cognitive-lineage-v44.mjs

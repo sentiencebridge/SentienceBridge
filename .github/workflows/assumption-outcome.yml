@@ -1,0 +1,24 @@
+name: Cognitive Lab learned assumption outcomes
+on:
+  push:
+    branches: [experiment/cognitive-integrated-cycle]
+    paths: ['.github/workflows/assumption-outcome.yml','experiments/assumption-outcome*','experiments/cognitive-assumption-outcome.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test experiments/*.test.mjs
+      - run: node experiments/assumption-outcome-run.mjs /tmp/assumption-outcome
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assumption-outcome-benchmark-v1
+          path: /tmp/assumption-outcome/
+          retention-days: 14

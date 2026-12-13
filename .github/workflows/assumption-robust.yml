@@ -1,0 +1,24 @@
+name: Cognitive Lab robust assumption outcomes
+on:
+  push:
+    branches: [experiment/cognitive-integrated-cycle]
+    paths: ['.github/workflows/assumption-robust.yml','experiments/assumption-robust*','experiments/cognitive-assumption-robust.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test experiments/*.test.mjs
+      - run: node experiments/assumption-robust-run.mjs /tmp/assumption-robust
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assumption-robust-benchmark-v1
+          path: /tmp/assumption-robust/
+          retention-days: 14

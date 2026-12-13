@@ -1,0 +1,11 @@
+import {trainStrategies,evaluateStrategies} from './strategy-selection-benchmark.mjs';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+const model=trainStrategies(),{rows,...summary}=evaluateStrategies(model);
+const compact=m=>Object.fromEntries(Object.entries(m).map(([p,r])=>[p,{correct:r.finalCorrect,total:r.episodes,accuracy:r.accuracy,falseCommitments:r.finalFalse,unsupportedCommitments:r.finalUnsupported,firstCorrect:r.meanRequestsToFirstCorrectCensored,strategyCounts:r.strategyCounts}]));
+console.log(JSON.stringify({trainingGrades:summary.trainingGrades,trainingEpisodes:summary.trainingEpisodes,evaluationEpisodes:summary.evaluationEpisodes,evalRuns:summary.evalRuns,modelHash:summary.modelHash,overall:compact(summary.overall),byFamily:Object.fromEntries(Object.entries(summary.byFamily).map(([f,m])=>[f,compact(m)])),decisions:summary.decisions}));
+const dir=process.argv[2]||'/tmp/strategy-selection';
+mkdirSync(dir,{recursive:true});
+writeFileSync(join(dir,'model.json'),JSON.stringify(model,null,2));
+writeFileSync(join(dir,'summary.json'),JSON.stringify(summary,null,2));
+writeFileSync(join(dir,'traces.json'),JSON.stringify(rows,null,2));

@@ -1,0 +1,13 @@
+import {trainDynamic,evaluateDynamic} from './dynamic-strategy-benchmark.mjs';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+const models=trainDynamic(),{rows,...summary}=evaluateDynamic(models);
+const compact=m=>Object.fromEntries(Object.entries(m).map(([p,r])=>[p,{correct:r.finalCorrect,total:r.episodes,accuracy:r.accuracy,falseCommitments:r.finalFalse,unsupportedCommitments:r.finalUnsupported,firstCorrect:r.meanRequestsToFirstCorrectCensored,switches:r.switches,switchedRuns:r.switchedRuns,policyActions:r.policyActions,byRequest:r.byRequest}]));
+console.log(JSON.stringify({trainingGrades:summary.trainingGrades,trainingDecisionRecords:summary.trainingDecisionRecords,evaluationEpisodes:summary.evaluationEpisodes,evalRuns:summary.evalRuns,modelHash:summary.modelHash,paired:summary.paired,overall:compact(summary.overall),byFamily:Object.fromEntries(Object.entries(summary.byFamily).map(([f,m])=>[f,compact(m)]))}));
+const example=rows.find(r=>r.policy==='dynamic'&&r.switches>0&&r.finalCorrect)||rows.find(r=>r.policy==='dynamic'&&r.switches>0);
+if(example)console.log(JSON.stringify({example:{episode:example.episode,family:example.family,seed:example.seed,records:example.records.map(r=>({request:r.request,context:r.context,policy:r.policy,switched:r.switched,selection:r.selection,assessment:r.assessment,correct:r.correct,estimates:r.decision?.estimates?.slice(0,3)}))}}));
+const dir=process.argv[2]||'/tmp/dynamic-strategy';
+mkdirSync(dir,{recursive:true});
+writeFileSync(join(dir,'models.json'),JSON.stringify(models,null,2));
+writeFileSync(join(dir,'summary.json'),JSON.stringify(summary,null,2));
+writeFileSync(join(dir,'traces.json'),JSON.stringify(rows,null,2));

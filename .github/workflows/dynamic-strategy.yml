@@ -1,0 +1,24 @@
+name: Cognitive Lab dynamic metacognitive strategy switching
+on:
+  push:
+    branches: [experiment/cognitive-integrated-cycle]
+    paths: ['.github/workflows/dynamic-strategy.yml','experiments/dynamic-strategy*','experiments/cognitive-dynamic-strategy.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test experiments/*.test.mjs
+      - run: node experiments/dynamic-strategy-run.mjs /tmp/dynamic-strategy
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dynamic-strategy-benchmark-v1
+          path: /tmp/dynamic-strategy/
+          retention-days: 14

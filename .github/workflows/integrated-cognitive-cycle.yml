@@ -1,0 +1,27 @@
+name: Isolated integrated cognitive cycle
+on:
+  push:
+    branches: [experiment/cognitive-integrated-cycle]
+    paths: ['experiments/integrated-cognitive-cycle*','.github/workflows/integrated-cognitive-cycle.yml']
+  pull_request:
+    paths: ['experiments/integrated-cognitive-cycle*','.github/workflows/integrated-cognitive-cycle.yml']
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Existing and new regression tests
+        run: node --test experiments/*.test.mjs
+      - name: Run isolated synthetic cycle demonstration
+        run: node experiments/integrated-cognitive-cycle-demo.mjs /tmp/cognitive-cycle
+      - uses: actions/upload-artifact@v4
+        with:
+          name: integrated-cycle-synthetic-trace
+          path: /tmp/cognitive-cycle/
+          retention-days: 14

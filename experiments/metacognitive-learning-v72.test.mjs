@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {Hybrid} from './metacognitive-learning-v72.mjs';
+test('delayed feedback is bound to a pending choice and accepted once',()=>{const m=new Hybrid();m.choose(1,'agree',.5,.5,{cheap:.01,deep:.05});m.choose(2,'agree',.5,.5,{cheap:.01,deep:.05});m.feedback(2,true,.1);m.feedback(1,false,-.2);assert.throws(()=>m.feedback(1,true,.1));assert.equal(m.pending.size,0);});

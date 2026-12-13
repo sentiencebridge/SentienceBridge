@@ -1,0 +1,13 @@
+import {trainSwitches,evaluateSwitches} from './switch-value-benchmark.mjs';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+const {models,traces}=trainSwitches(),{rows,...summary}=evaluateSwitches(models);
+const compact=m=>Object.fromEntries(Object.entries(m).map(([k,v])=>[k,{correct:v.finalCorrect,total:v.episodes,accuracy:v.accuracy,falseCommitments:v.finalFalse,unsupportedCommitments:v.finalUnsupported,switches:v.switches,switchedRuns:v.switchedRuns,meanNetReward:v.meanNetReward,firstCorrect:v.meanRequestsToFirstCorrectCensored,byRequest:v.byRequest}]));
+console.log(JSON.stringify({trainingGrades:summary.trainingGrades,trainingTraces:traces.length,mixedPrefixes:traces.filter(t=>new Set(t.prefix.map(x=>x.policy)).size>1).length,evalRuns:summary.evalRuns,modelHash:summary.modelHash,paired:summary.paired,overall:compact(summary.overall),byFamily:Object.fromEntries(Object.entries(summary.byFamily).map(([k,v])=>[k,compact(v)]))}));
+const example=rows.find(r=>r.policy==='switch-value'&&r.switches&&r.finalCorrect&&!rows.find(x=>x.policy==='static-learned'&&x.episode===r.episode&&x.seed===r.seed).finalCorrect)||rows.find(r=>r.policy==='switch-value'&&r.switches);
+if(example)console.log(JSON.stringify({example:{episode:example.episode,family:example.family,seed:example.seed,records:example.records.map(x=>({request:x.request,policy:x.policy,context:x.context,switched:x.switched,selection:x.selection,assessment:x.assessment,decision:x.decision}))}}));
+const dir=process.argv[2]||'/tmp/switch-value';mkdirSync(dir,{recursive:true});
+writeFileSync(join(dir,'models.json'),JSON.stringify(models,null,2));
+writeFileSync(join(dir,'training-branches.json'),JSON.stringify(traces,null,2));
+writeFileSync(join(dir,'summary.json'),JSON.stringify(summary,null,2));
+writeFileSync(join(dir,'evaluation-traces.json'),JSON.stringify(rows,null,2));

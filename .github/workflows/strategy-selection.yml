@@ -1,0 +1,24 @@
+name: Cognitive Lab experience-based strategy selection
+on:
+  push:
+    branches: [experiment/cognitive-integrated-cycle]
+    paths: ['.github/workflows/strategy-selection.yml','experiments/strategy-selection*','experiments/cognitive-strategy-self-model.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test experiments/*.test.mjs
+      - run: node experiments/strategy-selection-run.mjs /tmp/strategy-selection
+      - uses: actions/upload-artifact@v4
+        with:
+          name: strategy-selection-benchmark-v1
+          path: /tmp/strategy-selection/
+          retention-days: 14

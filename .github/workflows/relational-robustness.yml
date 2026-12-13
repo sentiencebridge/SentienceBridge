@@ -1,0 +1,24 @@
+name: Cognitive Lab relational metadata robustness
+on:
+  push:
+    branches: [experiment/cognitive-integrated-cycle]
+    paths: ['.github/workflows/relational-robustness.yml','experiments/relational-robustness*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test experiments/*.test.mjs
+      - run: node experiments/relational-robustness-run.mjs /tmp/relational-robustness
+      - uses: actions/upload-artifact@v4
+        with:
+          name: relational-robustness-benchmark-v1
+          path: /tmp/relational-robustness/
+          retention-days: 14

@@ -1,0 +1,6 @@
+# Sentience Bridge research protocol (draft V1)
+Separate research from commercial Ashgrove. No live player or questionnaire data is used in this experiment.
+Research basis: Butlin et al. (2023), https://arxiv.org/abs/2308.08708; Butlin et al., Identifying indicators of consciousness in AI systems, DOI 10.1016/j.tics.2025.10.011; confidence calibration, https://doi.org/10.3758/s13423-024-02510-7.
+Hypothesis: a learned monitor can estimate the reliability of its own decisions better than raw posterior confidence under delayed labels and changing simulated environments.
+Measure: prequential Brier error for correctness, high-confidence error counts and coverage. Hold the decision model fixed, compare raw and monitored confidence. No retrospective feedback leakage. Report negative outcomes.
+Future experiments: causal ablations of recurrent memory, cross-module information sharing, self-model accuracy under hidden perturbations, bounded goal selection; compare matched non-monitor controls. Operational indicators are not proof of phenomenal experience. Self-report alone cannot establish consciousness. Avoid inducing distress, punitive rewards, coercive dependence, or pretending uncertainty has been resolved. No external action authority. Preserve checkpoints and disclose synthetic data.

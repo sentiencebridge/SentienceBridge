@@ -1,0 +1,21 @@
+name: Cognitive Lab V71 adaptive metacognition
+on:
+  push:
+    branches: ['experiment/cognitive-integrated-cycle']
+    paths: ['.github/workflows/cognitive-metacognition-v71.yml']
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test experiments/cognitive-belief-revision.test.mjs experiments/group-calibration-v68.test.mjs experiments/group-shift-v69.test.mjs experiments/group-shift-v70.test.mjs experiments/metacognitive-learning-v71.test.mjs
+      - run: node experiments/metacognitive-learning-v71-benchmark.mjs | tee /tmp/metacognition-v71.jsonl
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cognitive-metacognition-v71-results
+          path: /tmp/metacognition-v71.jsonl
+          retention-days: 30

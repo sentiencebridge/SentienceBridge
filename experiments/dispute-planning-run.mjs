@@ -1,0 +1,10 @@
+import {trainUncertain,trainVerification,evaluateDisputePlanning} from './dispute-planning-benchmark.mjs';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+const {models:base}=trainUncertain(),{model}=trainVerification(base),models={...base,verification:model};
+const {rows,oracle,...summary}=evaluateDisputePlanning(models);
+console.log(JSON.stringify(summary));
+const r=rows.find(x=>x.policy==='withhold-planning'&&x.finalCorrect&&rows.find(y=>y.policy==='raw-planning'&&y.episode===x.episode&&y.seed===x.seed&&y.condition===x.condition&&!y.finalCorrect))||rows.find(x=>x.policy==='withhold-planning'&&x.records.some(y=>y.planning?.restricted));
+if(r)console.log(JSON.stringify({example:{episode:r.episode,seed:r.seed,condition:r.condition,assessment:r.view.assessment,records:r.records.map(x=>({selection:x.selection,planning:x.planning,attestation:x.attestation,assessment:x.assessment}))}}));
+const dir=process.argv[2]||'/tmp/dispute-planning';mkdirSync(dir,{recursive:true});
+for(const [name,value] of Object.entries({models,summary,'evaluation-traces':rows,'oracle-diagnostic':oracle}))writeFileSync(join(dir,name+'.json'),JSON.stringify(value,null,2));

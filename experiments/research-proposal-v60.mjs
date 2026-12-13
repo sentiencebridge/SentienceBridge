@@ -1,0 +1,3 @@
+// A bounded, read-only research proposal, not an executor or API client.
+import {createHash} from 'node:crypto';import {canonical} from './decision-snapshot-v49.mjs';
+export function proposeResearch(snapshot,retained,question){try{if(!snapshot?.body||snapshot.digest!==retained||createHash('sha256').update(canonical(snapshot.body)).digest('hex')!==retained||snapshot.body.data?.record?.authority!==false||typeof question!=='string'||question.length<1||question.length>160||!/^[a-zA-Z0-9 ?,.-]+$/.test(question))return null;return Object.freeze({kind:'research_proposal',digest:retained,question,authority:false,requires_owner_approval:true,max_external_calls:0});}catch{return null;}}

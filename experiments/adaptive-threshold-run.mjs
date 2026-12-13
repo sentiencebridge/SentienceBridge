@@ -1,0 +1,13 @@
+import {trainSwitches,evaluateAdaptive} from './adaptive-threshold-benchmark.mjs';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+const {models,traces}=trainSwitches(),{rows,...summary}=evaluateAdaptive(models);
+const compact=m=>Object.fromEntries(Object.entries(m).map(([k,v])=>[k,{correct:v.finalCorrect,total:v.episodes,accuracy:v.accuracy,falseCommitments:v.finalFalse,unsupportedCommitments:v.finalUnsupported,switches:v.switches,switchedRuns:v.switchedRuns,meanNetReward:v.meanNetReward,firstCorrect:v.meanRequestsToFirstCorrectCensored,thresholdCounts:v.thresholdCounts}]));
+console.log(JSON.stringify({trainingGrades:summary.trainingGrades,evalRuns:summary.evalRuns,modelHash:summary.modelHash,paired:summary.paired,overall:compact(summary.overall),byFamily:Object.fromEntries(Object.entries(summary.byFamily).map(([k,v])=>[k,compact(v)]))}));
+const example=rows.find(r=>r.policy==='adaptive'&&r.switches&&r.finalCorrect&&!rows.find(x=>x.policy==='switch-value'&&x.episode===r.episode&&x.seed===r.seed).finalCorrect)||rows.find(r=>r.policy==='adaptive'&&r.switches)||rows.find(r=>r.policy==='adaptive'&&r.records.some(x=>x.decision?.progress.stagnation>=2));
+if(example)console.log(JSON.stringify({example:{episode:example.episode,family:example.family,seed:example.seed,records:example.records.map(x=>({request:x.request,policy:x.policy,context:x.context,switched:x.switched,selection:x.selection,assessment:x.assessment,observedChange:x.observedChange,decision:x.decision}))}}));
+const dir=process.argv[2]||'/tmp/adaptive-threshold';mkdirSync(dir,{recursive:true});
+writeFileSync(join(dir,'models.json'),JSON.stringify(models,null,2));
+writeFileSync(join(dir,'training-branches.json'),JSON.stringify(traces,null,2));
+writeFileSync(join(dir,'summary.json'),JSON.stringify(summary,null,2));
+writeFileSync(join(dir,'evaluation-traces.json'),JSON.stringify(rows,null,2));

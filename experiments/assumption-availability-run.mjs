@@ -1,0 +1,10 @@
+import {evaluateAvailability,trainAvailability} from './assumption-availability-benchmark.mjs';
+import {trainRobust} from './assumption-robust-benchmark.mjs';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+const model=trainAvailability(),{rows,probabilities,...summary}=evaluateAvailability(trainRobust(),model);
+console.log(JSON.stringify(summary));
+const example=rows.find(r=>r.mode==='learned'&&rows.some(q=>q.mode==='declared'&&q.episode===r.episode&&q.condition===r.condition&&r.utility>q.utility+.00001));
+if(example)console.log(JSON.stringify({example}));
+const dir=process.argv[2]||'/tmp/availability';mkdirSync(dir,{recursive:true});
+for(const [name,value] of Object.entries({summary,rows,probabilities,model}))writeFileSync(join(dir,name+'.json'),JSON.stringify(value,null,2));

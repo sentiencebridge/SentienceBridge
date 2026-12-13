@@ -1,0 +1,31 @@
+name: Cognitive Lab paired planning audit
+on:
+  push:
+    branches: [experiment/cognitive-integrated-cycle]
+    paths: ['.github/workflows/assumption-planning-paired.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test experiments/assumption-planning-paired.test.mjs
+      - run: |
+          gh run download 48922501387 -R "$GITHUB_REPOSITORY" -n assumption-matched-horizon-v1 -D /tmp/paired/horizon
+          gh run download 48923055993 -R "$GITHUB_REPOSITORY" -n assumption-planning-budget-v1 -D /tmp/paired/budget
+          gh run download 48923879289 -R "$GITHUB_REPOSITORY" -n assumption-posterior-preservation-v1 -D /tmp/paired/posterior
+      - run: node experiments/assumption-planning-paired-run.mjs /tmp/paired
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assumption-planning-paired
+          path: /tmp/paired/paired_summary.json
+          retention-days: 14

@@ -1,0 +1,11 @@
+import {trainSwitches,trainActions,evaluateActions} from './action-value-benchmark.mjs';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+const {models:controls}=trainSwitches(),{model,traces}=trainActions(),models={...controls,action:model};
+const {rows,...summary}=evaluateActions(models);
+const compact=m=>Object.fromEntries(Object.entries(m).map(([k,v])=>[k,{correct:v.finalCorrect,total:v.episodes,accuracy:v.accuracy,falseCommitments:v.finalFalse,unsupportedCommitments:v.finalUnsupported,switches:v.switches,overrides:v.overrides,stagnantOverrides:v.stagnantOverrides,meanNetReward:v.meanNetReward,firstCorrect:v.meanRequestsToFirstCorrectCensored}]));
+console.log(JSON.stringify({trainingGrades:summary.trainingGrades,evalRuns:summary.evalRuns,modelHash:summary.modelHash,paired:summary.paired,overall:compact(summary.overall),byFamily:Object.fromEntries(Object.entries(summary.byFamily).map(([k,v])=>[k,compact(v)]))}));
+const example=rows.find(r=>r.policy==='action-context'&&r.overrides&&r.finalCorrect&&!rows.find(x=>x.policy==='active'&&x.episode===r.episode&&x.seed===r.seed).finalCorrect)||rows.find(r=>r.policy==='action-context'&&r.overrides);
+if(example)console.log(JSON.stringify({example:{episode:example.episode,family:example.family,seed:example.seed,records:example.records.map(x=>({request:x.request,selection:x.selection,assessment:x.assessment,override:x.override,decision:x.decision}))}}));
+const dir=process.argv[2]||'/tmp/action-value';mkdirSync(dir,{recursive:true});
+for(const [name,value] of Object.entries({'models':models,'training-branches':traces,'summary':summary,'evaluation-traces':rows}))writeFileSync(join(dir,name+'.json'),JSON.stringify(value,null,2));

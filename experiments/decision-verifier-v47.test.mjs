@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {decide,verifyRecord} from './decision-verifier-v47.mjs';
+const reports=[1,1,1],anchors=Array.from({length:3},()=>({available:true,value:1}));
+test('reject sparse evidence arrays',()=>{assert.throws(()=>decide(Array(3),anchors,0));assert.throws(()=>decide(reports,Array(3),0));const r=reports.slice();delete r[2];assert.throws(()=>decide(r,anchors,1));});
+test('record recomputation rejects altered or stale fields',()=>{const d=decide(reports,anchors,2);assert.ok(verifyRecord(reports,anchors,2,d));for(const patch of [{accepted:false},{reason:'conflict'},{anchor:1},{required:1},{authority:true},{extra:0}])assert.equal(verifyRecord(reports,anchors,2,{...d,...patch}),false);assert.equal(verifyRecord(reports,[anchors[0],{available:false,value:1},anchors[2]],2,d),false);assert.equal(verifyRecord(reports,anchors,1,d),false);});

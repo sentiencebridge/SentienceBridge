@@ -1,0 +1,2 @@
+import {verifyEnvelope} from './decision-snapshot-v51.mjs';
+export function retainedHeads(limit=64){if(!Number.isSafeInteger(limit)||limit<1||limit>1000)throw Error('limit');const heads=new Map();return {advance(s,trusted,expected){if(!verifyEnvelope(s,trusted))return false;const {id,revision}=s.body,old=heads.get(id);if((old?.digest??null)!==expected)return false;if(old&&(revision<=old.revision))return false;if(!old&&heads.size>=limit)return false;heads.set(id,{revision,digest:trusted});return true;},current(id){const h=heads.get(id);return h?{...h}:null;}};}

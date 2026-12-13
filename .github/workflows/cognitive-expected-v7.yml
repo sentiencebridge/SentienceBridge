@@ -1,0 +1,21 @@
+name: Cognitive Lab expected utility V7
+on:
+  push:
+    branches: [experiment/cognitive-integrated-cycle]
+    paths: ['experiments/cognitive-expected-v7.mjs','.github/workflows/cognitive-expected-v7.yml']
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    if: github.ref == 'refs/heads/experiment/cognitive-integrated-cycle'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node experiments/cognitive-expected-v7.mjs /tmp/expected
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cognitive-expected-v7
+          path: /tmp/expected
