@@ -1,0 +1,26 @@
+name: Ashgrove RPG V1
+on:
+  push:
+    branches: ['experiment/ashgrove-rpg-v1']
+    paths: ['.github/workflows/ashgrove-v1.yml']
+permissions:
+  contents: read
+jobs:
+  game:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test experiments/games/ashgrove/engine.test.mjs
+      - run: npm install --no-save --no-package-lock three@0.170.0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python experiments/games/ashgrove/test_browser.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ashgrove-v1-browser-screenshot
+          path: /tmp/ashgrove-v1.png
+          retention-days: 3
