@@ -53,7 +53,10 @@ try {
  const invalidCases=[{operation:'eden',initial:true,updates:[1]},{operation:'eden',initial:0,updates:['1']},{operation:'genesis',prompt:'x'.repeat(401)},{operation:'omega',observations:[[0,0],[0,1],[2,2],[3,3],[4,4]],target:5}];
  for(const data of invalidCases){const response=await p.request.post(origin+'/infer',{headers:{Origin:origin,'X-Local-Token':token},data});assert.equal(response.status(),400);}
  assert.deepEqual(await submit('mem','mem-out'),m);
+ const other=await b.newContext();
+ try{const page=await other.newPage();const res=await page.request.post(origin+'/infer',{headers:{Origin:origin},data:{operation:'eden',initial:0,updates:[2]}});assert.equal(res.status(),403);}finally{await other.close();}
+ assert.deepEqual(await submit('mem','mem-out'),m);
  assert.equal(errors.length,0);
  await p.screenshot({path:'/tmp/core-ui.png',fullPage:true});
- console.log('Neural core browser: real language, memory, Omega prediction, invalid input, recovery, missing/wrong token, cross-origin, oversized and malformed request rejection, unsupported operation, reload, desktop keyboard interaction, unsupported vocabulary and memory bounds including 128 writes, concurrent independent memory requests, invalid types and duplicate reasoning observations, recovery and CSP passed');
+ console.log('Neural core browser: real language, memory, Omega prediction, invalid input, recovery, missing/wrong token, cross-origin, oversized and malformed request rejection, unsupported operation, reload, desktop keyboard interaction, unsupported vocabulary and memory bounds including 128 writes, concurrent independent memory requests, invalid types and duplicate reasoning observations, unauthenticated separate context, recovery and CSP passed');
 }finally{await b.close();}
