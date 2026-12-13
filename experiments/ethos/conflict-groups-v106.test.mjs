@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {review} from './conflict-groups-v106.mjs';
+test('derivative claims do not amplify corroboration',()=>{const r=[{id:'a',parents:[]},{id:'b',parents:['a']},{id:'c',parents:[]}];const a={id:'a',position:'support'},b={id:'b',position:'support'},c={id:'c',position:'support'};assert.equal(review(r,[a,b]).support,1);assert.equal(review(r,[a,b,c]).reviewRequired,false);assert.equal(review(r,[a,{...b,position:'oppose'},c]).conflict,1);});
