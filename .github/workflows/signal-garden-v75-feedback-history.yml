@@ -1,0 +1,14 @@
+name: signal-garden-v75-feedback-history
+on:
+  push:
+    branches: ['experiment/signal-garden-v75-feedback-history']
+    paths: ['.github/workflows/signal-garden-v75-feedback-history.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test experiments/games/signal-garden/feedback-history-v75.test.mjs
