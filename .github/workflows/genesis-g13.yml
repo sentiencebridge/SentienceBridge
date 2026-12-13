@@ -1,0 +1,30 @@
+name: Genesis G13 syntax pairs
+on:
+  push:
+    branches: ['experiment/genesis-g13-syntax-pairs']
+    paths: ['.github/workflows/genesis-g13.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-g12-cross-order
+          run-id: 49148616699
+          github-token: ${{ github.token }}
+          path: /tmp/g12
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python genesis/generative_g13.py /tmp/g12 /tmp/g13
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-g13-syntax-pairs
+          path: /tmp/g13
+          retention-days: 30
