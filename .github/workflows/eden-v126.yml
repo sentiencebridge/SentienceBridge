@@ -1,0 +1,38 @@
+name: Eden V126 second previous-write interference
+on:
+  push:
+    branches: ['experiment/eden-v110-paired-seeds']
+    paths: ['.github/workflows/eden-v126.yml', 'experiments/eden-consolidation-v126.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 65dd56175a3ffe5c4f618aa9896fdb89e03f1663
+          path: eden-source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: eden-v39c-checkpoints
+          run-id: 49094058501
+          github-token: ${{ github.token }}
+          path: /tmp/eden
+      - run: python -m py_compile experiments/eden-consolidation-v126.py
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: mkdir -p /tmp/consolidation && python experiments/eden-consolidation-v126.py . /tmp/eden /tmp/consolidation
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eden-v126-consolidation
+          path: /tmp/consolidation
+          retention-days: 30
