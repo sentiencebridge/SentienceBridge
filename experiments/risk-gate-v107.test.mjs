@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {riskGate} from './risk-gate-v107.mjs';
+test('high confidence is insufficient without calibrated evidence',()=>{const e={confidence:.99,independentGroups:2};assert.equal(riskGate(e,{n:20,wrong:0}).decision,'abstain');assert.equal(riskGate(e,{n:200,wrong:35}).decision,'abstain');assert.equal(riskGate(e,{n:200,wrong:2}).decision,'propose');assert.equal(riskGate({...e,stale:true},{n:200,wrong:0}).decision,'abstain');});
