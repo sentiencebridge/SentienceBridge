@@ -1,0 +1,14 @@
+name: athena-v146-inference-timeout
+on:
+  push:
+    branches: ['experiment/athena-v146-inference-timeout']
+    paths: ['.github/workflows/athena-v146-inference-timeout.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test integration/athena-inference-guard-v146.test.mjs
