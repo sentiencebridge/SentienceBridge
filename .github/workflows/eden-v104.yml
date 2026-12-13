@@ -1,0 +1,46 @@
+name: Eden V104 G8 multi-entity memory integration
+on:
+  push:
+    branches: ['experiment/eden-v104-multientity-integration']
+    paths: ['.github/workflows/eden-v104.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: f10604a63452f754411208a06d1591555f4fa47a
+          path: genesis-source
+      - uses: actions/checkout@v4
+        with:
+          ref: 65dd56175a3ffe5c4f618aa9896fdb89e03f1663
+          path: eden-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-g8-rehearsal
+          run-id: 49146189040
+          github-token: ${{ github.token }}
+          path: /tmp/g8
+      - uses: actions/download-artifact@v4
+        with:
+          name: eden-v39c-checkpoints
+          run-id: 49094058501
+          github-token: ${{ github.token }}
+          path: /tmp/eden
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          mkdir -p /tmp/stress
+          for length in 128 256; do for seed in 10042 10043; do python experiments/eden-stress-v104.py . /tmp/g8 /tmp/eden /tmp/stress/$length-$seed.json $length $seed; done; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eden-v104-stress
+          path: /tmp/stress
+          retention-days: 30
