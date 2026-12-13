@@ -1,0 +1,3 @@
+import {explainSuggestionV39} from './adaptive-explanation-v39.mjs';
+// Only completed and independently replay-verified expeditions are accepted by caller.
+export function progressionV42(history){if(!Array.isArray(history)||history.length>32||history.some(r=>!r||typeof r.id!=='string'||r.id.length>64||r.verified!==true||!Array.isArray(r.routes)||r.routes.length!==3)||new Set(history.map(r=>r.id)).size!==history.length)return null;const recent=history.flatMap(r=>r.routes).slice(-5);const result=explainSuggestionV39(recent);if(recent.length&&result.samples===0)return null;return Object.freeze({completed:history.length,band:result.band,reason:result.reason,optional:true,samples:result.samples});}
