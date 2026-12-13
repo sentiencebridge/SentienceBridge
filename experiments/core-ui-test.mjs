@@ -64,7 +64,9 @@ try {
  assert.deepEqual(await submit('mem','mem-out'),m);
  const mobile=await b.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true});
  try{await mobile.goto(origin+'/');await mobile.locator('#gen').tap();await mobile.locator('#gen-out').filter({hasText:g.answer}).waitFor({state:'visible'});assert(await mobile.locator('#gen-out').isVisible());}finally{await mobile.close();}
+ const narrow=await b.newPage({viewport:{width:320,height:640},isMobile:true,hasTouch:true});
+ try{await narrow.goto(origin+'/');await narrow.locator('#gen').tap();await narrow.locator('#gen-out').filter({hasText:g.answer}).waitFor({state:'visible'});await narrow.reload();await narrow.locator('#gen').tap();await narrow.locator('#gen-out').filter({hasText:g.answer}).waitFor({state:'visible'});}finally{await narrow.close();}
  assert.equal(errors.length,0);
  await p.screenshot({path:'/tmp/core-ui.png',fullPage:true});
- console.log('Neural core browser: real language, memory, Omega prediction, invalid input, recovery, missing/wrong token, cross-origin, oversized and malformed request rejection, unsupported operation, reload, desktop keyboard interaction, unsupported vocabulary and memory bounds including 128 writes, concurrent independent memory requests, invalid types and duplicate reasoning observations, unauthenticated separate context, concurrent invalid-token rejection, mixed authorized and unauthorized requests, mobile touch inference, recovery and CSP passed');
+ console.log('Neural core browser: real language, memory, Omega prediction, invalid input, recovery, missing/wrong token, cross-origin, oversized and malformed request rejection, unsupported operation, reload, desktop keyboard interaction, unsupported vocabulary and memory bounds including 128 writes, concurrent independent memory requests, invalid types and duplicate reasoning observations, unauthenticated separate context, concurrent invalid-token rejection, mixed authorized and unauthorized requests, mobile touch inference, narrow mobile reload recovery and CSP passed');
 }finally{await b.close();}
