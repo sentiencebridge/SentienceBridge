@@ -1,0 +1,23 @@
+name: Eden V37 learned compression
+on:
+  push:
+    branches: ['experiment/eden-v15']
+    paths: ['.github/workflows/eden-v37.yml']
+permissions:
+  contents: read
+jobs:
+  memory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python experiments/games/eden/episodic_compression_v37.py /tmp/v37
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eden-v37-compression
+          path: /tmp/v37
+          retention-days: 30
