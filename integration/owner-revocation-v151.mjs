@@ -1,0 +1,3 @@
+import {ownerInterface} from './owner-scope-v150.mjs';
+// Local regression harness; no real tokens or personal data.
+export async function exercise(){let allowed=true;const x=ownerInterface(async c=>allowed&&c==='a'?'owner':null,'owner');if(!await x.start('a','session'))throw Error('start');const before=await x.turn('a','session',()=> 'before');const blocked=await x.turn('a','session',()=>{allowed=false;return 'private';});allowed=true;const after=await x.turn('a','session',()=> 'private');return {before,blocked,after};}
