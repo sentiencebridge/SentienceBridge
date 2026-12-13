@@ -1,4 +1,4 @@
-name: Prometheus V5 cached hierarchical search
+name: Prometheus V5b cached hierarchical search
 on:
   push:
     branches: ['experiment/prometheus-v1-concept-induction']
