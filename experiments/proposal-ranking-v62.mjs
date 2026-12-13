@@ -1,0 +1,3 @@
+import {selectProposal} from './metacognitive-proposal-v61.mjs';
+// Deterministic queue priority heuristic, not measured information gain. Latest independently supplied head per case only.
+export function rankProposals(items,limit=3){if(!Array.isArray(items)||items.length>64||!Number.isSafeInteger(limit)||limit<0||limit>8)return [];const seen=new Set(),out=[];for(const x of items){try{const s=x.snapshot,p=selectProposal(s,x.retained);if(!p||seen.has(p.digest))continue;seen.add(p.digest);const reason=s.body.data.record.reason,priority={conflict:4,disagreement:3,missing:2,no_policy:1}[reason];out.push({...p,priority,reason});}catch{}}return out.sort((a,b)=>b.priority-a.priority||a.digest.localeCompare(b.digest)).slice(0,limit);}
