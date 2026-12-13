@@ -23,3 +23,9 @@ jobs:
           assert.equal(freshReview([a,b],[c[0],{...c[1],position:'oppose'}],20).reviewRequired,true);
           console.log('7 evidence freshness, duplicate, conflict and malformed record checks passed');
           JS
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';import {temporalReview} from './experiments/ethos/temporal-provenance-v108.mjs';
+          const a={id:'a',parents:[],observedAt:5},b={id:'b',parents:[],observedAt:6},c={id:'c',parents:['a'],observedAt:7};const claims=[{id:'b',position:'support'},{id:'c',position:'support'}];
+          assert.equal(temporalReview([a,b,c],claims,8).reviewRequired,false);assert.equal(temporalReview([a,b,{...c,observedAt:4}],claims,8).reviewRequired,true);assert.equal(temporalReview([a,b,{...c,parents:['missing']}],claims,8).reviewRequired,true);assert.equal(temporalReview([a,b,{...c,parents:['a','a']}],claims,8).reviewRequired,true);assert.equal(temporalReview([a,{...b,parents:['c'],observedAt:7},{...c,parents:['b']}],claims,8).reviewRequired,true);console.log('5 temporal provenance and cycle checks passed');
+          JS
