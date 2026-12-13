@@ -1,0 +1,34 @@
+name: eden-v35
+on:
+  push:
+    branches: ['experiment/eden-v15']
+    paths: ['.github/workflows/eden-v35.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  memory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/checkout@v4
+        with:
+          ref: 023e5d55861bd07640ab4601a15402bc2ae00cbf
+          path: genesis-source
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-memory-v71
+          run-id: 49008908654
+          github-token: ${{ github.token }}
+          path: /tmp/v71
+      - run: |
+          PYTHONPATH="$PWD/genesis-source/genesis" python experiments/games/eden/admitted_neural_v31.py /tmp/v71
+          PYTHONPATH="$PWD/genesis-source/genesis" python experiments/games/eden/admitted_neural_v32.py /tmp/v71
+          PYTHONPATH="$PWD/genesis-source/genesis" python experiments/games/eden/admitted_neural_v33.py /tmp/v71
+          PYTHONPATH="$PWD/genesis-source/genesis" python experiments/games/eden/admitted_neural_v34.py /tmp/v71
+          PYTHONPATH="$PWD/genesis-source/genesis" python experiments/games/eden/admitted_neural_v35.py /tmp/v71
