@@ -1,0 +1,2 @@
+# V138
+Local preview server and public-key validation, transcript input capture and revoked-session lockout. Supply an independently provisioned private backend and public configuration; no live project is altered. The packaged source contains no model weights or secrets. The one existing hosted project is production, so this candidate does not deploy a second project or change production auth. Real owner login requires isolated backend and approved hosting.
