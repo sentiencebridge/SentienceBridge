@@ -1,0 +1,2 @@
+# Ashgrove vision
+Original woodland fantasy RPG, skill growth through actions, distinct classes that do not lock other skills, exploration, combat, crafting, village restoration, remembered character interactions. V35: Guardian, Ranger, Arcanist, Druid, 20% specialty XP and ten real XP tracks. Later: class abilities, equipment thresholds, fishing, farming, herbalism, alchemy, cooking, persistent world state and further grounded neural character dialogue. These later milestones are planned, not implemented.
