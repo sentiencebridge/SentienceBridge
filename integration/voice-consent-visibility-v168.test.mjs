@@ -1,0 +1,7 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {consentGate} from './voice-local-consent-v167.test.mjs';
+// Consent is lost on visibility change, requiring a new deliberate gesture.
+export function visibilityConsent(opts,doc){let g=consentGate(opts),closed=false;const clear=()=>{if(doc.visibilityState!=='visible'){g.revoke();g=consentGate(opts)}};doc.addEventListener('visibilitychange',clear);return Object.freeze({grant:()=>!closed&&doc.visibilityState==='visible'&&g.grant(),start:()=>!closed&&doc.visibilityState==='visible'&&g.start(),stop:()=>g.stop(),dispose(){closed=true;g.revoke();doc.removeEventListener('visibilitychange',clear)}})}
+function setup(){let starts=0,stops=0;class R{constructor(){this.processLocally=false}start(){starts++}abort(){stops++}}const doc=new EventTarget();doc.visibilityState='visible';const gate=visibilityConsent({Recognition:R,lang:'en-US',ready:true,secure:true,visible:true},doc);return {doc,gate,counts:()=>[starts,stops],hide(){doc.visibilityState='hidden';doc.dispatchEvent(new Event('visibilitychange'))}}}
+test('pending consent cleared on hide',()=>{const x=setup();x.gate.grant();x.hide();x.doc.visibilityState='visible';assert(!x.gate.start());x.gate.dispose()});
+test('active recognition stopped on hide',()=>{const x=setup();x.gate.grant();x.gate.start();x.hide();assert.deepEqual(x.counts(),[1,1]);x.gate.dispose()});
+test('disposed consent cannot restart',()=>{const x=setup();x.gate.dispose();assert(!x.gate.grant());assert(!x.gate.start())});
