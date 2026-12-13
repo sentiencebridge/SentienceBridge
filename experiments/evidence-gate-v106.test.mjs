@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {decide} from './evidence-gate-v106.mjs';
+test('confidence cannot override contradictory, stale or single-source evidence',()=>{const x={confidence:.99,independentGroups:2};assert.equal(decide(x).decision,'propose');for(const r of [{...x,stale:true},{...x,conflict:true},{...x,independentGroups:1},{...x,confidence:NaN}])assert.equal(decide(r).decision,'abstain');assert.equal(decide(x).authority,false);});
