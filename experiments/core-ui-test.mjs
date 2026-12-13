@@ -27,8 +27,12 @@ try {
  }
  const invalid=await p.request.post(origin+'/infer',{headers:{Origin:origin,'X-Local-Token':token},data:{operation:'eden',initial:0,updates:[],padding:'x'.repeat(4096)}});
  assert.equal(invalid.status(),400);
+ const malformed=await p.request.post(origin+'/infer',{headers:{Origin:origin,'X-Local-Token':token,'Content-Type':'application/json'},data:'{"operation":'});
+ assert.equal(malformed.status(),400);
+ const unknown=await p.request.post(origin+'/infer',{headers:{Origin:origin,'X-Local-Token':token},data:{operation:'unsupported'}});
+ assert.equal(unknown.status(),400);
  assert.deepEqual(await submit('mem','mem-out'),m);
  assert.equal(errors.length,0);
  await p.screenshot({path:'/tmp/core-ui.png',fullPage:true});
- console.log('Neural core browser: real language, memory, Omega prediction, invalid input, recovery, missing/wrong token, cross-origin, oversized request rejection, recovery and CSP passed');
+ console.log('Neural core browser: real language, memory, Omega prediction, invalid input, recovery, missing/wrong token, cross-origin, oversized and malformed request rejection, unsupported operation, recovery and CSP passed');
 }finally{await b.close();}
