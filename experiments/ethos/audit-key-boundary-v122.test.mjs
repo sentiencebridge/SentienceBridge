@@ -1,0 +1,6 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {distinctQuorum} from './audit-quorum-identity-v121.test.mjs';import {createHash,generateKeyPairSync} from 'node:crypto';
+// Reject duplicated public keys even if host policy accidentally assigns distinct groups.
+export function uniqueKeyQuorum(records,policies,expected,now){try{if(!Array.isArray(records)||records.length>64||!(policies instanceof Map))return false;const seen=new Set();for(const r of records){const p=policies.get(r?.signer);if(!p?.key)return false;const digest=createHash('sha256').update(p.key.export({type:'spki',format:'der'})).digest('hex');if(seen.has(digest))return false;seen.add(digest)}return distinctQuorum(records,policies,expected,now)}catch{return false}}
+test('duplicate public key across aliases fails closed',()=>{const {publicKey}=generateKeyPairSync('ed25519');assert(!uniqueKeyQuorum([{signer:'a'},{signer:'b'}],new Map([['a',{key:publicKey,group:'a'}],['b',{key:publicKey,group:'b'}]]),{},0))});
+test('missing public key fails closed',()=>assert(!uniqueKeyQuorum([{signer:'a'}],new Map(),{},0)));
+test('malformed record fails closed',()=>assert(!uniqueKeyQuorum([null],new Map(),{},0)));
