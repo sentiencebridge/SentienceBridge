@@ -1,0 +1,4 @@
+import {freshRisk} from './fresh-risk-v108.mjs';
+// Bounded prequential calibration, observed feedback only; assumes trusted labels.
+export function estimate(rows,task,now,window=128){if(!Array.isArray(rows)||rows.length>4096||typeof task!=='string'||!Number.isSafeInteger(now)||!Number.isSafeInteger(window)||window<1||window>4096)throw Error('bounds');const ids=new Set();let n=0,wrong=0,asOf=-1;for(const r of rows){if(!r||typeof r.id!=='string'||ids.has(r.id)||typeof r.task!=='string'||!Number.isSafeInteger(r.predictedAt)||!Number.isSafeInteger(r.labelAt)||r.labelAt<r.predictedAt||typeof r.correct!=='boolean')throw Error('record');ids.add(r.id);if(r.task===task&&r.labelAt<=now&&r.predictedAt>=now-window){n++;wrong+=Number(!r.correct);asOf=Math.max(asOf,r.labelAt);}}return {n,wrong,task,asOf};}
+export function decideFromHistory(e,rows,task,now,window=128){return freshRisk(e,estimate(rows,task,now,window),{task,now,maxAge:window});}
