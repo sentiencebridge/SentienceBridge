@@ -1,0 +1,3 @@
+// Bound wait for local inference. A timed-out backend may continue computing; never publish late output.
+import {createTurnGuard} from './athena-turn-guard-v144.mjs';
+export function boundedTurn({check,timeout=4000,inferenceMs=15000}){if(!Number.isSafeInteger(inferenceMs)||inferenceMs<1||inferenceMs>30000)throw Error('invalid deadline');const guard=createTurnGuard({check,timeout});return {run(infer){return guard.run(async()=>{let timer;const ctl=new AbortController();try{return await Promise.race([Promise.resolve().then(()=>infer(ctl.signal)),new Promise((_,reject)=>{timer=setTimeout(()=>{ctl.abort();reject(Error('inference deadline'));},inferenceMs);})]);}finally{clearTimeout(timer);}});},close:()=>guard.close(),get closed(){return guard.closed;}};}
