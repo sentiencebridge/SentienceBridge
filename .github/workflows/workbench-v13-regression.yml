@@ -1,0 +1,46 @@
+name: Workbench V13 isolated regression
+on:
+  push:
+    branches: ['experiment/core-product-boundary-v1']
+    paths: ['.github/workflows/workbench-v13-regression.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node experiments/prototype-workbench/check-wiring.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 3aee327c2a0bb18ed67783e7e4954a71757111f2
+          path: cognitive
+          persist-credentials: false
+      - run: node --test cognitive/experiments/scenario-noisy-v124.test.mjs cognitive/experiments/scenario-information-v123.test.mjs cognitive/experiments/scenario-repair-v122.test.mjs cognitive/experiments/scenario-sequence-v121.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: d87e12c9c07074ad23302c500747623fa4ab1057
+          path: ethos
+          persist-credentials: false
+      - run: node --test ethos/experiments/ethos/audit-quorum-identity-v121.test.mjs ethos/experiments/ethos/approval-ledger-v118.test.mjs ethos/experiments/ethos/replay-boundary-v116.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: cf3603c08b96bb326c9c865b7167244a4dcef9d8
+          path: inventory
+          persist-credentials: false
+      - run: node --test inventory/experiments/enterprise/recount-batch-freshness-v123.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: f070f85ba0c9fcc18448e089d87e8ad516b213b2
+          path: signal
+          persist-credentials: false
+      - run: node --test signal/experiments/games/signal-garden/checkpoint-replay-v89.test.mjs signal/experiments/games/signal-garden/session-disposal-v86.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 427af5778986dff73d869e898f8936cfdda7d3c4
+          path: athena
+          persist-credentials: false
+      - run: node --test athena/integration/owner-voice-v160.test.mjs athena/integration/voice-*.test.mjs
