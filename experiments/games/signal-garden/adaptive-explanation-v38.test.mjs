@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {explainSuggestion} from './adaptive-explanation-v37.mjs';
+test('mixed history does not recommend expert or fabricate performance',()=>{const h=[{moves:20,optimal:20,hints:0,undos:0},{moves:40,optimal:20,hints:0,undos:0}];assert.equal(explainSuggestion(h).band,'standard');assert.equal(explainSuggestion(h).optional,true);for(const bad of [null,[{}],[{moves:0,optimal:0,hints:0,undos:0},{}]])assert.equal(explainSuggestion(bad).band,'standard');console.log('SIGNAL_GARDEN_V38_MIXED_PASS');});
