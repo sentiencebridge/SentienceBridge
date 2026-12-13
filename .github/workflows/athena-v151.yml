@@ -1,0 +1,37 @@
+name: Athena V151 owner revocation regression
+on:
+  push:
+    branches: ['experiment/athena-v151-auth-regression']
+    paths: ['.github/workflows/athena-v151.yml']
+permissions:
+  contents: read
+concurrency:
+  group: athena-v151-auth-regression
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {exercise} from './integration/owner-revocation-v151.mjs';
+          import {ownerInterface} from './integration/owner-scope-v150.mjs';
+          const result=await exercise();
+          assert.equal(result.before,'before');
+          assert.equal(result.blocked,null);
+          assert.equal(result.after,null);
+          const x=ownerInterface(async c=>c,'owner');
+          assert.equal(await x.start('product','session'),false);
+          assert.equal(await x.start('owner','session'),true);
+          let invoked=0;
+          assert.equal(await x.turn('product','session',()=>{invoked++;return 'private';}),null);
+          assert.equal(invoked,0);
+          assert.equal(await x.revoke('product','session'),false);
+          assert.equal(await x.turn('owner','session',()=> 'allowed'),'allowed');
+          console.log('9 synthetic owner revocation and isolation checks passed');
+          JS
