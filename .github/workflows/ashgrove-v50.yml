@@ -1,0 +1,39 @@
+name: Ashgrove V50 isolated dialogue regression
+on:
+  push:
+    branches: ['experiment/ashgrove-v50-dialogue-epoch']
+    paths: ['.github/workflows/ashgrove-v50.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ashgrove-v50-dialogue-epoch
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {dialogueController} from './experiments/games/ashgrove/dialogue-epoch-v50.mjs';
+          const d=dialogueController(),history=[{actor:'merchant',kind:'trade',tick:1}];
+          let release;
+          const old=d.request(history,'merchant',2,{shopOpen:true},()=>new Promise(r=>{release=r;}),1000);
+          while(!release) await new Promise(r=>setImmediate(r));
+          const next=await d.request(history,'guard',2,{questAvailable:true});
+          assert.equal(next.intent,'offer_quest');
+          assert.equal(next.generated,false);
+          release('Late merchant greeting');
+          assert.equal(await old,null);
+          const a=await d.request(history,'merchant',2,{shopOpen:true});
+          const b=await d.request(history,'guard',2,{shopOpen:true});
+          assert.equal(a.intent,'welcome_returning_customer');
+          assert.equal(b.intent,'introduce');
+          const timeout=await d.request(history,'guard',2,{},()=>new Promise(()=>{}),5);
+          assert.equal(timeout.generated,false);
+          console.log('6 dialogue epoch, actor isolation, and fallback checks passed');
+          JS
