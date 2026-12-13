@@ -1,0 +1,37 @@
+name: eden-v48
+on:
+  push:
+    branches: ['experiment/eden-v15']
+    paths: ['.github/workflows/eden-v48.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: eden-v39c-checkpoints
+          run-id: 49094058501
+          github-token: ${{ github.token }}
+          path: /tmp/v39c
+      - uses: actions/download-artifact@v4
+        with:
+          name: eden-v43-multi-entity
+          run-id: 49098038175
+          github-token: ${{ github.token }}
+          path: /tmp/v43
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python experiments/games/eden/temporal_relation_v48.py /tmp/v39c /tmp/v43 /tmp/v48
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eden-v48-focus
+          path: /tmp/v48
+          retention-days: 30
