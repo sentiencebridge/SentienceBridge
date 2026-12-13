@@ -1,0 +1,65 @@
+"""Atlas V6: delayed, missing and noisy synthetic feedback; compare bounded robust updates."""
+import torch,random,json,pathlib,sys,hashlib,importlib
+trust=importlib.import_module('adaptive-trust-v8')
+from torch import nn
+torch.set_num_threads(2)
+root,out=map(pathlib.Path,sys.argv[1:]);out.mkdir(parents=True,exist_ok=True)
+class Model(nn.Module):
+ def __init__(self):
+  super().__init__();self.cell=nn.GRU(1,16,batch_first=True);self.head=nn.Linear(16,1)
+rng=random.Random(12100);n,T=256,64
+ps=[];ys=[]
+for i in range(n):
+ rates=rng.sample([.05,.25,.45,.55,.75,.95],3);a=rng.randrange(12,21);b=rng.randrange(30,40)
+ p=[rates[int(t>=a)+int(t>=b)] for t in range(T)];ps.append(p);ys.append([float(rng.random()<q) for q in p])
+y=torch.tensor(ys);true=torch.tensor(ps)
+source,available,labels,audited=trust.fixtures(y,12101);delay=3
+learned_weights,trace=trust.weights(source,available,labels,y,audited)
+predictive_weights,predictive_trace=trust.predictive(source,available,labels,y,audited)
+x=torch.full((n,T),.5)
+for t in range(delay,T):x[:,t]=torch.where(available[:,t-delay],labels[:,t-delay],.5)
+# Budgeted audit allocation; probability of wrong feedback from learned source reliability.
+# Matched audit budget, chronological delayed audit results; no future outcome access.
+reports=[]
+for seed in (31,47,59):
+ p=next(root.rglob(f'atlas-v4-{seed}.pt'));pin=hashlib.sha256(p.read_bytes()).hexdigest()
+ m=Model();m.load_state_dict(torch.load(p,weights_only=True));m.eval()
+ with torch.no_grad():base=m.head(m.cell(x[:,:,None])[0]).squeeze(-1)
+ results={}
+ for mode in ('random','uncertain','risk','utility','corrected_utility','replacement'):
+  good=torch.ones(3)*2;bad=torch.ones(3)*2;chosen=torch.zeros_like(available);pred=[];bias=torch.zeros(n);used=torch.zeros(n,T)
+  rr=torch.Generator().manual_seed(seed+9001)
+  for t in range(T):
+   k=t-5
+   if k>=0:
+    good*=.90;bad*=.90
+    for s in range(3):
+     q=chosen[:,k]&(source[:,k]==s);same=labels[:,k]==y[:,k]
+     good[s]+=(q&same).sum();bad[s]+=(q&~same).sum()
+   rel=good/(good+bad)
+   if mode=='corrected_utility' and k>=0:
+    # Audited true labels correct previously consumed noisy feedback; only at audit arrival.
+    bias=(bias+.15*chosen[:,k].float()*(y[:,k]-labels[:,k])).clamp(-1.5,1.5)
+   if mode=='replacement' and k>=0:
+    # Replace prior weighted gradient with audited label gradient, with decay for two elapsed steps.
+    delta=(y[:,k]-pred[k])-used[:,k]
+    bias=(bias+.2*.97**2*chosen[:,k].float()*delta).clamp(-1.5,1.5)
+   j=t-3
+   if j>=0:
+    ids=torch.where(available[:,j])[0];score=torch.rand(n,generator=rr)
+    if mode=='uncertain':score=rel[source[:,j]]*(1-rel[source[:,j]])/(good+bad)[source[:,j]]+score*.00001
+    if mode=='risk':score=(1-rel[source[:,j]])+score*.00001
+    if mode in ('utility','corrected_utility'):
+     # Audits that resolve consequential uncertainty near the decision boundary, plus exploration.
+     p0=pred[j];near=(1-(1-p0)**3-.8).abs();variance=rel[source[:,j]]*(1-rel[source[:,j]])/(good+bad)[source[:,j]]
+     score=(variance*100+.05*(1-rel[source[:,j]]))/(.05+near)+score*.02
+    ids=ids[score[ids].argsort(descending=True)[:min(24,len(ids))]];chosen[ids,j]=True
+    weight=available[:,j]*((rel[source[:,j]]-.5)*2).clamp(.05,1)
+    used[:,j]=weight*(labels[:,j]-pred[j]);bias=(.97*bias+.2*used[:,j]).clamp(-1.5,1.5)
+   pred.append((base[:,t]+bias).sigmoid())
+  pr=torch.stack(pred,1);q=1-(1-pr)**3;oracle=1-(1-true)**3
+  results[mode]=dict(audits=int(chosen.sum()),wrong_audited=int((chosen&(labels!=y)).sum()),brier=float(((pr-y)**2).mean()),mae=float((pr-true).abs().mean()),regret=float((torch.maximum(oracle,torch.full_like(oracle,.8))-torch.where(q>.8,oracle,.8)).mean()))
+ assert pin==hashlib.sha256(p.read_bytes()).hexdigest()
+ r=dict(seed=seed,results=results,scope='matched delayed synthetic audit budget; delayed audited-gradient replacement and corrections and decision-boundary weighted uncertainty proxy, not exact information gain')
+ reports.append(r);print(json.dumps(r),flush=True)
+(out/'report.json').write_text(json.dumps(reports,indent=2))
