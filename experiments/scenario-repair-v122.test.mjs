@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+export function consensusRepair(candidates,observations){if(!Array.isArray(candidates)||!candidates.length||candidates.length>256||!Array.isArray(observations)||!observations.length||observations.length>32||observations.some(x=>x!==null&&typeof x!=='string')||candidates.some(x=>!Array.isArray(x)||x.length!==observations.length||x.some(v=>typeof v!=='string')))throw Error('bounds');const scores=candidates.map(c=>c.reduce((n,v,i)=>n+Number(observations[i]!==null&&v!==observations[i]),0));const min=Math.min(...scores),best=candidates.filter((_,i)=>scores[i]===min);return {mismatches:min,hypotheses:best.length,consensus:observations.map((_,i)=>best.every(c=>c[i]===best[0][i])?best[0][i]:null),authority:false}}
+test('unique repair',()=>assert.deepEqual(consensusRepair([['a','b','c'],['b','c','a']],['a',null,'c']).consensus,['a','b','c']));
+test('ambiguous position remains unknown',()=>assert.deepEqual(consensusRepair([['a','b'],['a','c']],['a',null]).consensus,['a',null]));
+test('malformed candidate rejected',()=>assert.throws(()=>consensusRepair([['a']],['a','b'])));
