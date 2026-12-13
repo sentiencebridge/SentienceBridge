@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {createLeaseGuard} from './lease-guard-v148.mjs';
+test('revocation during inference suppresses output and blocks concurrent turns',async()=>{const a=createLeaseGuard();assert(a.start('session'));assert.equal(await a.turn('session',async()=>{assert.equal(await a.turn('session',()=>42),null);a.revoke('session');assert.equal(a.start('session'),false);return 'private';}),null);assert.equal(await a.turn('session',()=>42),null);});
+test('absolute expiry suppresses output',async()=>{let t=0;const a=createLeaseGuard({idleMs:10,absoluteMs:20,clock:()=>t});assert(a.start('session'));assert.equal(await a.turn('session',()=>{t=20;return 'private';}),null);});
