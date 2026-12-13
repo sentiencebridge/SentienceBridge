@@ -1,0 +1,31 @@
+name: Genesis V115 multi-intent language
+on:
+  push:
+    branches: ['experiment/ethos-v1']
+    paths: ['.github/workflows/genesis-v115-multitask.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  language:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-v113-synthetic-checkpoints
+          run-id: 49051018900
+          github-token: ${{ github.token }}
+          path: /tmp/v113
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python genesis/frozen_mixed_v114.py /tmp/v113
+      - run: python genesis/multitask_language_v115.py /tmp/v115
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-v115-synthetic-checkpoints
+          path: /tmp/v115/*.pt
+          retention-days: 30
