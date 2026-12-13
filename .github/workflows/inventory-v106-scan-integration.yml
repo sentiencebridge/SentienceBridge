@@ -1,0 +1,14 @@
+name: inventory-v106-scan-integration
+on:
+  push:
+    branches: ['experiment/inventory-v106-scan-integration']
+    paths: ['.github/workflows/inventory-v106-scan-integration.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test experiments/enterprise/gtin-count-v106.test.mjs
