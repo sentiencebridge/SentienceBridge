@@ -35,3 +35,17 @@ jobs:
           assert.equal(await x.turn('owner','session',()=> 'allowed'),'allowed');
           console.log('9 synthetic owner revocation and isolation checks passed');
           JS
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {privateInterface} from './integration/principal-binding-v149.mjs';
+          let hang=false,called=0,aborted=false;
+          const x=privateInterface((c,signal)=>hang?new Promise(()=>{signal.addEventListener('abort',()=>{aborted=true;});}):c,{authMs:10});
+          assert.equal(await x.start('owner','a'),true);hang=true;
+          assert.equal(await x.turn('owner','a',()=>{called++;return 'private';}),null);
+          assert.equal(called,0);assert.equal(aborted,true);
+          hang=false;assert.equal(await x.turn('owner','a',()=> 'ok'),'ok');
+          assert.equal(await x.turn('owner','a',()=>{hang=true;return 'private';}),null);
+          hang=false;assert.equal(await x.turn('owner','a',()=> 'private'),null);
+          console.log('7 bounded authentication and mid-turn revocation checks passed');
+          JS
