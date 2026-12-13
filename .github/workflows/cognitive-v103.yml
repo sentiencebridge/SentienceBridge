@@ -1,0 +1,14 @@
+name: Cognitive V103 delayed feedback
+on:
+  push:
+    branches: ['experiment/cognitive-v103-adaptive-reliability']
+    paths: ['.github/workflows/cognitive-v103.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node experiments/integrated-evidence-v103.mjs
