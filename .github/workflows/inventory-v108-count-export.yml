@@ -33,3 +33,19 @@ jobs:
           const c=cameraScanner({mediaDevices:{getUserMedia:()=>new Promise(r=>resolve=r)},Detector:D,onCode:x=>seen.push(x)});const pending=c.start();while(!resolve)await new Promise(r=>setImmediate(r));c.stop();resolve(stream);assert.equal((await pending).mode,'manual');assert.equal(stopped,1);
           const live=cameraScanner({mediaDevices:{getUserMedia:async()=>stream},Detector:D,onCode:x=>seen.push(x)});assert.equal((await live.start()).mode,'camera');assert.equal(await live.scan({}),true);assert.deepEqual(seen,['0003600029145']);live.stop();assert.equal(stopped,2);assert.equal(await live.scan({}),false);assert.equal((await cameraScanner({onCode:()=>{}}).start()).mode,'manual');console.log('8 simulated camera lifecycle, string preservation and fallback checks passed');
           JS
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install openpyxl==3.1.5
+      - run: |
+          node --input-type=module <<'JS' > /tmp/counts.json
+          import {exportWarehouseCounts} from './experiments/enterprise/count-export-v108.mjs';
+          const csv='product,serial,location\n00036000291452,0007,A\n';
+          console.log(JSON.stringify(exportWarehouseCounts([{warehouse:'W1',csv},{warehouse:'W2',csv}])));
+          JS
+          python experiments/enterprise/count-workbook-v111.py /tmp/counts.json /tmp/count-review.xlsx
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inventory-v111-synthetic-xlsx
+          path: /tmp/count-review.xlsx
+          retention-days: 14
