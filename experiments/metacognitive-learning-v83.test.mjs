@@ -1,0 +1,1 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {Sequence83} from './metacognitive-learning-v83.mjs';test('sequential policy denies time reversal and duplicate turn',()=>{const m=new Sequence83();m.run(5,'a',.5,[],()=>true);assert.throws(()=>m.run(4,'a',.5,[],()=>true));assert.throws(()=>m.run(5,'a',.5,[],()=>true));});
