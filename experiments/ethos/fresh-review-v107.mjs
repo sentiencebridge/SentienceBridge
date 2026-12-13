@@ -1,0 +1,2 @@
+import {review} from './conflict-groups-v106.mjs';
+export function freshReview(records,claims,now,maxAge=128){if(!Number.isSafeInteger(now)||!Number.isSafeInteger(maxAge)||maxAge<0||!Array.isArray(records)||records.some(r=>!Number.isSafeInteger(r.observedAt)||r.observedAt>now||now-r.observedAt>maxAge))return {reviewRequired:true,reason:'stale_or_invalid',authority:false};return review(records,claims);}
