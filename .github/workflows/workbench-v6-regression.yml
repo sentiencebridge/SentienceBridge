@@ -1,0 +1,46 @@
+name: Workbench V6 isolated regression
+on:
+  push:
+    branches: ['experiment/core-product-boundary-v1']
+    paths: ['.github/workflows/workbench-v6-regression.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node experiments/prototype-workbench/check-wiring.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 961c143b09a5698a3ec0813e35a4e8197b272c5c
+          path: cognitive
+          persist-credentials: false
+      - run: node --test cognitive/experiments/scenario-regret-v117.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 2c1cace3dd25245129b70152fdfb97d9af5135f5
+          path: ethos
+          persist-credentials: false
+      - run: node --test ethos/experiments/ethos/scoped-attestation-v114.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 2d4b486af83b6a9183effcd906537fa3ea9f6a48
+          path: inventory
+          persist-credentials: false
+      - run: node --test inventory/experiments/enterprise/recount-attested-v116.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 46c907d16e1282da2c9941af419b02496cd8ee3e
+          path: signal
+          persist-credentials: false
+      - run: node --test signal/experiments/games/signal-garden/pause-clock-v82.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 2e0d77dc091f39bad9a8ea26389b4bc321ab3f20
+          path: athena
+          persist-credentials: false
+      - run: node --test athena/integration/owner-voice-v160.test.mjs athena/integration/voice-*.test.mjs
