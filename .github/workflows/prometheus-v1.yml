@@ -1,4 +1,4 @@
-name: Prometheus V1 concept induction and transfer
+name: Prometheus V1 matched-budget concept induction and transfer
 on:
   push:
     branches: ['experiment/prometheus-v1-concept-induction']
