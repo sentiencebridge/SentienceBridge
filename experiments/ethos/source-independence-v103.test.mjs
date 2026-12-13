@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {assess} from './source-independence-v103.mjs';
+test('copies do not create independent corroboration',()=>{const a={id:'a',group:'origin',claim:'support'};assert.equal(assess([a,{...a,id:'b'}]).reviewRequired,true);assert.equal(assess([a,{...a,id:'b',group:'other'}]).reviewRequired,false);assert.equal(assess([a,{...a,id:'b',claim:'oppose'}]).conflict,1);assert.equal(assess([a,{...a,id:'b',group:'other',claim:'oppose'}]).reviewRequired,true);});
