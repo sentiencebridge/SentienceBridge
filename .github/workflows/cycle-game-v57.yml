@@ -1,0 +1,20 @@
+name: cycle-game-v57
+on:
+  push:
+    branches: ['experiment/enterprise-games-v1']
+    paths: ['.github/workflows/cycle-game-v57.yml']
+permissions:
+  contents: read
+jobs:
+  game:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test experiments/games/signal-garden/adaptive-explanation-v39.test.mjs experiments/games/signal-garden/adaptive-progression-v42.test.mjs experiments/games/signal-garden/checkpoint-expedition-v56.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python experiments/games/signal-garden/test_browser_v57.py
