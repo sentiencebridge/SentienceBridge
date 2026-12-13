@@ -1,4 +1,4 @@
-name: private-hosting-v117-local-release
+name: private-hosting-v117b-local-release
 on:
   push:
     branches: ['experiment/genesis-cognitive-interface']
@@ -20,6 +20,7 @@ jobs:
           path: /tmp/v122-release
       - run: npm install --no-save --no-package-lock playwright@1.51.0 onnxruntime-web@1.20.1
       - run: npx playwright install --with-deps chromium
+      - run: node --check integration/local_release_v117.test.mjs
       - uses: supabase/setup-cli@v1
         with:
           version: 2.39.2
