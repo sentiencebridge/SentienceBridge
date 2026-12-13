@@ -1,0 +1,46 @@
+name: Workbench V12 isolated regression
+on:
+  push:
+    branches: ['experiment/core-product-boundary-v1']
+    paths: ['.github/workflows/workbench-v12-regression.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node experiments/prototype-workbench/check-wiring.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 323d88e2343442e395cefc041879b9abff7ba1d5
+          path: cognitive
+          persist-credentials: false
+      - run: node --test cognitive/experiments/scenario-information-v123.test.mjs cognitive/experiments/scenario-repair-v122.test.mjs cognitive/experiments/scenario-sequence-v121.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: d101e33d35dadc637f5bfa36ffa5224ed98175ea
+          path: ethos
+          persist-credentials: false
+      - run: node --test ethos/experiments/ethos/audit-quorum-boundary-v120.test.mjs ethos/experiments/ethos/approval-ledger-v118.test.mjs ethos/experiments/ethos/replay-boundary-v116.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 08ff9e58898419bb0634629add7c17223040bcaf
+          path: inventory
+          persist-credentials: false
+      - run: node --test inventory/experiments/enterprise/recount-batch-complete-v122.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 1d386bcf1bb6eaf0cd334b7f9ee8d6a3c52a8d81
+          path: signal
+          persist-credentials: false
+      - run: node --test signal/experiments/games/signal-garden/checkpoint-identity-v88.test.mjs signal/experiments/games/signal-garden/session-disposal-v86.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 50d4572f4b6b2ea5a1781551b553ee215c033390
+          path: athena
+          persist-credentials: false
+      - run: node --test athena/integration/owner-voice-v160.test.mjs athena/integration/voice-*.test.mjs
