@@ -49,3 +49,9 @@ jobs:
           const p=[.5,.5],r=planExperiments(p,[{id:'irrelevant',cost:1,likelihood:[.5,.5]},{id:'strong',cost:1,likelihood:[.95,.05]},{id:'perfect_but_costly',cost:2,likelihood:[1,0]}]);
           assert.equal(r.recommendation.id,'strong');assert.equal(r.ranked.length,2);assert.equal(r.authority,false);assert.equal(planExperiments(p,[{id:'x',cost:1,likelihood:[1,1]}]).recommendation,null);assert.throws(()=>planExperiments([.2,.2],[]));assert.throws(()=>planExperiments(p,[{id:'x',cost:1,likelihood:[2,0]}]));console.log('6 bounded experiment planning checks passed');
           JS
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';import {planTwo} from './experiments/adaptive-planning-v112.mjs';
+          const p=[.25,.25,.25,.25],e=[{id:'a',cost:1,likelihood:[1,1,0,0]},{id:'b',cost:1,likelihood:[1,0,1,0]},{id:'noise',cost:1,likelihood:[.5,.5,.5,.5]}];
+          const r=planTwo(p,e,2);assert.equal(r.recommendation.id,'a');assert.equal(r.recommendation.yes,'b');assert.equal(r.recommendation.no,'b');assert.equal(r.recommendation.expectedGain,2);assert.equal(r.authority,false);assert.equal(planTwo(p,e,1).recommendation.expectedGain,1);console.log('6 adaptive two-stage planning checks passed');
+          JS
