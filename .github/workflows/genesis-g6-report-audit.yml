@@ -1,0 +1,33 @@
+name: Genesis G6 checkpoint metric audit
+on:
+  push:
+    branches: ['experiment/genesis-g6-paraphrase']
+    paths: ['.github/workflows/genesis-g6-report-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-g6-paraphrase
+          run-id: 49144297793
+          github-token: ${{ github.token }}
+          path: /tmp/g6
+      - run: |
+          python - <<'PY'
+          import json,pathlib
+          root=pathlib.Path('/tmp/g6')
+          for seed in (14701,14702):
+              report=json.loads(next(root.rglob(f'report-{seed}.json')).read_text())
+              assert report['seed']==seed and report['authority'] is False
+              assert next(root.rglob(f'g6-{seed}.pt')).stat().st_size>0
+              for stage in ('before','after'):
+                  for name, row in report[stage].items():
+                      n=row['n']; correct=row.get('exact',row.get('both_correct'))
+                      assert isinstance(n,int) and isinstance(correct,int) and 0<=correct<=n and n>0
+              print(json.dumps({k:report[k] for k in ('seed','before','after','unknown_tokens','caveat')}))
+          PY
