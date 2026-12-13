@@ -1,4 +1,4 @@
-name: eden-v62
+name: eden-v62b
 on:
   push:
     branches: ['experiment/eden-v15']
