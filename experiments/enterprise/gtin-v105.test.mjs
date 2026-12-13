@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {validGTIN,normalizeGTIN} from './gtin-v105.mjs';
+test('check digits and leading zero preservation',()=>{for(const x of ['96385074','036000291452','4006381333931','10012345000017'])assert(validGTIN(x),x);assert.equal(normalizeGTIN('036000291452'),'00036000291452');for(const x of ['036000291453','36000291452',36000291452,'400638133393x'])assert.equal(validGTIN(x),false);});
