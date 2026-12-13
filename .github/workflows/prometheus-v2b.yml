@@ -1,0 +1,45 @@
+name: Prometheus V2b coverage-preserving adaptive search
+on:
+  push:
+    branches: ['experiment/prometheus-v1-concept-induction']
+    paths: ['.github/workflows/prometheus-v2b.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 25f15adb8e2f8216a0a5fc54051c86798301887c
+          path: ethos-source
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: prometheus-v1-evidence
+          run-id: 49176905179
+          github-token: ${{ github.token }}
+          path: /tmp/v1
+      - uses: actions/download-artifact@v4
+        with:
+          name: prometheus-v2-evidence
+          run-id: 49177187390
+          github-token: ${{ github.token }}
+          path: /tmp/v2
+      - run: |
+          set -e
+          sha256sum /tmp/v1/library.json /tmp/v2/gate-*.json > /tmp/pins
+          node experiments/prometheus/verify-concepts-v1.mjs "$PWD/ethos-source/experiments/ethos/request-binding-v117.test.mjs" /tmp/v1
+          python3 experiments/prometheus/concept-selection-v2b.py /tmp/v1 /tmp/v2 /tmp/v2b
+          sha256sum -c /tmp/pins
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prometheus-v2b-evidence
+          path: /tmp/v2b
+          retention-days: 30
