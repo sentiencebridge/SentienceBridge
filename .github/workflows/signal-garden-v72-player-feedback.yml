@@ -1,0 +1,14 @@
+name: signal-garden-v72-player-feedback
+on:
+  push:
+    branches: ['experiment/signal-garden-v72-player-feedback']
+    paths: ['.github/workflows/signal-garden-v72-player-feedback.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test experiments/games/signal-garden/player-feedback-v72.test.mjs
