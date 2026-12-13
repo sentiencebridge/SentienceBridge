@@ -1,0 +1,7 @@
+import {pairs,study,transfer,permutations} from './world.mjs';
+// Explicit finite hypothesis learner, not neural training or open-ended rule discovery.
+const hypotheses=permutations.flatMap(a=>permutations.map(b=>({a,b})));
+const predict=(h,d)=>3*h.a[pairs[d][0]]+h.b[pairs[d][1]];
+export function learn(environment,{strategy='information',seed=1,budget=12}={}){if(!['information','random','no_memory'].includes(strategy)||!Number.isInteger(budget)||budget<0||budget>12)throw Error('configuration');let candidates=hypotheses.slice(),observations=[],s=seed>>>0;const next=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s;};const remaining=study.flatMap(door=>pairs.map((_,tool)=>({door,tool})));
+for(let i=0;i<budget;i++){let best=0;if(strategy==='information'){let score=-1;remaining.forEach((r,j)=>{const yes=candidates.filter(h=>predict(h,r.door)===r.tool).length;const gain=yes*(candidates.length-yes);if(gain>score){score=gain;best=j;}});}else best=next()%remaining.length;const q=remaining.splice(best,1)[0],o=environment.tryTool(q.door,q.tool);observations.push(o);if(strategy!=='no_memory')candidates=candidates.filter(h=>(predict(h,o.door)===o.tool)===o.opened);if(candidates.length===0)break;}
+const answers=transfer.map(d=>{const p=new Set(candidates.map(h=>predict(h,d)));return p.size===1?[...p][0]:null;});return {answers,observations,candidateCount:candidates.length,authority:false};}
