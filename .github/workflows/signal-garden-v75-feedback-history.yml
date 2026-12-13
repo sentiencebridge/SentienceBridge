@@ -26,3 +26,7 @@ jobs:
           import assert from 'node:assert/strict';import {nextProgress} from './experiments/games/signal-garden/progression-v76.mjs';
           const a={seed:17,tier:'medium'};assert.equal(nextProgress({...a,feedback:['too_easy']}).challenge.tier,'medium');assert.equal(nextProgress({...a,feedback:['too_easy','too_easy']}).challenge.tier,'hard');assert.equal(nextProgress({...a,feedback:['too_easy','too_hard']}).challenge.tier,'medium');assert.equal(nextProgress({...a,feedback:['too_hard','too_hard'],adaptive:false}).challenge.tier,'medium');assert.equal(nextProgress({...a,override:'easy',feedback:['too_easy','too_easy']}).challenge.tier,'easy');assert.equal(nextProgress(a).telemetry,false);console.log('6 player-controlled progression checks passed');
           JS
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';import {createSession} from './experiments/games/signal-garden/session-v77.mjs';const s=createSession(17);let a=s.next();assert.deepEqual(s.next(),a);assert.equal(s.finish(a.seed+1,'just_right'),false);assert.equal(s.finish(a.seed,'too_easy'),true);assert.equal(s.finish(a.seed,'too_easy'),false);let b=s.next();assert.notEqual(a.seed,b.seed);assert.equal(b.tier,'medium');assert.equal(s.finish(b.seed,'too_easy'),true);assert.equal(s.next().tier,'hard');assert.equal(s.status().completed,2);assert.equal(s.status().telemetry,false);console.log('10 local progression and duplicate reward checks passed');
+          JS
