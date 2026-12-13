@@ -1,0 +1,65 @@
+name: Neural integration V115 three checkpoint chain
+on:
+  push:
+    branches: ['experiment/eden-v110-paired-seeds']
+    paths: ['.github/workflows/integration-v115.yml']
+concurrency:
+  group: integration-v115
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: f10604a63452f754411208a06d1591555f4fa47a
+          path: genesis-source
+      - uses: actions/checkout@v4
+        with:
+          ref: 65dd56175a3ffe5c4f618aa9896fdb89e03f1663
+          path: eden-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-g13-syntax-pairs
+          run-id: 49149027282
+          github-token: ${{ github.token }}
+          path: /tmp/g13
+      - uses: actions/download-artifact@v4
+        with:
+          name: eden-v39c-checkpoints
+          run-id: 49094058501
+          github-token: ${{ github.token }}
+          path: /tmp/eden
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-g19-dialogue-state
+          run-id: 49153850770
+          github-token: ${{ github.token }}
+          path: /tmp/g19
+      - uses: actions/download-artifact@v4
+        with:
+          name: omega-v8-relation-attention
+          run-id: 49153763249
+          github-token: ${{ github.token }}
+          path: /tmp/omega
+      - uses: actions/download-artifact@v4
+        with:
+          name: eden-v114-consolidation
+          run-id: 49153797644
+          github-token: ${{ github.token }}
+          path: /tmp/replay
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python experiments/integration-v115.py . /tmp/g19 /tmp/eden /tmp/replay /tmp/omega /tmp/integration.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: integration-v115-neural-chain
+          path: /tmp/integration.json
+          retention-days: 30
