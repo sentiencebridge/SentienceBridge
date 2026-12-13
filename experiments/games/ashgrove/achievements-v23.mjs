@@ -1,0 +1,3 @@
+// Opt-in achievement journal. Cosmetic only, never restores gold, XP, quest authority.
+export function achievements(s){const a=[];if(s?.npc?.quest==='complete')a.push('grove-protector');if(s?.supplyQuest==='complete')a.push('supply-helper');return a;}
+export function achievementStore(storage){const key='ashgrove-achievements-v23',allowed=['grove-protector','supply-helper'];const read=()=>{try{const raw=storage.getItem(key)||'[]';if(raw.length>256)return [];const a=JSON.parse(raw);return Array.isArray(a)?[...new Set(a.filter(x=>allowed.includes(x)))]:[];}catch{return [];}};return {read,save(s){try{const a=[...new Set([...read(),...achievements(s)])];storage.setItem(key,JSON.stringify(a));return true;}catch{return false;}},clear(){storage.removeItem(key);}};}
