@@ -1,0 +1,2 @@
+# Genesis generative G1
+Independent randomly initialized causal Transformer experiment inspired by TinyStories (https://arxiv.org/abs/2305.07759). Word tokenizer and original synthetic examples. Two seeds, CPU only, answer-token loss, compositional disjoint test and novel phrasing stress test. Preserve structural V146 and all earlier checkpoints. Do not deploy or represent generated text as proof of sentience. No live player data.
