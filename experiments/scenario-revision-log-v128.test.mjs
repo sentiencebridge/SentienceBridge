@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {scopedRevision} from './scenario-revision-scope-v127.test.mjs';
+export function revisionJournal(prior,scope){let records=[];return Object.freeze({append(r){if(r?.scope!==scope||records.length>=64)return false;const next=[...records,structuredClone(r)];scopedRevision(prior,next,scope);records=next;return true},read(){return scopedRevision(prior,records,scope)}})}
+test('correction updates posterior',()=>{const j=revisionJournal([.5,.5],'a');j.append({scope:'a',id:'x',verified:false,likelihood:[.9,.1]});j.append({scope:'a',id:'x',verified:true,likelihood:[.1,.9]});assert(j.read().posterior[1]>.89)});
+test('scope isolation',()=>{const j=revisionJournal([.5,.5],'a');assert(!j.append({scope:'b',id:'x',verified:true,likelihood:[.9,.1]}));assert.deepEqual(j.read().posterior,[.5,.5])});
+test('caller mutation cannot alter retained evidence',()=>{const j=revisionJournal([.5,.5],'a');const r={scope:'a',id:'x',verified:true,likelihood:[.9,.1]};j.append(r);r.likelihood.reverse();assert(j.read().posterior[0]>.89)});
