@@ -1,0 +1,14 @@
+name: signal-garden-v73-adaptive-catalog
+on:
+  push:
+    branches: ['experiment/signal-garden-v73-adaptive-catalog']
+    paths: ['.github/workflows/signal-garden-v73-adaptive-catalog.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test experiments/games/signal-garden/adaptive-catalog-v73.test.mjs
