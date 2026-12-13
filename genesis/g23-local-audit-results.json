@@ -1,0 +1,40 @@
+{
+  "protocol": "g23-frozen-audit",
+  "source_run": 49156020006,
+  "episodes_per_arm": 192,
+  "scope": "Initial states disjoint from G22 dialogue training; G22 reported test tuples excluded; overlap with earlier training not ruled out. Local CPU inference with reconstructed matching model architecture; no checkpoint writes.",
+  "arms": [
+    {
+      "seed": 14701,
+      "form": "familiar",
+      "first_correct": 185,
+      "followups_correct": 191,
+      "all_turns": 2,
+      "source_hash": "186052eb51d7380402c2e0b74e09dca3c74a131a8928b94bfb6732b6eb4d9a2e"
+    },
+    {
+      "seed": 14701,
+      "form": "reordered",
+      "first_correct": 185,
+      "followups_correct": 192,
+      "all_turns": 5,
+      "source_hash": "186052eb51d7380402c2e0b74e09dca3c74a131a8928b94bfb6732b6eb4d9a2e"
+    },
+    {
+      "seed": 14702,
+      "form": "familiar",
+      "first_correct": 192,
+      "followups_correct": 384,
+      "all_turns": 192,
+      "source_hash": "cb308638b3b9b1c3222fa4992be0c94e737e0818ce72d382bedca501769f3347"
+    },
+    {
+      "seed": 14702,
+      "form": "reordered",
+      "first_correct": 192,
+      "followups_correct": 373,
+      "all_turns": 181,
+      "source_hash": "cb308638b3b9b1c3222fa4992be0c94e737e0818ce72d382bedca501769f3347"
+    }
+  ]
+}
