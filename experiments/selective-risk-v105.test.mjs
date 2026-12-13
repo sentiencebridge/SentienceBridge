@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {audit} from './selective-risk-v105.mjs';
+test('risk and abstention remain visible through distribution shift',()=>{for(const seed of [10501,10502,10503])for(const delay of [8,64,256]){const r=audit(seed,delay);assert(r.shift.coverage<r.stable.coverage);assert(r.recovery.coverage>r.shift.coverage);for(const a of Object.values(r))assert(a.wrong<=a.accepted&&a.accepted<=a.n);console.log(JSON.stringify({seed,delay,r,authority:false}));}});
