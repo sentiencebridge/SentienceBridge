@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {chooseChallenge} from './adaptive-choice-v32.mjs';
+test('invalid history cannot override explicit choice or auto-start game',()=>{for(const h of [null,[],[{},{}],[{moves:1,optimal:2,hints:0,undos:0},{}]]){assert.equal(chooseChallenge(17,h,null).game,null);assert.equal(chooseChallenge(17,h,'expert').game.band,'expert');assert.equal(chooseChallenge(17,h,'invalid').game,null);}console.log('SIGNAL_GARDEN_V34_PASS');});
