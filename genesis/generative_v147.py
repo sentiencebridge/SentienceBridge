@@ -22,12 +22,14 @@ def corpus():
     (f'{n} moved from the {PLACES[(j+1)%8]} to the {p}. where are they now?',f'they are now at the {p}.'),
     (f'i saw a {c} {o} near the {p}. can you describe it?',f'it is a {c} {o} near the {p}.'),
     (f'{n} found a {o}. then {n} gave it to {NAMES[(i+1)%8]}. who has it now?',f'{NAMES[(i+1)%8]} has the {o} now.')]
-    (test if (i+2*j+3*k)%7==0 else train).extend(pairs)
+    for family,pair in enumerate(pairs):
+     split=(i+2*j if family in [0,3] else i+3*k if family in [2,5] else 2*j+3*k+i)
+     (test if split%7==0 else train).append(pair)
  for q,a in [('hello','hello. how are you today?'),('good morning','good morning. i hope your day goes well.'),('what can you do?','i can talk about simple stories and remember details in a short conversation.'),('who are you?','i am genesis, a small experimental language model.'),('are you conscious?','i do not know. my words do not prove consciousness.'),('do you know everything?','no. i can make mistakes and there is much i do not know.'),('goodbye','goodbye. thank you for talking with me.'),('i am sad','i am sorry to hear that. would you like to talk?'),('i am happy','i am glad to hear that. what made you happy?')]:
   train.extend([(q,a)]*40)
  # New surface forms not used in training; separate from compositional pair holdout.
  novel=[(f'{n} stayed at the {p}. tell me the place.',f'{n} lives near the {p}.') for n,p in zip(NAMES,PLACES[::-1])]
- return train,test,novel
+ return list(dict.fromkeys(train)),list(dict.fromkeys(test)),novel
 class LM(nn.Module):
  def __init__(self,v,dim=64,ctx=64):
   super().__init__();self.ctx=ctx;self.emb=nn.Embedding(v,dim);self.pos=nn.Embedding(ctx,dim)
