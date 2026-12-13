@@ -47,7 +47,10 @@ try {
  const excess=await p.request.post(origin+'/infer',{headers:{Origin:origin,'X-Local-Token':token},data:{operation:'eden',initial:0,updates:Array(129).fill(2)}});
  assert.equal(excess.status(),400);
  assert.deepEqual(await submit('mem','mem-out'),m);
+ const reqs=[{operation:'eden',initial:0,updates:[1]},{operation:'eden',initial:2,updates:[0]},{operation:'eden',initial:1,updates:[2]}];
+ const responses=await Promise.all(reqs.map(data=>p.request.post(origin+'/infer',{headers:{Origin:origin,'X-Local-Token':token},data})));
+ for(let i=0;i<responses.length;i++){assert.equal(responses[i].status(),200);const r=await responses[i].json();assert.equal(r.initial_prediction,reqs[i].initial);assert.equal(r.current_prediction,reqs[i].updates[0]);}
  assert.equal(errors.length,0);
  await p.screenshot({path:'/tmp/core-ui.png',fullPage:true});
- console.log('Neural core browser: real language, memory, Omega prediction, invalid input, recovery, missing/wrong token, cross-origin, oversized and malformed request rejection, unsupported operation, reload, desktop keyboard interaction, unsupported vocabulary and memory bounds including 128 writes, recovery and CSP passed');
+ console.log('Neural core browser: real language, memory, Omega prediction, invalid input, recovery, missing/wrong token, cross-origin, oversized and malformed request rejection, unsupported operation, reload, desktop keyboard interaction, unsupported vocabulary and memory bounds including 128 writes, concurrent independent memory requests, recovery and CSP passed');
 }finally{await b.close();}
