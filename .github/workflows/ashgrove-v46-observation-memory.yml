@@ -1,0 +1,14 @@
+name: ashgrove-v46-observation-memory
+on:
+  push:
+    branches: ['experiment/ashgrove-v46-observation-memory']
+    paths: ['.github/workflows/ashgrove-v46-observation-memory.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test experiments/games/ashgrove/npc-observation-v46.test.mjs
