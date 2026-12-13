@@ -1,0 +1,69 @@
+"""V3: learn hierarchical concepts over a frozen V1 vocabulary; finite-domain transfer."""
+import importlib,collections,itertools,json,pathlib,random,sys,hashlib
+v1=importlib.import_module('concept-induction-v1')
+def expand(tokens,lib):return sum((lib[t] for t in tokens),())
+def tokenize(raw,lib):
+ # Dynamic programming minimum-token decomposition over frozen V1 library.
+ dp=[None]*(len(raw)+1);dp[-1]=()
+ for i in range(len(raw)-1,-1,-1):
+  options=[(k,)+dp[i+len(v)] for k,v in lib.items() if raw[i:i+len(v)]==v and dp[i+len(v)] is not None]
+  dp[i]=min(options,key=lambda t:(len(t),t))
+ return dp[0]
+def discover(root,out):
+ bundle=json.loads((root/'library.json').read_text());groups=[]
+ for g in bundle['groups']:
+  seed=g['seed'];lib={o:(o,) for o in v1.OPS};lib.update({x['id']:tuple(x['ops']) for x in g['concepts']})
+  # Structured synthetic supplied successful traces; no claims of autonomous acquisition.
+  names=[x['id'] for x in g['concepts']];r=random.Random(seed+5001)
+  pairs=[(names[i],names[(i+1)%3]) for i in range(3)]
+  raw=[expand((r.choice(v1.OPS),*r.choice(pairs),r.choice(v1.OPS)),lib) for _ in range(120)]
+  rows=[tokenize(t,lib) for t in raw];assert all(expand(x,lib)==y for x,y in zip(rows,raw))
+  count=collections.Counter(t[i:i+2] for t in rows for i in range(len(t)-1))
+  ranked=sorted(count,key=lambda p:(-count[p],p));learned=[]
+  for p in ranked:
+   ops=expand(p,lib)
+   if any(k not in names for k in p) or len(ops)<4 or count[p]<8 or v1.table(ops) in [v1.table(q) for q in lib.values()] or any(v1.table(ops)==tuple(q['table']) for q in learned):continue
+   learned.append(dict(id='higher-'+str(len(learned)),children=list(p),ops=list(ops),support=count[p],table=list(v1.table(ops))))
+   if len(learned)==3:break
+  assert len(learned)==3
+  groups.append(dict(seed=seed,base=g['concepts'],higher=learned,training_tables=[list(v1.table(expand(x,lib))) for x in rows]))
+ (out/'hierarchy.json').write_text(json.dumps(dict(groups=groups),indent=2))
+# Semantic deduplication charges generated candidates, not just unique candidates.
+def evaluate(root,out):
+ bundle=json.loads((root/'hierarchy.json').read_text());approved=json.loads((root/'hierarchy-approved.json').read_text());reports=[]
+ for g in bundle['groups']:
+  seed=g['seed'];r=random.Random(seed+6100);base=[c['ops'] for c in g['base']];higher=[c['ops'] for c in g['higher']]
+  assert approved[str(seed)]==[dict(id=c['id'],digest=v1.digest(c)) for c in g['higher']]
+  seen={tuple(t) for t in g['training_tables']}|{v1.table(x) for x in v1.traces(seed)}
+  # Fixed total expansion budget, including duplicates. Compare pure, fixed mixed and deduplicated mixed schedules.
+  a=list(v1.candidates([],seed+399));b=list(v1.candidates(base+higher,seed+399))
+  mixed=[z for pair in zip(a[:1200],b[:1200]) for z in pair]
+  def solve(seq,t,dedup=False):
+   target,fit,verify=t;visited=set();checks=0
+   for n,(pred,cost,tokens) in enumerate(seq,1):
+    if dedup and pred in visited:continue
+    visited.add(pred);checks+=1
+    if all(pred[i]==target[i] for i in fit) and all(pred[i]==target[i] for i in verify):return int(pred==target),int(pred!=target),n,checks
+   return 0,0,len(seq),checks
+  for family in ('hierarchy','random','long_interleave'):
+   tasks=[]
+   for _ in range(12000):
+    if len(tasks)==48:break
+    if family=='hierarchy':p=tuple(r.choice(higher))+(r.choice(v1.OPS),)+tuple(r.choice(higher))
+    elif family=='long_interleave':p=tuple(r.choice(higher))+(r.choice(v1.OPS),r.choice(v1.OPS))+tuple(r.choice(higher))
+    else:p=tuple(r.choice(v1.OPS) for _ in range(r.choice((5,6,7,8))))
+    target=v1.table(p)
+    if target in seen:continue
+    seen.add(target);fit=r.sample(range(125),8);verify=r.sample([k for k in range(125) if k not in fit],16);tasks.append((target,fit,verify))
+   assert len(tasks)==48
+   results={}
+   for name,seq,dedup in [('primitive',a,False),('hierarchy',b,False),('mixed',mixed,False),('mixed_cache',mixed,True)]:
+    vals=[solve(seq,t,dedup) for t in tasks];results[name]=dict(n=len(vals),solved=sum(v[0] for v in vals),false_accepted=sum(v[1] for v in vals),generated=sum(v[2] for v in vals),fit_checks=sum(v[3] for v in vals))
+   assert results['mixed']['solved']==results['mixed_cache']['solved']
+   report=dict(seed=seed,family=family,results=results,scope='equal generated candidate budget; semantic cache skips repeated fit checks, not generation cost; synthetic finite domain')
+   print(json.dumps(report),flush=True);reports.append(report)
+ (out/'report.json').write_text(json.dumps(reports,indent=2))
+if __name__=='__main__':
+ mode,root,out=sys.argv[1:];root=pathlib.Path(root);out=pathlib.Path(out)
+ if mode=='evaluate':evaluate(root,out)
+ else:raise ValueError(mode)
