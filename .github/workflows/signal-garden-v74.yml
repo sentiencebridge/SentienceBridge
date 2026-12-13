@@ -1,0 +1,19 @@
+name: Signal Garden V74 feedback UI
+on:
+  push:
+    branches: ['experiment/signal-garden-v74-feedback-ui']
+    paths: ['.github/workflows/signal-garden-v74.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python experiments/games/signal-garden/test_browser_v74.py
