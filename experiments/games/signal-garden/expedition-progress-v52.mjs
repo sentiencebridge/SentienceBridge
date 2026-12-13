@@ -1,0 +1,3 @@
+import {expeditionV51,verifyV51} from './expedition-v51.mjs';import {newGame,move} from './engine.mjs';
+export function validateV52(seed,routes){const plan=expeditionV51(seed);if(!plan||!Array.isArray(routes)||routes.length>3)return false;return routes.every((r,i)=>{if(!Array.isArray(r)||r.length>plan[i].budget)return false;let g=newGame(plan[i].seed);for(const d of r){if(!['up','down','left','right'].includes(d))return false;const n=move(g,d);if(n===g)return false;g=n;}return g.won;});}
+export function restoreV52(raw){try{if(typeof raw!=='string'||raw.length>16384)return null;const r=JSON.parse(raw);if(!Number.isSafeInteger(r.seed)||r.seed<0||r.seed>4294967295||!validateV52(r.seed,r.routes))return null;return {seed:r.seed,routes:r.routes};}catch{return null;}}
