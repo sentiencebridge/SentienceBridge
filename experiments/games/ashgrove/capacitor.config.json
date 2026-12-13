@@ -1,0 +1,8 @@
+{
+  "appId": "org.sentiencebridge.ashgrove.experimental",
+  "appName": "Ashgrove",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
