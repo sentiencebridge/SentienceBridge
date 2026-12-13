@@ -1,0 +1,21 @@
+name: Cognitive V101 evidence disagreement and confidence
+on:
+  push:
+    branches: ['experiment/cognitive-v101-calibration']
+    paths: ['.github/workflows/cognitive-v101.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: integrated-cognition-v100
+          run-id: 49139687785
+          github-token: ${{ github.token }}
+          path: /tmp/v100
+      - run: node experiments/integrated-evidence-v101.mjs /tmp/v100/integrated.json
