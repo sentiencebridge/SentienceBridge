@@ -1,0 +1,14 @@
+name: cycle-lineage-v70
+on:
+  push:
+    branches: ['experiment/cognitive-integrated-cycle']
+    paths: ['.github/workflows/cycle-lineage-v70.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test experiments/group-calibration-v68.test.mjs experiments/group-shift-v69.test.mjs experiments/group-shift-v70.test.mjs
