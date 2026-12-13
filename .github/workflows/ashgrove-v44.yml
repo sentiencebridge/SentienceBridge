@@ -1,0 +1,14 @@
+name: Ashgrove V44 guild contract prototype
+on:
+  push:
+    branches: ['experiment/ashgrove-v44-guild-contracts']
+    paths: ['.github/workflows/ashgrove-v44.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test experiments/games/ashgrove/guild-contracts-v44.test.mjs
