@@ -1,0 +1,58 @@
+name: Ashgrove V22 frozen assets and NPC integration
+on:
+  push:
+    branches: ['experiment/ashgrove-rpg-v1']
+    paths: ['.github/workflows/ashgrove-v22.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mobile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ashgrove-v21-web-bundle
+          run-id: 49099071856
+          github-token: ${{ github.token }}
+          path: /tmp/ashgrove-v21
+      - run: |
+          cd experiments/games/ashgrove
+          for f in rival.onnx npc.onnx npc-vocab.json rival-fixture.json; do cp "/tmp/ashgrove-v21/$f" "$f"; done
+          npm install --no-audit --no-fund
+          node --test controller-v5.test.mjs arena-v9.test.mjs npc-v11.test.mjs npc-v14.test.mjs
+          node build-mobile-v22.mjs
+          for f in rival.onnx npc.onnx; do cmp "/tmp/ashgrove-v21/$f" "dist/$f"; done
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python experiments/games/ashgrove/test_controller_browser_v22.py
+      - run: |
+          cd experiments/games/ashgrove
+          npx cap add android
+          npx cap sync android
+          cmp dist/npc.onnx android/app/src/main/assets/public/npc.onnx
+          cmp dist/rival.onnx android/app/src/main/assets/public/rival.onnx
+          cd android
+          ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ashgrove-v22-debug-apk
+          path: experiments/games/ashgrove/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ashgrove-v22-web-bundle
+          path: experiments/games/ashgrove/dist
+          retention-days: 3
