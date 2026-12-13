@@ -20,4 +20,4 @@ def main(root):
   v.parse=normalized;mapped=v.evaluate(enc,att,mem,dec,seed+226000)
   assert digest(src)==h
   print(json.dumps(dict(protocol='genesis-v126b-lexical-ablation',seed=seed,raw=raw,mapped=mapped,authority=False,caveat='Explicit synonym dictionary; fresh synthetic dialogues, same templates, no new training.')),flush=True)
-if __name__=='__main__':main(sys.argv[1:])
+if __name__=='__main__':main(*sys.argv[1:])
