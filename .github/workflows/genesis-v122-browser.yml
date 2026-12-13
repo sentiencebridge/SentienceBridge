@@ -1,0 +1,34 @@
+name: Genesis V122 unified raw memory browser
+on:
+  push:
+    branches: ['experiment/ethos-v1']
+    paths: ['.github/workflows/genesis-v122-browser.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-v122b-raw-memory
+          run-id: 49057911266
+          github-token: ${{ github.token }}
+          path: /tmp/v122b
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install onnx==1.17.0
+      - run: python genesis/export_raw_memory_v122.py /tmp/v122b /tmp/memory
+      - run: npm install --no-save --no-package-lock playwright@1.51.0 onnxruntime-web@1.20.1
+      - run: npx playwright install --with-deps chromium
+      - run: node genesis/test_raw_memory_browser_v122.mjs /tmp/memory
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-v122-browser-memory
+          path: /tmp/memory
+          retention-days: 30
