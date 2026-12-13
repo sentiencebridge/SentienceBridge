@@ -1,4 +1,4 @@
-"""G30: paired clause invariance across all update forms. Synthetic only."""
+"""G31: learned initial-role routing with frozen G28 language model."""
 import json,hashlib,random,sys,pathlib,torch,re
 from torch.nn import functional as F
 from generative_v147 import LM,words,NAMES,PLACES
@@ -56,17 +56,7 @@ for seed in (14701,14702):
  t=torch.tensor(tr)
  for _ in range(180):
   z=t[torch.randint(len(t),(64,))];e=emb(z[:,:3]);scores=(e[:,:2]*e[:,2:3]).sum(-1);loss=F.cross_entropy(scores,z[:,3]);opt.zero_grad();loss.backward();opt.step()
- pattern=re.compile(r'^(\w+ is at the \w+\. )(\w+ is at the \w+\. )(where is (\w+) now\?.*)
-  n,m,a,b,c=g;first=f'{n} is at the {a}. {m} is at the {b}. where is {n} now?';first=reverse(first,g) if rev else first;prior=gen(first);update=f'now at the {c} is {n}.' if form==2 else f'{n} is now at the {c}.';prefix=f'{first} {prior} {update}'
-  answers=[gen(f'{prefix} where is {name} now?')==' '.join(words(f'{name} is now at the {place}.')) for name,place in ((n,c),(m,b))]
-  return int(prior==' '.join(words(f'{n} is now at the {a}.'))),sum(answers),int(all(answers))
- def evaluate():
-  m.eval()
-  scores={k:dict(n=len(rows),exact=sum(gen(q)==' '.join(words(a)) for q,a in rows)) for k,rows in [('fresh_dialogue_order',test),('retention',held),('prior_new_order',new_order),('prior_composition',composition)]};
-  for form in (2,3,4,5):
-   results=[rollout(g,2 if form==4 else 3 if form==5 else form,form>=4) for g in fresh_groups];scores[f'rollout_{form}']=dict(episodes=len(results),first_correct=sum(x[0] for x in results),followups_correct=sum(x[1] for x in results),both_followups=sum(x[2] for x in results),all_turns=sum(x[0]*x[2] for x in results))
-  return scores
-,re.S)
+ pattern=re.compile(r'^(\w+ is at the \w+\. )(\w+ is at the \w+\. )(where is (\w+) now\?.*)$',re.S)
  mode='raw';gate_counts=[0,0]
  def gen(q):
   hit=pattern.match(q)
