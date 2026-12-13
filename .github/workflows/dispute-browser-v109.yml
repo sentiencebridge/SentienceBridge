@@ -1,0 +1,27 @@
+name: Genesis dispute browser V109
+on:
+  push:
+    branches: ['experiment/genesis-cognitive-interface']
+    paths: ['.github/workflows/dispute-browser-v109.yml']
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: b116c495f4f88e86d3832a2dcd3a3f0096e5672c
+          path: voice-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install onnx==1.17.0
+      - run: python voice-source/genesis/export_dispute_v112b.py /tmp/dispute
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.51.0 onnxruntime-web@1.20.1
+          npx playwright install --with-deps chromium
+          MODEL_DIR=/tmp/dispute node --test integration/browser_dispute_v109.test.mjs
