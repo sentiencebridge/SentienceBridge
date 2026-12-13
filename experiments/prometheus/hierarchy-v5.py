@@ -30,7 +30,7 @@ def discover(root,out):
  (out/'hierarchy.json').write_text(json.dumps(dict(groups=groups),indent=2))
 # Semantic deduplication charges generated candidates, not just unique candidates.
 def evaluate(root,out):
- bundle=json.loads((root/'hierarchy.json').read_text());approved=json.loads((root/'hierarchy-approved.json').read_text());reports=[]
+ bundle=json.loads((out/'hierarchy.json').read_text());approved=json.loads((out/'hierarchy-approved.json').read_text());reports=[]
  for g in bundle['groups']:
   seed=g['seed'];r=random.Random(seed+6100);base=[c['ops'] for c in g['base']];higher=[c['ops'] for c in g['higher']]
   assert approved[str(seed)]==[dict(id=c['id'],digest=v1.digest(c)) for c in g['higher']]
