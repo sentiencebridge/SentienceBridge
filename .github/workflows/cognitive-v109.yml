@@ -30,3 +30,16 @@ jobs:
           assert.throws(()=>estimate([...rows,rows[0]],'t',127));
           console.log('6 delayed-feedback and task-scope checks passed');
           JS
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {estimateMatured,decideMatured} from './experiments/delayed-calibration-v109.mjs';
+          const e={confidence:.99,independentGroups:2},rows=Array.from({length:120},(_,i)=>({id:String(i),task:'t',predictedAt:i,labelAt:i+1,correct:true}));
+          const pending={id:'slow',task:'t',predictedAt:20,labelAt:null,correct:null};
+          assert.equal(estimateMatured([...rows,pending],'t',200).pending,1);
+          assert.equal(decideMatured(e,[...rows,pending],'t',200).reason,'incomplete_mature_cohort');
+          assert.equal(decideMatured(e,rows,'t',200).decision,'propose');
+          assert.equal(decideMatured(e,[...rows,{...pending,labelAt:201,correct:false}],'t',200).decision,'abstain');
+          assert.equal(decideMatured(e,[...rows,{...pending,predictedAt:199}],'t',200).decision,'propose');
+          console.log('5 mature-cohort bias and delayed-feedback checks passed');
+          JS
