@@ -1,0 +1,24 @@
+// Bounded simulated opening quest. No direct game-state edits.
+import {fresh,tick,attack,interact,explore,heal,craft,chooseClass,LANDMARKS,dist,equipWeapon,classAbility,WEAPONS,gather} from './engine-v41.mjs';
+import {questProgress} from './quest-save-v54.mjs';
+const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+export function run(cls,mode,seed=17){let s=fresh(seed),q=questProgress(s),actions=0,misses=0,minHP=100,stage='accept',abilities=0,restores=0;chooseClass(s,cls);equipWeapon(s,({guardian:'sword',ranger:'bow',arcanist:'staff',druid:'spear',necromancer:'staff'})[cls]);
+ const move=(t,away=false)=>{const p=s.player;const d=dirs.slice().sort((a,b)=>(away?-1:1)*(Math.hypot(p.x+a[0]*2.4-t.x,p.z+a[1]*2.4-t.z)-Math.hypot(p.x+b[0]*2.4-t.x,p.z+b[1]*2.4-t.z)))[0];for(let i=0;i<5;i++)tick(s,.1,{x:d[0],z:d[1],dodge:away&&i===0});};
+ const strike=()=>{if(!attack(s))misses++;for(let i=0;i<6;i++)tick(s,.1,{});};
+ for(;actions<500&&!s.ended;actions++){
+ const p=s.player;minHP=Math.min(minHP,p.hp);
+ if(p.herbs&&p.hp<=(mode==='aggressive'?40:65)){heal(s);continue;}
+ if(stage==='accept'){if(dist(p,s.npc)<3){interact(s);stage='combat';}else move(s.npc);continue;}
+ if(stage==='combat'){if(p.kills>=3){stage='return';continue;}const e=s.enemies.filter(e=>e.hp>0).sort((a,b)=>dist(p,a)-dist(p,b))[0];if(!e)break;
+ if(p.abilityCool===0&&(cls==='druid'?p.hp<=80:dist(p,e)<=5)){if(classAbility(s))abilities++;}
+ if(mode!=='aggressive'&&e.wind>0&&dist(p,e)<(e.kind==='spitter'?5.5:2.1)){move(e,true);continue;}
+ if(mode==='adaptive'&&e.wind>0&&dist(p,e)<3){move(e,true);continue;}if(dist(p,e)<=WEAPONS[p.weapons[p.style]].reach)strike();else move(e);continue;}
+ if(stage==='return'){if(dist(p,s.npc)<3){interact(s);q.claim('grove');const checkpoint=q.save();s=structuredClone(checkpoint.state);q=questProgress(s,checkpoint.ledger);restores++;stage='survey';}else move(s.npc);continue;}
+ if(stage==='survey'){const l=LANDMARKS.find(l=>!s.discoveries.includes(l.id));if(!l){stage='claimSurvey';continue;}if(dist(p,l)<=2.5)explore(s);else move(l);continue;}
+ if(stage==='claimSurvey'){if(dist(p,s.npc)<3){q.claim('survey');const checkpoint=q.save();s=structuredClone(checkpoint.state);q=questProgress(s,checkpoint.ledger);restores++;stage='artisan';}else move(s.npc);continue;}
+ if(stage==='artisan'){if(p.gear>=2){stage='claimArtisan';continue;}if(p.wood>=2&&p.ore>=2){craft(s);continue;}const t=s.trees.filter(t=>t.stock&&t.kind===(p.wood<2?'wood':'ore')).sort((a,b)=>dist(p,a)-dist(p,b))[0];if(!t)break;if(dist(p,t)<2.4)gather(s,t.kind);else move(t);continue;}
+ if(stage==='claimArtisan'){if(dist(p,s.npc)<3){q.claim('artisan');stage='done';break;}else move(s.npc);}
+ }
+ return {cls,mode,seed,stage,alive:!s.ended,hp:s.player.hp,kills:s.player.kills,quest:s.npc.quest,claimed:q.status().filter(x=>x.claimed).length,actions,misses,minHP,abilities,restores};}
+const rows=[];for(const cls of ['guardian','ranger','arcanist','druid','necromancer'])for(const mode of ['aggressive','careful','adaptive'])for(const seed of [101,127,149,173,197])rows.push(run(cls,mode,seed));
+console.log(JSON.stringify({rows,completed:rows.filter(x=>x.stage==='done'&&x.claimed===3).length},null,2));
