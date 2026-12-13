@@ -1,0 +1,27 @@
+name: Genesis direction browser V101
+on:
+  push:
+    branches: ['experiment/genesis-cognitive-interface']
+    paths: ['.github/workflows/direction-browser-v101.yml']
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 6d3fef25e829bd108da432bcb96df16daf8b9190
+          path: voice-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install onnx==1.17.0
+      - run: python voice-source/genesis/export_direction_v107.py /tmp/direction
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.51.0 onnxruntime-web@1.20.1
+          npx playwright install --with-deps chromium
+          MODEL_DIR=/tmp/direction node --test integration/browser_direction_v101.test.mjs
