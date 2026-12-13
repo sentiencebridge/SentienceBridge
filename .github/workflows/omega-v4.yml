@@ -1,0 +1,14 @@
+name: Omega V4 experiential learning
+on:
+  push:
+    branches: ['experiment/omega-v4-experiential-learning']
+    paths: ['.github/workflows/omega-v4.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test experiments/omega-v4/experiential.test.mjs
