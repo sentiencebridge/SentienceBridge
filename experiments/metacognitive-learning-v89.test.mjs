@@ -1,0 +1,1 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {Sequence89} from './metacognitive-learning-v89.mjs';test('context and source keys do not collide',()=>{const m=new Sequence89();for(let i=0;i<30;i++)m.feedback('a:b',[{id:'c',report:true}],true);assert.ok(m.reliability('a:b','c')>.5);assert.equal(m.reliability('a','b:c'),.5);});
