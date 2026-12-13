@@ -34,3 +34,7 @@ jobs:
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';import {resumeSession} from './experiments/games/signal-garden/session-v78.mjs';const start={version:78,seed:17,tier:'medium',adaptive:true,completed:[],feedback:[]};const s=resumeSession(start),a=s.next();assert.equal(s.finish(a.seed,'too_easy'),true);const saved=s.save(),next=s.next();const resumed=resumeSession(saved);assert.deepEqual(resumed.next(),next);assert.equal(resumed.finish(a.seed,'too_easy'),false);assert.equal(resumed.finish(next.seed,'too_easy'),true);assert.equal(resumed.next().tier,'hard');assert.throws(()=>resumeSession({...saved,completed:[a.seed,a.seed],feedback:['just_right','just_right']}));saved.completed.length=0;assert.equal(s.save().completed.length,1);console.log('7 versioned local progression save and restore checks passed');
           JS
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';import {accessibilitySettings,challengeClock} from './experiments/games/signal-garden/accessibility-v79.mjs';assert.equal(challengeClock(30,{untimed:true}),null);assert.equal(challengeClock(30,{}),30);assert.equal(accessibilitySettings({textScale:2}).textScale,2);assert.equal(accessibilitySettings({reducedMotion:true}).telemetry,false);assert.throws(()=>accessibilitySettings({textScale:3}));assert.throws(()=>accessibilitySettings({profile:'private'}));console.log('6 accessibility settings and optional timing checks passed');
+          JS
