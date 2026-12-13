@@ -1,0 +1,4 @@
+import {newGame,move} from './engine.mjs';import {solve} from './solver-v2.mjs';
+// Three independent solver-backed stages, replay verified, no mutation of prior campaigns.
+export function expeditionV51(seed){if(!Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('seed');const rows=[];for(let i=0;i<3;i++){const n=(seed+i*4099)>>>0,g=newGame(n),r=solve(g);if(!r)return null;let s=g;for(const d of r)s=move(s,d);if(!s.won)return null;rows.push({seed:n,par:r.length,budget:r.length+3-i});}return rows;}
+export function verifyV51(seed,routes){const plan=expeditionV51(seed);if(!plan||!Array.isArray(routes)||routes.length!==3)return false;return plan.every((p,i)=>{const r=routes[i];if(!Array.isArray(r)||r.length>p.budget)return false;let s=newGame(p.seed);for(const d of r){const n=move(s,d);if(n===s)return false;s=n;}return s.won;});}
