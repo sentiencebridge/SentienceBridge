@@ -59,3 +59,7 @@ jobs:
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';import {revise,reviseAndPlan} from './experiments/belief-update-v113.mjs';const p=[.5,.5],a={group:'a',positive:true,likelihood:[.9,.1]},b={group:'b',positive:false,likelihood:[.9,.1]};assert(Math.abs(revise(p,[a]).posterior[0]-.9)<1e-9);assert(Math.abs(revise(p,[a,b]).posterior[0]-.5)<1e-9);assert.equal(revise(p,[a,a]).posterior,null);assert.equal(revise(p,[{...a,likelihood:[0,0]}]).reason,'model_conflict');assert.equal(reviseAndPlan(p,[a,a],[],1).plan,null);assert.equal(reviseAndPlan(p,[a],[{id:'x',cost:1,likelihood:[1,0]}],1).plan.recommendation.id,'x');console.log('6 belief revision, dependence and adaptive planning checks passed');
           JS
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';import {robustPlan} from './experiments/robust-planning-v114.mjs';const x={id:'x',cost:1,likelihood:[.9,.1]},y={id:'y',cost:1,likelihood:[.5,.5]},s={observations:[],experiments:[x,y]};assert.equal(robustPlan([.5,.5],[s,s],1).recommendation,'x');assert.equal(robustPlan([.5,.5],[s,{...s,experiments:[{...x,likelihood:y.likelihood},{...y,likelihood:x.likelihood}]}],1).recommendation,null);assert.equal(robustPlan([.5,.5],[s,s],1).authority,false);assert.throws(()=>robustPlan([.5,.5],[s]));console.log('4 robust scenario-planning checks passed');
+          JS
