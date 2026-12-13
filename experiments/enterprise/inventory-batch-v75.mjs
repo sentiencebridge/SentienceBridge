@@ -1,0 +1,9 @@
+import {parse} from './inventory-engine-v15.mjs';import {provenanceReview} from './inventory-provenance-v54.mjs';import {queue} from './inventory-review-v19.mjs';import {verifiedSummary} from './inventory-summary-v68.mjs';
+// Partition by product+serial, not location; all copies of one identity stay together.
+export async function batchReview(expected,first,second,meta,subtle){
+ const h='product,serial,location\n';if(![expected,first,second].every(x=>Array.isArray(x)&&x.length<=16))throw Error('batch limit');
+ const sets=[expected,first,second].map(parts=>parts.flatMap(parse));if(sets.some(s=>s.length>16000))throw Error('total limit');
+ const count=16,parts=sets.map(s=>{const out=Array.from({length:count},()=>[]);for(const r of s){let v=0;for(const c of r[0]+'|'+r[1])v=(Math.imul(v,31)+c.charCodeAt(0))>>>0;out[v%count].push(r.join(','));}return out;});
+ const summaries=[];for(let i=0;i<count;i++){if(parts.some(p=>p[i].length>2000))throw Error('partition limit');if(parts.every(p=>p[i].length===0))continue;const input=parts.map(p=>h+p[i].join('\n')+(p[i].length?'\n':''));const x=await provenanceReview(...input,meta,subtle),r={...x,review_queue:queue(x).items};const s=await verifiedSummary(r,...input,meta,subtle);if(!s)throw Error('verification failed');summaries.push(s);}
+ return {records:summaries.reduce((s,x)=>s+x.records,0),disagreement:summaries.reduce((s,x)=>s+(x.counts.recount_disagreement??0),0),batches:summaries.length,adjustment_allowed:false};
+}
