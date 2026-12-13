@@ -1,0 +1,14 @@
+name: private-hosting-v115
+on:
+  push:
+    branches: ['experiment/genesis-cognitive-interface']
+    paths: ['.github/workflows/private-hosting-v115.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test integration/hosting-preflight-v113.test.mjs integration/release-integrity-v115.test.mjs
