@@ -1,0 +1,30 @@
+name: Genesis G6 vocabulary and word order
+on:
+  push:
+    branches: ['experiment/genesis-g6-wording']
+    paths: ['.github/workflows/genesis-g6.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-g5-multi-entity
+          run-id: 49143842615
+          github-token: ${{ github.token }}
+          path: /tmp/g5
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python genesis/generative_g6.py /tmp/g5 /tmp/g6
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-g6-wording
+          path: /tmp/g6
+          retention-days: 30
