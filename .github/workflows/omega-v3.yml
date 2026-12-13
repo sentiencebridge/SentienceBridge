@@ -1,0 +1,54 @@
+name: Omega V3 multientity
+on:
+  push:
+    branches: ['experiment/omega-v3-multientity']
+    paths: ['.github/workflows/omega-v3.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  integrate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: f10604a63452f754411208a06d1591555f4fa47a
+          path: genesis-source
+      - uses: actions/checkout@v4
+        with:
+          ref: 65dd56175a3ffe5c4f618aa9896fdb89e03f1663
+          path: eden-source
+      - uses: actions/checkout@v4
+        with:
+          ref: ab97f6ffadd9ff36a2e0a41af8ebfd72256dd512
+          path: athena-source
+      - uses: actions/checkout@v4
+        with:
+          ref: 8d2c2ba9126bb10da9aa6f6fe8d72d3a1d4c6752
+          path: cognitive-source
+      - uses: actions/checkout@v4
+        with:
+          ref: 0eae272aeade70f985a66417f7b029951ac0586f
+          path: ethos-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-g12-cross-order
+          run-id: 49148616699
+          github-token: ${{ github.token }}
+          path: /tmp/g12
+      - uses: actions/download-artifact@v4
+        with:
+          name: eden-v39c-checkpoints
+          run-id: 49094058501
+          github-token: ${{ github.token }}
+          path: /tmp/eden
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          mkdir -p /tmp/cal
+          for length in 512 1024; do for seed in 10801 10802; do python experiments/eden-stress-v108.py . /tmp/g12 /tmp/eden /tmp/cal/$length-$seed.json $length $seed; done; done
+      - run: node --test experiments/omega/unified-v3.test.mjs
