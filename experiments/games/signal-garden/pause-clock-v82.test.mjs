@@ -1,0 +1,6 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+// Clock uses injected monotonic time. No real-time tracking or analytics.
+export function pauseClock(seconds,now){if(seconds!==null&&(!Number.isFinite(seconds)||seconds<=0||seconds>600)||typeof now!=='function')throw Error('clock');let remaining=seconds===null?null:seconds*1000,last=now(),paused=false;if(!Number.isFinite(last))throw Error('time');function update(){const t=now();if(!Number.isFinite(t)||t<last)throw Error('time');if(!paused&&remaining!==null)remaining=Math.max(0,remaining-(t-last));last=t}return Object.freeze({remaining(){update();return remaining},pause(v){if(typeof v!=='boolean')throw Error('pause');update();paused=v},expired(){update();return remaining===0}})}
+test('pause freezes clock',()=>{let t=0;const c=pauseClock(10,()=>t);t=2000;c.pause(true);t=9000;assert.equal(c.remaining(),8000);c.pause(false);t=10000;assert.equal(c.remaining(),7000)});
+test('untimed never expires',()=>{let t=0;const c=pauseClock(null,()=>t);t=1e8;assert.equal(c.remaining(),null);assert.equal(c.expired(),false)});
+test('backwards clock rejected',()=>{let t=10;const c=pauseClock(1,()=>t);t=0;assert.throws(()=>c.remaining())});
