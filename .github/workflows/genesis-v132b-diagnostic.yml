@@ -1,0 +1,25 @@
+name: Genesis V132b frozen composition diagnostic
+on:
+  push:
+    branches: ['experiment/ethos-v1']
+    paths: ['.github/workflows/genesis-v132b-diagnostic.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-v132-composition
+          run-id: 49122565996
+          github-token: ${{ github.token }}
+          path: /tmp/v132
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python genesis/composition_diagnostic_v132b.py /tmp/v132
