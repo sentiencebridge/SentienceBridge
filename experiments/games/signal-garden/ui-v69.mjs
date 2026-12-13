@@ -131,3 +131,6 @@ document.querySelector('#checkpoint-route-export').onclick=()=>{let r=null;try{r
 // Invalidate displayed route when selected stage or saved replay changes.
 function clearRoute69(){for(const id of ['checkpoint-route-text','checkpoint-copy-result']){const x=document.querySelector('#'+id);x.value='';x.hidden=true;}for(const id of ['checkpoint-preview-result','checkpoint-copy-status','checkpoint-practice-result'])document.querySelector('#'+id).textContent='';}
 document.querySelector('#checkpoint-practice-stage').addEventListener('change',clearRoute69);for(const id of ['checkpoint-clear','checkpoint-import','checkpoint-start'])document.querySelector('#'+id).addEventListener('click',clearRoute69);
+
+// Daily seed is deterministic and opt-in; selecting it never resets current progress.
+document.querySelector('#daily-seed').onclick=()=>{const day=new Date().toISOString().slice(0,10);const daily=Number(day.replaceAll('-',''));seed.value=String(daily);document.querySelector('#daily-seed-status').textContent='Daily seed '+day+' (UTC). Select Reset or Generate to begin; current world unchanged.';};
