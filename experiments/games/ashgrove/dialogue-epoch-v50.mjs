@@ -1,0 +1,3 @@
+import {boundedDialogue} from './dialogue-deadline-v49.mjs';
+// Presentation coordinator: a later interaction invalidates a pending line.
+export function dialogueController(){let epoch=0;return Object.freeze({cancel(){epoch++;},async request(history,actor,now,world,infer,ms=1500){const token=++epoch;const result=await boundedDialogue(history,actor,now,world,infer,ms);return token===epoch?result:null;}});}
