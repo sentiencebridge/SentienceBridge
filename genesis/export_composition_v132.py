@@ -21,7 +21,7 @@ def main(root,out):
     ref=e if op==2 else focus
     raw.append(r.choice(TEST[op]).format(e=NAMES[e],a=ATTR[a],v=VALUES[a][v]));gold.append(answer(ref,a,state[a][ref],op-2)[1:] if op>=2 else None)
    x=torch.stack([feature(q) for q in raw]);ev=torch.stack([z.argmax(-1) for z in m(x)],1)[None];op,at,e,v=ev.unbind(-1);banks=[]
-   for a in range(2):
+   for a in range(3):
     bo=torch.where((op==0)&(at!=a),1,op);banks.append(torch.stack((bo,torch.where(op==3,0,e),torch.where(bo==0,v,0)),dim=-1))
    refs=att(banks[0]).argmax(-1);vs=torch.stack([mem(z).argmax(-1) for z in banks],-1);pred=[]
    for t in range(64):
