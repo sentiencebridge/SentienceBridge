@@ -28,12 +28,15 @@ export function extendedDialogue(inner,ort,session,authorize){
    if(!await authorize()||closed||epoch!==v)throw Error();
    const s=structuredClone(snapshot);
    if(typeof retained!=='string'||! /^[a-f0-9]{64}$/.test(retained)||s.digest!==retained||await hash(s.body)!==retained)throw Error();
+   if(closed||epoch!==v)throw Error();
    if(scope!==retained){clear();v=epoch;scope=retained;}
    let out;
    if(addressFeatures(q)){
     const i=await neuralAddress(ort,session,q);
     if(i===null||i>=history.length)throw Error();
     out=history[i];
+    // Inner legacy router has not observed the replay; clear its short history rather than answer from stale context.
+    inner.clear();
    }else{
     out=await inner.ask(s,retained,q);
     if(!out?.answer||out.digest!==retained||out.authority!==false)throw Error();
