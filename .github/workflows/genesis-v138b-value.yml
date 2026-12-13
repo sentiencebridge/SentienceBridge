@@ -1,0 +1,30 @@
+name: Genesis V138b isolated value representation
+on:
+  push:
+    branches: ['experiment/ethos-v1']
+    paths: ['.github/workflows/genesis-v138b-value.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-v137-composition
+          run-id: 49126819425
+          github-token: ${{ github.token }}
+          path: /tmp/v137
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python genesis/isolated_values_v138b.py /tmp/v137 /tmp/v138b
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-v138b-value
+          path: /tmp/v138b
+          retention-days: 30
