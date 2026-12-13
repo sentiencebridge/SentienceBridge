@@ -39,4 +39,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: eden-v60-focus
-          path: /tmp/v60-days: 30
+          path: /tmp/v60
+          retention-days: 30
