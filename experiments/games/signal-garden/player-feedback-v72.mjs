@@ -1,0 +1,3 @@
+// Explicit player feedback, local only. No telemetry and no inferred emotional state.
+export function nextTier(current,feedback){const tiers=['easy','medium','hard'];const i=tiers.indexOf(current);if(i<0||!['too_easy','just_right','too_hard'].includes(feedback))throw Error('invalid feedback');return tiers[Math.max(0,Math.min(2,i+(feedback==='too_easy'?1:feedback==='too_hard'?-1:0)))];}
+export function feedbackSummary(rows){if(!Array.isArray(rows)||rows.length>128)throw Error('limit');const out={too_easy:0,just_right:0,too_hard:0};for(const r of rows){nextTier(r.tier,r.feedback);out[r.feedback]++;}return out;}
