@@ -1,0 +1,2 @@
+import {roots} from './derivation-v104.mjs';
+export function groups(records,claims){if(!Array.isArray(claims)||claims.length>128||new Set(claims).size!==claims.length)throw Error('invalid claims');const out=[];for(const id of claims){const r=new Set(roots(records,id)),hits=out.filter(x=>[...r].some(y=>x.roots.has(y)));const members=[id];for(const h of hits){for(const k of h.roots)r.add(k);members.push(...h.members);out.splice(out.indexOf(h),1);}out.push({roots:r,members});}return out.map(x=>({roots:[...x.roots].sort(),members:x.members.sort()}));}
