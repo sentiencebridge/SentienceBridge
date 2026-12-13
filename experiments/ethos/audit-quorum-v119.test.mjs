@@ -1,0 +1,7 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {verifyApproval} from './request-binding-v117.test.mjs';import {generateKeyPairSync,sign} from 'node:crypto';
+// Independent auditor groups are assigned by a trusted host, not claimed in records.
+export function auditQuorum(records,policies,expected,now){if(!Array.isArray(records)||records.length>64||!(policies instanceof Map))return false;const groups=new Set();for(const {signer,approval} of records){const p=policies.get(signer);if(p&&typeof p.group==='string'&&p.group&&p.revoked===false&&verifyApproval(approval,p.key,expected,now))groups.add(p.group)}return groups.size>=2}
+const a=generateKeyPairSync('ed25519'),b=generateKeyPairSync('ed25519'),r={id:'a',scope:'lab',digest:'a'.repeat(64),expires:30};const att=(signer,key)=>({signer,approval:{...r,signature:sign(null,Buffer.from(JSON.stringify([r.id,r.scope,r.digest,r.expires])),key).toString('base64')}});const records=[att('a',a.privateKey),att('b',b.privateKey)];const policy=g=>new Map([['a',{key:a.publicKey,group:'one',revoked:false}],['b',{key:b.publicKey,group:g,revoked:false}]]);
+test('independent signatures accepted',()=>assert(auditQuorum(records,policy('two'),r,20)));
+test('same-group signatures not independent',()=>assert(!auditQuorum(records,policy('one'),r,20)));
+test('duplicate signer not independent',()=>assert(!auditQuorum([records[0],records[0]],policy('two'),r,20)));
