@@ -1,0 +1,37 @@
+name: Genesis G27 retention-weighted rehearsal
+on:
+  push:
+    branches: ['experiment/genesis-g15-temporal-wording']
+    paths: ['.github/workflows/genesis-g27.yml', 'genesis/generative_g27.py']
+concurrency:
+  group: genesis-g27
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-g26-paired-state
+          run-id: 49161714335
+          github-token: ${{ github.token }}
+          path: /tmp/g26
+      - run: python -m py_compile genesis/generative_g27.py
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python genesis/generative_g27.py /tmp/g26 /tmp/g27
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-g27-paired-state
+          path: /tmp/g27
+          retention-days: 30
