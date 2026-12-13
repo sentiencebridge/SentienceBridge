@@ -1,0 +1,3 @@
+import {riskGate} from './risk-gate-v107.mjs';
+// Require calibration from the same task and recent window; no autonomy.
+export function freshRisk(e,c,{task,now,maxAge=128}={}){if(!c||typeof task!=='string'||!task||c.task!==task||!Number.isSafeInteger(now)||!Number.isSafeInteger(c.asOf)||!Number.isSafeInteger(maxAge)||maxAge<0||now<c.asOf||now-c.asOf>maxAge)return {decision:'abstain',reason:'calibration_scope_or_age',authority:false};return riskGate(e,c);}
