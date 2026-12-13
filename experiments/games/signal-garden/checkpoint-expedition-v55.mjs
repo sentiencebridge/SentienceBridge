@@ -1,0 +1,3 @@
+import {checkpointTrial,verifyCheckpoint} from './checkpoint-v54.mjs';
+export function expedition55(seed){if(!Number.isSafeInteger(seed)||seed<0||seed>4294967295)return null;const rows=[];for(let i=0;i<3;i++){const p=checkpointTrial((seed+i*4099)>>>0);if(!p)return null;rows.push(p);}return rows;}
+export function restore55(raw){try{if(typeof raw!=='string'||raw.length>16384)return null;const x=JSON.parse(raw),p=expedition55(x.seed);if(!p||!Array.isArray(x.routes)||x.routes.length>3||!x.routes.every((r,i)=>verifyCheckpoint(p[i].seed,r)))return null;return {seed:x.seed,routes:x.routes};}catch{return null;}}
