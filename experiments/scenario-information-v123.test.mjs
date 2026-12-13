@@ -1,0 +1,6 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+// Exact noiseless information gain for finite equally probable hypotheses.
+export function informativeQuery(hypotheses,options,budget){if(!Array.isArray(hypotheses)||!hypotheses.length||hypotheses.length>256||!Array.isArray(options)||options.length>32||!Number.isFinite(budget)||budget<0||options.some(o=>!o||!Number.isInteger(o.index)||o.index<0||!Number.isFinite(o.cost)||o.cost<=0)||hypotheses.some(h=>!Array.isArray(h)||options.some(o=>o.index>=h.length||typeof h[o.index]!=='string')))throw Error('bounds');const scored=options.filter(o=>o.cost<=budget).map(o=>{const c=new Map();for(const h of hypotheses)c.set(h[o.index],(c.get(h[o.index])||0)+1);const gain=-[...c.values()].reduce((a,n)=>{const p=n/hypotheses.length;return a+p*Math.log2(p)},0);return {...o,gain,score:gain/o.cost}}).sort((a,b)=>b.score-a.score);return {choice:scored[0]?.score>0?scored[0].index:null,scored,authority:false}}
+test('discriminating observation selected',()=>assert.equal(informativeQuery([['a','b'],['a','c']],[{index:0,cost:1},{index:1,cost:1}],1).choice,1));
+test('budget prevents request',()=>assert.equal(informativeQuery([['a'],['b']],[{index:0,cost:2}],1).choice,null));
+test('no information gain abstains',()=>assert.equal(informativeQuery([['a'],['a']],[{index:0,cost:1}],1).choice,null));
