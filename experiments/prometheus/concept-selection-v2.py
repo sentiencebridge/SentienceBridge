@@ -31,24 +31,25 @@ def scan(candidates,indices,target,fit,verify):
 def probe(cs,t):
  target,fit,verify=t
  hits=[sum(pred[k]==target[k] for k in fit) for pred,_,_ in cs[:P]]
- return [max(hits)/8,sum(hits)/(8*P),sum(h>=2 for h in hits)/P,sum(h>=4 for h in hits)/P]
-def features(a,b,t):
+ return [max(hits)/8,sum(hits)/(8*P),sum(h>=2 for h in hits)/P,sum(h>=4 for h in hits)/P],hits
+def features(a,b,t,probes=None):
  # The gate sees only fit examples, not verification labels or latent task family.
  target,fit,_=t;stats=[]
  pairs=[(v1.STATES[i],v1.STATES[target[i]]) for i in fit]
  for j in range(3):
   stats.extend([sum(x[j]==y[j] for x,y in pairs)/8,len({y[j] for x,y in pairs})/5])
- aa,bb=probe(a,t),probe(b,t)
+ aa,bb=(probe(a,t)[0],probe(b,t)[0]) if probes is None else probes
  return aa+bb+[x-y for x,y in zip(aa,bb)]+stats
 def adaptive(a,b,t,policy):
  # Both probes are charged even if the first one solves. This deliberately
  # gives no free feature computation. Probe result is reused, not rescanned.
- x=features(a,b,t);target,fit,verify=t
- # Feature scan already examined each probe candidate; verification is
- # charged as part of that examination, and no candidate is counted twice.
- for cs in (a,b):
-  _,correct,accepted=scan(cs,range(P),target,fit,verify)
-  if accepted:return 2*P,correct,True
+ pa,ha=probe(a,t);pb,hb=probe(b,t);x=features(a,b,t,(pa,pb));target,fit,verify=t
+ # Reuse the measured fit counts rather than repeating candidate checks.
+ for cs,hits in ((a,ha),(b,hb)):
+  for i,h in enumerate(hits):
+   if h==len(fit):
+    pred=cs[i][0]
+    if all(pred[k]==target[k] for k in verify):return 2*P,pred==target,True
  rem=B-2*P; order=policy(x)
  if order=='balanced':
   schedule=[(i%2,P+i//2) for i in range(rem)]
