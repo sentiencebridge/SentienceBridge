@@ -1,0 +1,73 @@
+name: private-hosting-v141-local-release
+on:
+  push:
+    branches: ['experiment/genesis-cognitive-interface']
+    paths: ['.github/workflows/private-hosting-v141-local-release.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-v130-browser-memory
+          run-id: 49121729958
+          github-token: ${{ github.token }}
+          path: /tmp/v130-release
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-v135-browser-memory
+          run-id: 49126076470
+          github-token: ${{ github.token }}
+          path: /tmp/v135-composition
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-g1-local-browser
+          run-id: 49137670784
+          github-token: ${{ github.token }}
+          path: /tmp/g1
+      - run: npm install --no-save --no-package-lock playwright@1.51.0 onnxruntime-web@1.20.1
+      - run: npx playwright install --with-deps chromium
+      - run: node --check integration/local_release_v141.test.mjs && node --check integration/serve-preview-v141.mjs
+      - run: node --test integration/preview-config-v141.test.mjs
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.39.2
+      - run: |
+          mkdir /tmp/genesis-policy-local
+          cd /tmp/genesis-policy-local
+          supabase init
+          supabase migration new prototype_fixture
+          cat "$GITHUB_WORKSPACE/integration/hosting_policy_candidate_v114.sql" "$GITHUB_WORKSPACE/integration/local_policy_fixture_v114.sql" > supabase/migrations/*_prototype_fixture.sql
+          mkdir -p supabase/templates
+          cp "$GITHUB_WORKSPACE/integration/otp-template-v135.html" supabase/templates/otp-v135.html
+          printf '\n[auth.email.template.magic_link]\nsubject = "Genesis sign-in code"\ncontent_path = "./supabase/templates/otp-v135.html"\n' >> supabase/config.toml
+          supabase start >/tmp/genesis-start.log 2>&1 || { echo 'Local services failed to start'; exit 1; }
+      - run: |
+          cd /tmp/genesis-policy-local
+          supabase status -o env > /tmp/genesis-local.env
+          set -a
+          . /tmp/genesis-local.env
+          set +a
+          cd "$GITHUB_WORKSPACE"
+          G1_DIR=/tmp/g1 MODEL_DIR=/tmp/v130-release COMPOSITION_DIR=/tmp/v135-composition/11501 node --test integration/local_release_v141.test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-v141-preview-source
+          path: |
+            integration/genesis-lab-v141.html
+            integration/genesis-lab-v141.css
+            integration/genesis-lab-v141.mjs
+            integration/genesis-chat-v141.mjs
+            integration/g1-runtime-v141.mjs
+            integration/preview-config-v141.mjs
+            integration/GENESIS-V141-PREVIEW.md
+            integration/serve-preview-v141.mjs
+          retention-days: 30
+      - if: always()
+        run: |
+          if test -d /tmp/genesis-policy-local; then cd /tmp/genesis-policy-local && supabase stop --no-backup; fi
