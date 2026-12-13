@@ -26,3 +26,10 @@ jobs:
           assert.throws(()=>exportWarehouseCounts([{warehouse:'W1',csv:csv.replace('0007','=7')}]));
           console.log('6 multiwarehouse export and recount checks passed');
           JS
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';import {cameraScanner} from './experiments/enterprise/camera-session-v110.mjs';
+          let stopped=0,resolve,seen=[];const stream={getTracks:()=>[{stop:()=>stopped++}]};class D{static async getSupportedFormats(){return ['ean_13'];}async detect(){return [{rawValue:'0003600029145'}];}}
+          const c=cameraScanner({mediaDevices:{getUserMedia:()=>new Promise(r=>resolve=r)},Detector:D,onCode:x=>seen.push(x)});const pending=c.start();while(!resolve)await new Promise(r=>setImmediate(r));c.stop();resolve(stream);assert.equal((await pending).mode,'manual');assert.equal(stopped,1);
+          const live=cameraScanner({mediaDevices:{getUserMedia:async()=>stream},Detector:D,onCode:x=>seen.push(x)});assert.equal((await live.start()).mode,'camera');assert.equal(await live.scan({}),true);assert.deepEqual(seen,['0003600029145']);live.stop();assert.equal(stopped,2);assert.equal(await live.scan({}),false);assert.equal((await cameraScanner({onCode:()=>{}}).start()).mode,'manual');console.log('8 simulated camera lifecycle, string preservation and fallback checks passed');
+          JS
