@@ -1,0 +1,2 @@
+import {expedition55,restore55} from './checkpoint-expedition-v55.mjs';
+export function restore56(raw){try{if(typeof raw!=='string'||raw.length>16384)return null;const parsed=JSON.parse(raw);if(!parsed||Object.getPrototypeOf(parsed)!==Object.prototype||Object.keys(parsed).sort().join(',')!=='routes,seed')return null;const state=restore55(raw);if(!state)return null;return {seed:state.seed,routes:state.routes.map(r=>r.slice()),completed:state.routes.length,next:expedition55(state.seed)[state.routes.length]??null};}catch{return null;}}
