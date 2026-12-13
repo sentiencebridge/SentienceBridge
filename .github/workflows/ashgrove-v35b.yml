@@ -1,0 +1,41 @@
+name: Ashgrove V35b Necromancer class
+on:
+  push:
+    branches: ['experiment/ashgrove-rpg-v1']
+    paths: ['.github/workflows/ashgrove-v35b.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mobile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ashgrove-v34-web-bundle
+          run-id: 49129779601
+          github-token: ${{ github.token }}
+          path: /tmp/ashgrove-v34
+      - run: |
+          cd experiments/games/ashgrove
+          for f in rival.onnx npc.onnx npc-vocab.json rival-fixture.json; do cp "/tmp/ashgrove-v34/$f" "$f"; done
+          npm install --no-audit --no-fund
+          node --test controller-v5.test.mjs arena-v9.test.mjs npc-v11.test.mjs npc-v14.test.mjs quest-dialogue-v28.test.mjs quest-dialogue-v30.test.mjs quest-dialogue-v31.test.mjs quest-dialogue-v32.test.mjs quest-dialogue-v33.test.mjs quest-dialogue-v34.test.mjs class-skills-v35.test.mjs necromancer-v35b.test.mjs
+          node build-mobile-v35b.mjs
+          for f in rival.onnx npc.onnx; do cmp "/tmp/ashgrove-v34/$f" "dist/$f"; done
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python experiments/games/ashgrove/test_controller_browser_v35b.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ashgrove-v35b-web-bundle
+          path: experiments/games/ashgrove/dist
+          retention-days: 3
