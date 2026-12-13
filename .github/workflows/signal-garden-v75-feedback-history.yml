@@ -12,3 +12,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node --test experiments/games/signal-garden/feedback-history-v75.test.mjs
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {suggest} from './experiments/games/signal-garden/feedback-history-v75.mjs';
+          for(const seed of [-1,NaN,Infinity,1.5,4294967296,'17'])assert.throws(()=>suggest(seed,'medium','just_right'));
+          const history=[];for(let i=0;i<8;i++){const r=suggest(17,'medium','just_right',history);assert(r);assert(!history.includes(r.seed));assert.equal(r.telemetry,false);history.push(r.seed);}
+          assert.equal(suggest(17,'medium','just_right',history),null);
+          console.log('Invalid seeds rejected; eight unique suggestions and bounded exhaustion verified');
+          JS
