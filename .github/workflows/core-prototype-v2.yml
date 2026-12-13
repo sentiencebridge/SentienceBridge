@@ -2,7 +2,7 @@ name: Core prototype V2 browser acceptance
 on:
   push:
     branches: ['experiment/eden-v110-paired-seeds']
-    paths: ['.github/workflows/core-prototype-v2.yml']
+    paths: ['.github/workflows/core-prototype-v2.yml', 'experiments/core-ui-test.mjs', 'experiments/core-ui-v2.py', 'experiments/core-ui.js', 'experiments/core-ui.html']
 permissions:
   contents: read
   actions: read
