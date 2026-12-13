@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {minimaxRegret} from './scenario-regret-v117.test.mjs';
+export function budgetedRegret(actions,scenarios,budget){if(!Number.isFinite(budget)||budget<0||!Array.isArray(actions)||actions.length>32||actions.some(a=>!a||typeof a.id!=='string'||!Number.isFinite(a.cost)||a.cost<0)||new Set(actions.map(a=>a.id)).size!==actions.length||!Array.isArray(scenarios)||scenarios.some(s=>!Array.isArray(s)||s.length!==actions.length||s.some(v=>!Number.isFinite(v))))throw Error('bounds');const i=actions.map((a,i)=>a.cost<=budget?i:-1).filter(i=>i>=0);if(!i.length)return {recommendation:null,regrets:[],authority:false};return minimaxRegret(i.map(j=>actions[j].id),scenarios.map(s=>i.map(j=>s[j])))}
+test('unaffordable alternative removed',()=>assert.equal(budgetedRegret([{id:'a',cost:1},{id:'b',cost:3}],[[1,9],[2,9]],1).recommendation,'a'));
+test('no feasible action abstains',()=>assert.equal(budgetedRegret([{id:'a',cost:2}],[[1],[1]],1).recommendation,null));
+test('invalid cost rejected',()=>assert.throws(()=>budgetedRegret([{id:'a',cost:-1}],[[1],[1]],1)));
