@@ -1,0 +1,68 @@
+name: Local private Genesis browser V111 frozen model and storage integrity
+on:
+  push:
+    branches: ['experiment/genesis-cognitive-interface']
+    paths: ['.github/workflows/local-private-browser-v111.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  private-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 26f346c897a63165d6e06a7b6482c31c13f85486
+          path: voice-source
+      - uses: actions/checkout@v4
+        with:
+          ref: 50781320ae236ed3810fe84b78ac19316b3e6100
+          path: cognitive-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install onnx==1.17.0
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-v113-synthetic-checkpoints
+          run-id: 49051018900
+          github-token: ${{ github.token }}
+          path: /tmp/v113
+      - run: |
+          python voice-source/genesis/export_dialogue_v104.py /tmp/dialogue104
+          python voice-source/genesis/export_direction_v107.py /tmp/dialogue104
+          PYTHONPATH="$PWD/voice-source/genesis" python integration/export_frozen_mixed_v110.py /tmp/v113 /tmp/mixed
+          cp /tmp/mixed/mixed.onnx /tmp/dialogue104/uncertainty.onnx
+          node -e "const fs=require('fs');fs.writeFileSync('/tmp/dialogue104/uncertainty.json',JSON.stringify({vocab:JSON.parse(fs.readFileSync('/tmp/mixed/mixed.json','utf8')).vocab}))"
+          node cognitive-source/experiments/export-snapshots-v49.mjs > /tmp/snapshots.jsonl
+          MODEL_DIR=/tmp/dialogue104 SNAPSHOT_FILE=/tmp/snapshots.jsonl node --test integration/private_release_v107.test.mjs
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.51.0 onnxruntime-web@1.20.1
+          npx playwright install --with-deps chromium
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.2.6
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.39.2
+      - run: |
+          mkdir /tmp/genesis-local
+          cd /tmp/genesis-local
+          supabase init
+          supabase migration new prototype_fixture
+          cp "$GITHUB_WORKSPACE/integration/local_shared_project_fixture_v111.sql" supabase/migrations/*_prototype_fixture.sql
+          supabase start
+      - run: |
+          cd /tmp/genesis-local
+          supabase status -o env > /tmp/genesis-local.env
+          set -a
+          . /tmp/genesis-local.env
+          set +a
+          cd "$GITHUB_WORKSPACE"
+          MODEL_DIR=/tmp/dialogue104 SNAPSHOT_FILE=/tmp/snapshots.jsonl VOICE_DIR="$PWD/voice-source/genesis" node --test integration/local_private_browser_v111.test.mjs
+      - if: always()
+        run: |
+          if test -d /tmp/genesis-local; then cd /tmp/genesis-local && supabase stop --no-backup; fi
