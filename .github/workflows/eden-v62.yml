@@ -1,4 +1,4 @@
-name: eden-v62b
+name: eden-v62c
 on:
   push:
     branches: ['experiment/eden-v15']
@@ -33,12 +33,12 @@ jobs:
           run-id: 49134168469
           github-token: ${{ github.token }}
           path: /tmp/v61
-      - run: python -m py_compile experiments/games/eden/ordered_episodes_v62.py
+      - run: python -m py_compile experiments/games/eden/ordered_episodes_v62c.py
       - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
-      - run: python experiments/games/eden/ordered_episodes_v62.py /tmp/v39c /tmp/v43 /tmp/v61 /tmp/v62
+      - run: python experiments/games/eden/ordered_episodes_v62c.py /tmp/v39c /tmp/v43 /tmp/v61 /tmp/v62
 
       - uses: actions/upload-artifact@v4
         with:
-          name: eden-v62-focus
+          name: eden-v62c-focus
           path: /tmp/v62
           retention-days: 30
