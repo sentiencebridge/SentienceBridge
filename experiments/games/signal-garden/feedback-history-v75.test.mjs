@@ -1,0 +1,1 @@
+import {suggest} from './feedback-history-v75.mjs';import test from 'node:test';import assert from 'node:assert/strict';test('avoid replaying recently selected worlds',()=>{const a=suggest(17,'medium','just_right');assert(a);const b=suggest(17,'medium','just_right',[a.seed]);assert(b);assert.notEqual(a.seed,b.seed);assert.equal(b.telemetry,false);});
