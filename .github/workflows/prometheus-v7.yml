@@ -1,0 +1,50 @@
+name: Prometheus V7 staged online allocation
+on:
+  push:
+    branches: ['experiment/prometheus-v1-concept-induction']
+    paths: ['.github/workflows/prometheus-v7.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: prometheus-v7
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 25f15adb8e2f8216a0a5fc54051c86798301887c
+          path: ethos-source
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: prometheus-v1-evidence
+          run-id: 49176905179
+          github-token: ${{ github.token }}
+          path: /tmp/prometheus-v1
+      - uses: actions/download-artifact@v4
+        with:
+          name: prometheus-v4-evidence
+          run-id: 49178719803
+          github-token: ${{ github.token }}
+          path: /tmp/prometheus-v7
+      - run: |
+          set -e
+          python3 -m py_compile experiments/prometheus/hierarchy-v7.py
+          sha256sum /tmp/prometheus-v1/library.json > /tmp/library.sha256
+          node experiments/prometheus/verify-concepts-v1.mjs "$PWD/ethos-source/experiments/ethos/request-binding-v117.test.mjs" /tmp/prometheus-v1
+          node experiments/prometheus/verify-hierarchy-v3.mjs "$PWD/ethos-source/experiments/ethos/request-binding-v117.test.mjs" /tmp/prometheus-v7
+          python3 experiments/prometheus/hierarchy-v7.py evaluate /tmp/prometheus-v1 /tmp/prometheus-v7
+          sha256sum -c /tmp/library.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prometheus-v7-evidence
+          path: /tmp/prometheus-v7
+          retention-days: 30
