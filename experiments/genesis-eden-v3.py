@@ -1,5 +1,5 @@
 """V131: frozen checkpoint memory stress test with fixed update budget and frozen gate."""
-import torch,sys,pathlib,hashlib,json,copy
+import torch,sys,pathlib,hashlib,json,copy,random
 from torch import nn
 from torch.nn import functional as F
 torch.set_num_threads(2)
