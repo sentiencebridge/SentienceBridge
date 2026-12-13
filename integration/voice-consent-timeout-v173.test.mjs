@@ -1,0 +1,7 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {epochConsent} from './voice-consent-owner-epoch-v172.test.mjs';
+// Explicit consent expires according to a host clock; no capture until another gate is created.
+export function expiringConsent(opts,doc,win,subscribe,readOwner,clock,ttl=30000){if(!Number.isFinite(ttl)||ttl<=0||ttl>60000)throw Error('ttl');const g=epochConsent(opts,doc,win,subscribe,readOwner);let granted=null;return Object.freeze({grant(){if(!g.grant())return false;granted=clock();return true},start(){const now=clock();if(!Number.isFinite(now)||!Number.isFinite(granted)||now<granted||now-granted>=ttl){g.dispose();return false}return g.start()},stop:()=>g.stop(),dispose:()=>g.dispose()})}
+function setup(){let now=0,starts=0;class R{constructor(){this.processLocally=false}start(){starts++}abort(){}}const doc=new EventTarget(),win=new EventTarget();doc.visibilityState='visible';const g=expiringConsent({Recognition:R,lang:'en-US',ready:true,secure:true,visible:true},doc,win,()=>()=>{},()=>({authorized:true,epoch:'e'}),()=>now,100);return {g,advance:n=>now=n,starts:()=>starts}}
+test('expired consent cannot start',()=>{const x=setup();assert(x.g.grant());x.advance(100);assert(!x.g.start());assert.equal(x.starts(),0)});
+test('fresh consent works',()=>{const x=setup();assert(x.g.grant());x.advance(99);assert(x.g.start());assert.equal(x.starts(),1);x.g.dispose()});
+test('clock rollback fails closed',()=>{const x=setup();x.g.grant();x.advance(-1);assert(!x.g.start())});
