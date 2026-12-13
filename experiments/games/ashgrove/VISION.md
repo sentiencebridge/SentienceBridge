@@ -7,3 +7,5 @@ V36: ten weapon families, combat-style gates and weapon mastery, starter class a
 V37 adds fishing, cooking, farming, meaningful bounded weapon mastery damage, quest acceptance/progress/one-time reward and NPC event memory. A loopback HTTP room prototype authenticates per-player commands and enforces one movement input per authoritative tick. Not integrated multiplayer gameplay or an internet service. Future Genesis/Cognitive Lab/Eden model adapters must operate through validated quest proposals; current director is deterministic.
 
 V38: bounded online contextual linear quest ranking using player acceptance outcomes, local persistent preference memory (not trusted for rewards), alchemy and fletching, two-player shared ward objective over loopback. Not yet integrated Genesis/Eden or public networking. Existing quest validator retains sole authority.
+
+V38b: weapon-specific refinement tiers with resource consumption, mastery and smithing requirements, capped damage; browser-only packaging while Android dependencies are rate-limited.
