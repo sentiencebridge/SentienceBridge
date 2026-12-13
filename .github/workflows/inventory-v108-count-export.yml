@@ -12,3 +12,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node --test experiments/enterprise/count-export-v108.test.mjs
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {exportWarehouseCounts} from './experiments/enterprise/count-export-v108.mjs';
+          const csv='product,serial,location\n00036000291452,0007,A\n';
+          const r=exportWarehouseCounts([{warehouse:'W1',csv},{warehouse:'W2',csv}]);
+          assert.equal(r.rows.length,2);
+          assert.deepEqual(r.rows[0],['W1','00036000291452','0007','A','duplicate_review']);
+          assert.equal(r.rows[1][0],'W2');
+          assert.equal(r.adjustment_allowed,false);
+          assert.throws(()=>exportWarehouseCounts([{warehouse:'=1',csv}]));
+          assert.throws(()=>exportWarehouseCounts([{warehouse:'W1',csv:csv.replace('0007','=7')}]));
+          console.log('6 multiwarehouse export and recount checks passed');
+          JS
