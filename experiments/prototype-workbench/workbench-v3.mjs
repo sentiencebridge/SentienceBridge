@@ -3,7 +3,7 @@ import {cameraScanner} from './modules/inventory/experiments/enterprise/camera-s
 import {newGame,move} from './modules/signal/experiments/games/signal-garden/engine.mjs';
 import {choices} from './modules/signal/experiments/games/signal-garden/difficulty-catalog-v71.mjs';
 import {solve} from './modules/signal/experiments/games/signal-garden/solver-v2.mjs';
-import {fresh,tick,attack,interact,explore,heal,LANDMARKS,chooseClass,craft,equipWeapon,classAbility} from './modules/ash/experiments/games/ashgrove/engine-v41.mjs';
+import {fresh,tick,attack,interact,explore,heal,LANDMARKS,chooseClass,craft,equipWeapon,classAbility,gather} from './modules/ash/experiments/games/ashgrove/engine-v41.mjs';
 import {questProgress} from './modules/ash/experiments/games/ashgrove/quest-save-v54.mjs';
 import {restoreQuest} from './modules/ash/experiments/games/ashgrove/quest-restore-v55.mjs';
 import {robustPlan} from './modules/cognitive/experiments/robust-planning-v114.mjs';
@@ -39,6 +39,8 @@ bind('save-garden',()=>{try{localStorage.setItem('sb-garden-v3',JSON.stringify({
 bind('restore-garden',()=>{try{const r=JSON.parse(localStorage.getItem('sb-garden-v3'));if(!r||!Array.isArray(r.history)||r.history.length>4096||r.history.some(d=>!Object.values(keys).includes(d)))throw Error('save');g=r.history.reduce(move,newGame(r.seed));history=r.history.slice();drawGarden();}catch{set('signal-status','No valid garden save');}});
 bind('contrast',()=>$('garden').classList.toggle('contrast'));
 bind('choose-class',()=>{const ok=chooseClass(s,$('ash-class').value);set('ash-feedback',ok?'Class chosen':'Class cannot be changed in this expedition');drawAsh();});
+bind('ash-gather-wood',()=>{const ok=gather(s,'wood');set('ash-feedback',ok?'Gathered wood':'No wood within reach');drawAsh();});
+bind('ash-gather-ore',()=>{const ok=gather(s,'ore');set('ash-feedback',ok?'Mined ore':'No ore within reach');drawAsh();});
 bind('ash-equip',()=>{const ok=equipWeapon(s,$('ash-weapon').value);set('ash-feedback',ok?'Weapon equipped':'Weapon unavailable at your current level');drawAsh();});
 bind('ash-ability',()=>{const ok=classAbility(s);set('ash-feedback',ok?'Class ability activated':'Ability unavailable: check cooldown, resources and nearby targets');drawAsh();});
 bind('ash-dodge',()=>{dodgeNext=!dodgeNext;set('ash-feedback',dodgeNext?'Dodge on next directional move (25 stamina)':'Dodge cancelled');drawAsh();});
