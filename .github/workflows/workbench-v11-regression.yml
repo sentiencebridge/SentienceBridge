@@ -1,0 +1,46 @@
+name: Workbench V11 isolated regression
+on:
+  push:
+    branches: ['experiment/core-product-boundary-v1']
+    paths: ['.github/workflows/workbench-v11-regression.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node experiments/prototype-workbench/check-wiring.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: f2bfd95ecfd4cc6f2d120f6baa3b80e0d9ccded9
+          path: cognitive
+          persist-credentials: false
+      - run: node --test cognitive/experiments/scenario-repair-v122.test.mjs cognitive/experiments/scenario-sequence-v121.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: d50c636f3f8062a87906509b65057d65de919c36
+          path: ethos
+          persist-credentials: false
+      - run: node --test ethos/experiments/ethos/audit-quorum-v119.test.mjs ethos/experiments/ethos/approval-ledger-v118.test.mjs ethos/experiments/ethos/replay-boundary-v116.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 9bbc479340dfb339ffdb3af45d9a7017ea091df0
+          path: inventory
+          persist-credentials: false
+      - run: node --test inventory/experiments/enterprise/recount-review-batch-v121.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: aff8e778871962171c0bbcd48b1b38cddca37d0e
+          path: signal
+          persist-credentials: false
+      - run: node --test signal/experiments/games/signal-garden/session-recovery-v87.test.mjs signal/experiments/games/signal-garden/session-disposal-v86.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 5a00648352112d0d62d9381d6c1c0952355a4cf6
+          path: athena
+          persist-credentials: false
+      - run: node --test athena/integration/owner-voice-v160.test.mjs athena/integration/voice-*.test.mjs
