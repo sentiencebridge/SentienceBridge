@@ -1,0 +1,7 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {checkScope} from './scoped-attestation-v114.test.mjs';import {generateKeyPairSync,sign,createHash} from 'node:crypto';
+// Policy supplied by trusted host. Reject revoked, expired, or out-of-scope signing keys.
+export function policyCheck(records,attestations,policies,scope,now){if(!(policies instanceof Map)||!Array.isArray(attestations)||attestations.length>64||!Number.isFinite(now))return false;const keys=new Map();for(const a of attestations){const p=policies.get(a?.signer);if(!p||p.revoked!==false||!Number.isFinite(p.from)||!Number.isFinite(p.until)||now>p.until||a.verifiedAt<p.from||a.verifiedAt>p.until||!Array.isArray(p.scopes)||!p.scopes.includes(scope))return false;keys.set(a.signer,p.key)}return checkScope(records,attestations,keys,scope,now)}
+const {publicKey,privateKey}=generateKeyPairSync('ed25519');const r={id:'a',content:'evidence'},a={id:'a',sourceGroup:'s',verifiedAt:12,digest:createHash('sha256').update(r.content).digest('hex'),scope:'lab',signer:'k'};a.signature=sign(null,Buffer.from(JSON.stringify([a.id,a.sourceGroup,a.verifiedAt,a.digest,a.scope])),privateKey).toString('base64');const p={key:publicKey,from:10,until:20,revoked:false,scopes:['lab']};
+test('current scoped key accepted',()=>assert(policyCheck([r],[a],new Map([['k',p]]),'lab',13)));
+test('revocation fails closed',()=>assert(!policyCheck([r],[a],new Map([['k',{...p,revoked:true}]]),'lab',13)));
+test('expired key fails closed',()=>assert(!policyCheck([r],[a],new Map([['k',p]]),'lab',21)));
