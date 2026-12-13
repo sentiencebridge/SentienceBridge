@@ -1,0 +1,39 @@
+name: Genesis G3 independent browser integration
+on:
+  push:
+    branches: ['experiment/ethos-v1']
+    paths: ['.github/workflows/genesis-g3-browser.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-v149-g3
+          run-id: 49138760754
+          github-token: ${{ github.token }}
+          path: /tmp/g3
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install onnx==1.17.0
+      - run: python genesis/export_g3.py /tmp/g3 /tmp/g3-web
+      - run: npm install --no-save --no-package-lock playwright@1.51.0 onnxruntime-web@1.20.1
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          cp genesis/g3-preview.html /tmp/g3-web/index.html
+          cp genesis/g3-runtime.mjs genesis/g3-page.mjs /tmp/g3-web/
+          cp node_modules/onnxruntime-web/dist/ort.min.js /tmp/g3-web/
+          cp node_modules/onnxruntime-web/dist/ort-wasm* /tmp/g3-web/
+          node genesis/test_g3_browser.mjs /tmp/g3-web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-g3-local-browser
+          path: /tmp/g3-web
+          retention-days: 30
