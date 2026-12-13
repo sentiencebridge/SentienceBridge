@@ -62,7 +62,9 @@ try {
  const mixed=await Promise.all([p.request.post(origin+'/infer',{headers:{Origin:origin,'X-Local-Token':token},data:{operation:'eden',initial:2,updates:[1,0]}}),p.request.post(origin+'/infer',{headers:{Origin:origin,'X-Local-Token':'invalid'},data:{operation:'eden',initial:1,updates:[2]}})]);
  assert.equal(mixed[0].status(),200);assert.equal((await mixed[0].json()).current_prediction,0);assert.equal(mixed[1].status(),403);
  assert.deepEqual(await submit('mem','mem-out'),m);
+ const mobile=await b.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true});
+ try{await mobile.goto(origin+'/');await mobile.locator('#gen').tap();await mobile.locator('#gen-out').filter({hasText:g.answer}).waitFor({state:'visible'});assert(await mobile.locator('#gen-out').isVisible());}finally{await mobile.close();}
  assert.equal(errors.length,0);
  await p.screenshot({path:'/tmp/core-ui.png',fullPage:true});
- console.log('Neural core browser: real language, memory, Omega prediction, invalid input, recovery, missing/wrong token, cross-origin, oversized and malformed request rejection, unsupported operation, reload, desktop keyboard interaction, unsupported vocabulary and memory bounds including 128 writes, concurrent independent memory requests, invalid types and duplicate reasoning observations, unauthenticated separate context, concurrent invalid-token rejection, mixed authorized and unauthorized requests, recovery and CSP passed');
+ console.log('Neural core browser: real language, memory, Omega prediction, invalid input, recovery, missing/wrong token, cross-origin, oversized and malformed request rejection, unsupported operation, reload, desktop keyboard interaction, unsupported vocabulary and memory bounds including 128 writes, concurrent independent memory requests, invalid types and duplicate reasoning observations, unauthenticated separate context, concurrent invalid-token rejection, mixed authorized and unauthorized requests, mobile touch inference, recovery and CSP passed');
 }finally{await b.close();}
