@@ -1,0 +1,2 @@
+import {parse} from './inventory-engine-v15.mjs';
+export function exportCounts(chunks){if(!Array.isArray(chunks)||chunks.length>16)throw Error('limit');const rows=chunks.flatMap(parse);if(rows.length>16000)throw Error('limit');return {version:108,fields:['product','serial','location'],rows,adjustment_allowed:false};}
