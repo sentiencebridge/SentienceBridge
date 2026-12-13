@@ -1,0 +1,30 @@
+name: Genesis V128b distribution retrieval
+on:
+  push:
+    branches: ['experiment/ethos-v1']
+    paths: ['.github/workflows/genesis-v128b-semantic.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-v127-semantic
+          run-id: 49097845817
+          github-token: ${{ github.token }}
+          path: /tmp/v127
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python genesis/semantic_overlap_v128b.py /tmp/v127 /tmp/v128b
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-v128b-semantic
+          path: /tmp/v128b
+          retention-days: 30
