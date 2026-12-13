@@ -1,0 +1,41 @@
+name: private-hosting-v116-local-release
+on:
+  push:
+    branches: ['experiment/genesis-cognitive-interface']
+    paths: ['.github/workflows/private-hosting-v116-local-release.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-v121-browser-memory
+          run-id: 49057632695
+          github-token: ${{ github.token }}
+          path: /tmp/v121-release
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.39.2
+      - run: |
+          mkdir /tmp/genesis-policy-local
+          cd /tmp/genesis-policy-local
+          supabase init
+          supabase migration new prototype_fixture
+          cat "$GITHUB_WORKSPACE/integration/hosting_policy_candidate_v114.sql" "$GITHUB_WORKSPACE/integration/local_policy_fixture_v114.sql" > supabase/migrations/*_prototype_fixture.sql
+          supabase start
+      - run: |
+          cd /tmp/genesis-policy-local
+          supabase status -o env > /tmp/genesis-local.env
+          set -a
+          . /tmp/genesis-local.env
+          set +a
+          cd "$GITHUB_WORKSPACE"
+          MODEL_DIR=/tmp/v121-release node --test integration/local_release_v116.test.mjs
+      - if: always()
+        run: |
+          if test -d /tmp/genesis-policy-local; then cd /tmp/genesis-policy-local && supabase stop --no-backup; fi
