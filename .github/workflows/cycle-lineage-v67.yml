@@ -1,0 +1,14 @@
+name: cycle-lineage-v67
+on:
+  push:
+    branches: ['experiment/cognitive-integrated-cycle']
+    paths: ['.github/workflows/cycle-lineage-v67.yml']
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test experiments/selective-calibration-v40.test.mjs experiments/proposal-resolution-v66.test.mjs experiments/group-calibration-v67.test.mjs
