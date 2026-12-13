@@ -1,0 +1,25 @@
+"""V98: append-only review history with externally pinned head. Never grants authority."""
+from research_review_v97 import context_pin,verify_context,receipt,digest,checksum
+import json,tempfile,pathlib
+def link(items,context,previous):
+ pin=context_pin(items,context)
+ if pin is None or type(previous) is not str or len(previous)!=64:return None
+ return dict(context=context,previous=previous,pin=pin,head=checksum(dict(previous=previous,pin=pin,authority=False)),authority=False)
+def verify_chain(history,expected):
+ if type(history) is not list or not 1<=len(history)<=8:return False
+ prior='0'*64
+ try:
+  for row in history:
+   items,context,rows,root,record=row
+   fresh=link(items,context,prior)
+   if fresh is None or fresh!=record or not verify_context(items,record['pin'],context,rows,root):return False
+   prior=record['head']
+  return prior==expected
+ except (TypeError,ValueError,KeyError):return False
+if __name__=='__main__':
+ with tempfile.TemporaryDirectory() as d:
+  p=pathlib.Path(d);rows=[]
+  for n,c,parents in [('A','supported',[]),('B','disputed',['A']),('C','supported',[])]:
+   (p/n).write_bytes(n.encode());rows.append(dict(id=n,sha256=digest(n.encode()),parents=parents,claim=c))
+  a=receipt(rows,p);r1=link([a],'review-A','0'*64);r2=link([a],'review-B',r1['head']);history=[([a],'review-A',rows,p,r1),([a],'review-B',rows,p,r2)];assert verify_chain(history,r2['head']);assert not verify_chain(history[::-1],r2['head']);assert not verify_chain(history[:1],r2['head']);assert not verify_chain(history,'0'*64)
+ print(json.dumps(dict(protocol='ethos-v98-pinned-review-chain',passed=True,authority=False)))
