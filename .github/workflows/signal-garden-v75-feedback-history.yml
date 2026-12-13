@@ -21,3 +21,8 @@ jobs:
           assert.equal(suggest(17,'medium','just_right',history),null);
           console.log('Invalid seeds rejected; eight unique suggestions and bounded exhaustion verified');
           JS
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';import {nextProgress} from './experiments/games/signal-garden/progression-v76.mjs';
+          const a={seed:17,tier:'medium'};assert.equal(nextProgress({...a,feedback:['too_easy']}).challenge.tier,'medium');assert.equal(nextProgress({...a,feedback:['too_easy','too_easy']}).challenge.tier,'hard');assert.equal(nextProgress({...a,feedback:['too_easy','too_hard']}).challenge.tier,'medium');assert.equal(nextProgress({...a,feedback:['too_hard','too_hard'],adaptive:false}).challenge.tier,'medium');assert.equal(nextProgress({...a,override:'easy',feedback:['too_easy','too_easy']}).challenge.tier,'easy');assert.equal(nextProgress(a).telemetry,false);console.log('6 player-controlled progression checks passed');
+          JS
