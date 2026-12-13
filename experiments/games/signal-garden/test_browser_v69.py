@@ -15,6 +15,8 @@ try:
         page.route('**/*',guard);page.on('pageerror',lambda e:errors.append(str(e)))
         page.goto(base+'v69.html');expect(page.locator('#status')).to_have_text('0/3 seeds recovered · 0 moves')
         assert page.locator('#board span').count()==81
+        expected=page.evaluate("new Date().toISOString().slice(0,10).replaceAll('-','')")
+        page.locator('#daily-seed').click();expect(page.locator('#seed')).to_have_value(expected);expect(page.locator('#daily-seed-status')).to_contain_text('current world unchanged');expect(page.locator('#status')).to_have_text('0/3 seeds recovered · 0 moves');page.locator('#seed').fill('17')
         page.locator('#checkpoint-start').click();expect(page.locator('#checkpoint-expedition-result')).to_contain_text('Checkpoint stage 1/3')
         route=page.evaluate("""async()=>{const {newGame}=await import('./engine.mjs');const {solve}=await import('./solver-v2.mjs');return solve(newGame(17));}""")
         for d in route:page.locator(f'[data-dir="{d}"]').click()
