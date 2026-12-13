@@ -29,3 +29,8 @@ jobs:
           const a={id:'a',parents:[],observedAt:5},b={id:'b',parents:[],observedAt:6},c={id:'c',parents:['a'],observedAt:7};const claims=[{id:'b',position:'support'},{id:'c',position:'support'}];
           assert.equal(temporalReview([a,b,c],claims,8).reviewRequired,false);assert.equal(temporalReview([a,b,{...c,observedAt:4}],claims,8).reviewRequired,true);assert.equal(temporalReview([a,b,{...c,parents:['missing']}],claims,8).reviewRequired,true);assert.equal(temporalReview([a,b,{...c,parents:['a','a']}],claims,8).reviewRequired,true);assert.equal(temporalReview([a,{...b,parents:['c'],observedAt:7},{...c,parents:['b']}],claims,8).reviewRequired,true);console.log('5 temporal provenance and cycle checks passed');
           JS
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';import {domainReview} from './experiments/ethos/source-domains-v109.mjs';
+          const a={id:'a',parents:[],observedAt:10,sourceGroup:'publisher'},b={id:'b',parents:[],observedAt:11,sourceGroup:'publisher'},c=[{id:'a',position:'support'},{id:'b',position:'support'}];assert.equal(domainReview([a,b],c,12).reviewRequired,true);assert.equal(domainReview([a,{...b,sourceGroup:'independent'}],c,12).reviewRequired,false);assert.equal(domainReview([a,{...b,sourceGroup:undefined}],c,12).reviewRequired,true);assert.equal(domainReview([a,b],[c[0],{...c[1],position:'oppose'}],12).reviewRequired,true);console.log('4 source-group independence and conflict checks passed');
+          JS
