@@ -1,0 +1,39 @@
+name: Genesis V122 raw memory
+on:
+  push:
+    branches: ['experiment/ethos-v1']
+    paths: ['.github/workflows/genesis-v122-memory.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  memory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-v121-memory
+          run-id: 49056674958
+          github-token: ${{ github.token }}
+          path: /tmp/v121
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-v120b-context-checkpoints
+          run-id: 49055313390
+          github-token: ${{ github.token }}
+          path: /tmp/v120b
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python genesis/raw_memory_v122.py /tmp/v121 /tmp/v120b /tmp/v122 | tee /tmp/v122.jsonl
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-v122-raw-memory
+          path: |
+            /tmp/v122/*.pt
+            /tmp/v122.jsonl
+          retention-days: 30
