@@ -58,3 +58,8 @@ jobs:
           assert.throws(()=>g.observe('unknown','trade',1));
           console.log('9 versioned NPC isolation, combat intent, and fallback checks passed');
           JS
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';import {expedition} from './experiments/games/ashgrove/expedition-v52.mjs';import {LANDMARKS} from './experiments/games/ashgrove/engine-v41.mjs';
+          const e=expedition(),s=e.state;assert.equal(await e.talk('mira'),null);Object.assign(s.player,{x:s.npc.x,z:s.npc.z});assert.equal((await e.talk('mira')).intent,'offer_quest');assert.equal(e.quest(),true);assert.equal(s.npc.quest,'active');const l=LANDMARKS[0];Object.assign(s.player,{x:l.x,z:l.z});assert.equal(e.explore(),l.id);assert.equal(e.explore(),null);Object.assign(s.player,{x:s.npc.x,z:s.npc.z});s.player.xp.cooking=50;const gold=s.player.gold;assert.equal(e.guild('provisioner'),true);assert.equal(s.player.gold,gold+12);assert.equal(e.guild('provisioner'),false);assert.deepEqual(e.ledger(),['provisioner']);const enemy=s.enemies[0];Object.assign(s.player,{x:enemy.x,z:enemy.z});assert.equal(e.attack(),true);assert(enemy.hp<enemy.max);console.log('12 exploration, combat, quest, dialogue and progression checks passed');
+          JS
