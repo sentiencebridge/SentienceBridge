@@ -1,0 +1,14 @@
+name: Cognitive V102 noisy witness and shift
+on:
+  push:
+    branches: ['experiment/cognitive-v102-noisy-witness']
+    paths: ['.github/workflows/cognitive-v102.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node experiments/integrated-evidence-v102.mjs
