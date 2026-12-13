@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {countGTIN} from './gtin-count-v106.mjs';
+test('equivalent GTIN representations flag the same serial across locations',()=>{const a=countGTIN([],'036000291452','0007','A');const b=countGTIN(a.rows,'00036000291452','0007','B');assert.equal(b.duplicate,true);assert.equal(b.rows[0].serial,'0007');assert.equal(b.adjustment_allowed,false);assert.throws(()=>countGTIN(a.rows,'036000291453','0008','A'));});
