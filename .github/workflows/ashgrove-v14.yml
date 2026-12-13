@@ -1,0 +1,14 @@
+name: ashgrove-v14
+on:
+  push:
+    branches: ['experiment/ashgrove-rpg-v1']
+    paths: ['.github/workflows/ashgrove-v14.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test experiments/games/ashgrove/npc-v11.test.mjs experiments/games/ashgrove/npc-v14.test.mjs
