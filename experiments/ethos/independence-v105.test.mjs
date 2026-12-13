@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {groups} from './independence-v105.mjs';
+test('shared and bridging sources count as one evidence group',()=>{const r=[{id:'a',parents:[]},{id:'b',parents:[]},{id:'c',parents:['a']},{id:'d',parents:['a','b']},{id:'e',parents:[]}];const g=groups(r,['a','b','c','d','e']);assert.equal(g.length,2);assert(g.some(x=>x.members.length===4));assert.throws(()=>groups(r,['missing']));});
