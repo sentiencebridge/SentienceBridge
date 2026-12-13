@@ -1,0 +1,14 @@
+name: athena-v148-lease-guard
+on:
+  push:
+    branches: ['experiment/athena-v148-lease-guard']
+    paths: ['.github/workflows/athena-v148-lease-guard.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test integration/lease-guard-v148.test.mjs
