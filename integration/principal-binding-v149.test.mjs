@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {privateInterface} from './principal-binding-v149.mjs';
+test('cross-principal access fails and authentication is checked again before response',async()=>{const auth=new Map([['a','owner'],['b','other']]);const x=privateInterface(async c=>auth.get(c));assert(await x.start('a','s'));assert.equal(await x.turn('b','s',()=>42),null);assert.equal(await x.revoke('b','s'),false);assert.equal(await x.turn('a','s',()=>{auth.delete('a');return 'private';}),null);});
