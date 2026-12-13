@@ -1,0 +1,14 @@
+name: cycle-game-v39
+on:
+  push:
+    branches: ['experiment/enterprise-games-v1']
+    paths: ['.github/workflows/cycle-game-v39.yml']
+permissions:
+  contents: read
+jobs:
+  game:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test experiments/games/signal-garden/adaptive-explanation-v37.test.mjs experiments/games/signal-garden/adaptive-explanation-v38.test.mjs experiments/games/signal-garden/adaptive-explanation-v39.test.mjs
