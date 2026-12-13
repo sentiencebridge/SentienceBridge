@@ -1,0 +1,6 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {budgetedRegret} from './scenario-budget-v118.test.mjs';
+// Preserve alternatives and provenance; only explicit bounded scenario weights can change rankings.
+export function outcomePlan(actions,scenarios,budget,weights){if(!Array.isArray(weights)||weights.length!==scenarios.length||weights.some(x=>!Number.isFinite(x)||x<0||x>1)||Math.abs(weights.reduce((a,b)=>a+b,0)-1)>1e-8)throw Error('weights');const robust=budgetedRegret(actions,scenarios,budget);const feasible=actions.map((a,i)=>({a,i})).filter(x=>x.a.cost<=budget);const expected=feasible.map(({a,i})=>({id:a.id,utility:scenarios.reduce((sum,s,j)=>sum+s[i]*weights[j],0)})).sort((a,b)=>b.utility-a.utility);return {robust:robust.recommendation,expected:expected.length&&(!expected[1]||expected[0].utility>expected[1].utility)?expected[0].id:null,authority:false}}
+test('exposes expected versus robust divergence',()=>assert.deepEqual(outcomePlan([{id:'a',cost:1},{id:'b',cost:1}],[[9,5],[0,5]],1,[.9,.1]),{robust:'b',expected:'a',authority:false}));
+test('weight validation',()=>assert.throws(()=>outcomePlan([{id:'a',cost:1}],[[1],[1]],1,[.8,.8])));
+test('no affordable plan',()=>assert.equal(outcomePlan([{id:'a',cost:2}],[[1],[1]],1,[.5,.5]).expected,null));
