@@ -1,0 +1,27 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {snapshot} from './decision-snapshot-v49.mjs';
+import {rankCurrent} from './proposal-current-v63.mjs';
+import {reconcileProposal} from './proposal-resolution-v65.mjs';
+import {reconcileProposalV66} from './proposal-resolution-v66.mjs';
+test('queue displacement is not evidence resolution',()=>{
+ const a=Array.from({length:3},()=>({available:true,value:1}));
+ const snapshots=Array.from({length:10},(_,i)=>snapshot('case-'+i,1,[1,2,1],a,1));
+ const items=snapshots.map(s=>({snapshot:s,retained:s.digest}));
+ const heads=new Map(snapshots.map(s=>[s.body.id,s.digest]));
+ const top=rankCurrent(items,heads,8);
+ assert.equal(top.length,8);
+ const selected=items.map(x=>rankCurrent([x],heads,1)[0]).find(p=>p&&!top.some(t=>t.digest===p.digest));
+ assert.ok(selected);
+ assert.equal(reconcileProposal(selected,items,heads).status,'no_longer_current');
+ const result=reconcileProposalV66(selected,items,heads);
+ assert.equal(result.status,'still_requires_review');
+ assert.equal(result.review.max_external_calls,0);
+ assert.equal(result.review.requires_owner_approval,true);
+ assert.equal(result.authority,false);
+ const item=items.find(x=>rankCurrent([x],heads,1)[0]?.digest===selected.digest);
+ heads.delete(item.snapshot.body.id);
+ assert.equal(reconcileProposalV66(selected,items,heads).status,'no_longer_current');
+ assert.equal(reconcileProposalV66({...selected,question:'forged'},items,heads).status,'no_longer_current');
+ console.log('COGNITIVE_V66_QUEUE_DISPLACEMENT_PASS');
+});
