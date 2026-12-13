@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {SelfMonitor98} from './self-monitor-v98.mjs';
+test('confidence report precedes outcome and rejects forged or duplicate labels',()=>{const m=new SelfMonitor98(),r=m.predict(.9);assert.equal(r.confidence,.9);assert.ok(Object.isFrozen(r));assert.equal(m.feedback({...r},false),false);assert.ok(m.feedback(r,false));assert.equal(m.feedback(r,true),false);assert.ok(m.predict(.9).confidence<.9);});
+test('calibration can correct confidently wrong predictions without changing answer',()=>{const m=new SelfMonitor98();for(let i=0;i<200;i++)m.feedback(m.predict(.9),i%4===0);const r=m.predict(.9);assert.equal(r.choice,true);assert.ok(r.confidence<.6);});
