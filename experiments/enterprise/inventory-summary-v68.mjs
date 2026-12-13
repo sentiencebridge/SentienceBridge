@@ -1,0 +1,3 @@
+import {verifyReview} from './inventory-verify-v58.mjs';
+// Summary is only produced after original source verification, and never authorizes inventory edits.
+export async function verifiedSummary(report,e,a,b,m,subtle=globalThis.crypto?.subtle){if(!await verifyReview(report,e,a,b,m,subtle))return null;const counts={duplicate:0,recount_disagreement:0,coverage:0,consistent_discrepancy:0};for(const row of report.review_queue){if(!Object.hasOwn(counts,row.reason))return null;counts[row.reason]++;}return {status:'review_only',records:report.rows.length,review:report.review_queue.length,counts,adjustment_allowed:false};}
