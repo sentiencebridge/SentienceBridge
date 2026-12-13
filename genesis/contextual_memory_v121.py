@@ -13,7 +13,7 @@ class Memory(nn.Module):
  def __init__(self):
   super().__init__();self.cell=nn.GRUCell(7,24);self.focus=nn.GRUCell(5,24);self.read=nn.Linear(24,5);self.who=nn.Linear(24,4)
  def forward(self,x):
-  b,t,_=x.shape;h=x.new_zeros(b,4,24);f=x.new_zeros(b,24);out=[]
+  b,t,_=x.shape;h=torch.zeros(b,4,24,device=x.device);f=torch.zeros(b,24,device=x.device);out=[]
   for i in range(t):
    z=x[:,i];op=z[:,0].long();e=z[:,1].long();val=z[:,2].long()
    mask=F.one_hot(e,4).float();value=F.one_hot(val,5).float()
