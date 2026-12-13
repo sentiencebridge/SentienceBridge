@@ -1,0 +1,20 @@
+name: Ethos and Inventory V102 regressions
+on:
+  push:
+    branches: ['experiment/ethos-inventory-v102']
+    paths: ['.github/workflows/ethos-inventory-v102.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python experiments/ethos/research_review_v101.py && python experiments/ethos/research_review_v102.py
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python experiments/enterprise/test_inventory_browser_v101.py
