@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {observe} from './npc-observation-v46.mjs';import {plan} from './npc-plan-v47.mjs';
+test('NPC plan changes with observation and world constraints',()=>{const h=observe([],{kind:'trade',actor:'alder',tick:2});assert.equal(plan(h,'alder',3,{shopOpen:true}),'welcome_returning_customer');assert.equal(plan(h,'birch',3,{shopOpen:true}),'introduce');assert.equal(plan(h,'alder',3,{inCombat:true}),'seek_safety');assert.equal(plan(h,'alder',1,{shopOpen:true}),'introduce');});
