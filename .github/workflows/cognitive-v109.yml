@@ -1,0 +1,32 @@
+name: Cognitive V109 delayed feedback regression
+on:
+  push:
+    branches: ['experiment/cognitive-v109-delayed-calibration']
+    paths: ['.github/workflows/cognitive-v109.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cognitive-v109-delayed-calibration
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {estimate,decideFromHistory} from './experiments/delayed-calibration-v109.mjs';
+          const rows=Array.from({length:128},(_,i)=>({id:String(i),task:'t',predictedAt:i,labelAt:i+20,correct:true}));
+          const e={confidence:.95,independentGroups:2};
+          assert.equal(estimate(rows,'t',99).n,80);
+          assert.equal(decideFromHistory(e,rows,'t',99).decision,'abstain');
+          assert.equal(decideFromHistory(e,rows,'t',127,256).decision,'propose');
+          assert.equal(decideFromHistory(e,rows,'other',127,256).decision,'abstain');
+          assert.equal(decideFromHistory(e,rows,'t',1000,128).decision,'abstain');
+          assert.throws(()=>estimate([...rows,rows[0]],'t',127));
+          console.log('6 delayed-feedback and task-scope checks passed');
+          JS
