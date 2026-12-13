@@ -55,3 +55,9 @@ jobs:
           let allow=true;const calls=[];const a=createAthena({authenticate:async c=>allow&&c==='token'?'owner':'other',owner:'owner',infer:async r=>{calls.push(r);return 'answer';}});
           assert.equal(await a.start('product','x'),false);assert.equal(await a.start('token','x'),true);assert.equal(await a.invoke('product','x',{operation:'dialogue',input:'hello'}),null);assert.equal(await a.invoke('token','x',{operation:'memory',input:'hello'}),null);assert.equal(await a.invoke('token','x',{operation:'reason',input:'hello',scope:'product'}),null);assert.equal(calls.length,0);assert.equal(await a.invoke('token','x',{operation:'reason',input:'hello'}),'answer');assert.deepEqual(calls[0],{scope:'owner',operation:'reason',input:'hello',writeMemory:false,train:false});allow=false;assert.equal(await a.invoke('token','x',{operation:'reason',input:'hello'}),null);console.log('9 owner-only capability checks passed');
           JS
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';import {boundedAthena} from './integration/owner-rate-v154.mjs';
+          let release;const a=boundedAthena({authenticate:async c=>c==='owner'?'owner':null,owner:'owner',infer:()=>new Promise(r=>release=r)},{maxInFlight:1});
+          assert.equal(await a.start('owner','a'),true);assert.equal(await a.start('owner','b'),true);const p=a.invoke('owner','a',{operation:'dialogue',input:'hello'});while(!release)await new Promise(r=>setImmediate(r));assert.equal(await a.invoke('owner','b',{operation:'dialogue',input:'hello'}),null);assert.equal(await a.revoke('owner','a'),true);release('private');assert.equal(await p,null);assert.equal(await a.start('owner','c'),true);console.log('6 owner overload and revocation checks passed');
+          JS
