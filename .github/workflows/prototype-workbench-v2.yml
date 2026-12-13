@@ -1,0 +1,76 @@
+name: Prototype workbench V2 offline single-file acceptance
+on:
+  push:
+    branches: ['experiment/core-product-boundary-v1']
+    paths: ['.github/workflows/prototype-workbench-v2.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 747919abe7d01ebb59fbe62155c8542d93d34a6f
+          path: sources/inventory
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 831abca556fd2a8b42d5a36cc02b76ade3bcc60c
+          path: sources/signal
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e46006a466ae8d8375dcdce17f6eb289179c759b
+          path: sources/ash
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 6f4c451481e89aa6c07fa34dfd50833f674550ea
+          path: sources/cognitive
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 5d196b9f63e0dbdd414f5d9e9b6df0b95f1481d9
+          path: sources/ethos
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 8fd2fddf68aa5c2bdcabeac0cde19a52932fc0f3
+          path: sources/athena
+          persist-credentials: false
+      - run: |
+          mkdir -p /tmp/workbench/modules/{inventory,signal,ash,cognitive,ethos,athena}
+          cp experiments/prototype-workbench/{index.html,workbench.mjs} /tmp/workbench/
+          cp -r sources/inventory/experiments /tmp/workbench/modules/inventory/
+          cp -r sources/signal/experiments /tmp/workbench/modules/signal/
+          cp -r sources/ash/experiments /tmp/workbench/modules/ash/
+          cp -r sources/cognitive/experiments /tmp/workbench/modules/cognitive/
+          cp -r sources/ethos/experiments /tmp/workbench/modules/ethos/
+          cp -r sources/athena/integration /tmp/workbench/modules/athena/
+          printf '%s\n' 'Local synthetic experiment. Run python -m http.server 8765 from this folder, then open http://localhost:8765. No real owner credentials or private records.' > /tmp/workbench/README.txt
+          node --test experiments/product-boundary-v1.test.mjs
+      - run: |
+          mkdir -p /tmp/browser-test
+          cp experiments/prototype-workbench/browser-test.mjs /tmp/browser-test/
+          cd /tmp/browser-test
+          npm install --no-audit --no-fund playwright@1.51.1 esbuild@0.25.12
+          ./node_modules/.bin/esbuild /tmp/workbench/workbench.mjs --bundle --format=iife --outfile=/tmp/workbench/bundle.js
+          python -c 'from pathlib import Path; p=Path("/tmp/workbench"); html=(p/"index.html").read_text(); js=(p/"bundle.js").read_text().replace("</script", "<\\/script"); (p/"sentience-workbench.html").write_text(html.replace("<script type=\"module\" src=\"workbench.mjs\"></script>","<script>"+js+"</script>"))'
+          sed -i "s@http://127.0.0.1:8765/@file:///tmp/workbench/sentience-workbench.html@" browser-test.mjs
+          npx playwright install chromium --with-deps
+          node browser-test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prototype-workbench-v2
+          path: /tmp/workbench/sentience-workbench.html
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prototype-workbench-mobile-test
+          path: /tmp/workbench-mobile.png
+          retention-days: 30
