@@ -1,0 +1,8 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {generateKeyPairSync,sign,verify} from 'node:crypto';import {expiringReview} from './attestation-expiry-v112.test.mjs';
+// Trusted verifier keys supplied by host; signed attestations bind identity, group and observation time.
+const payload=a=>Buffer.from(JSON.stringify([a.id,a.sourceGroup,a.verifiedAt]));
+export function signedReview(records,claims,now,attestations,keys){const fail={reviewRequired:true,reason:'untrusted_attestation',authority:false};if(!Array.isArray(attestations)||attestations.length>64||!(keys instanceof Map))return fail;try{if(attestations.some(a=>!a||typeof a.signer!=='string'||typeof a.signature!=='string'||a.signature.length>256||!keys.has(a.signer)||!verify(null,payload(a),keys.get(a.signer),Buffer.from(a.signature,'base64'))))return fail;}catch{return fail;}return expiringReview(records,claims,now,attestations);}
+const {publicKey,privateKey}=generateKeyPairSync('ed25519'),keys=new Map([['test',publicKey]]);const r=[{id:'a',parents:[],observedAt:10},{id:'b',parents:[],observedAt:11}],c=r.map(x=>({id:x.id,position:'support'}));const attest=(id,sourceGroup)=>{const a={id,sourceGroup,verifiedAt:12,signer:'test'};return {...a,signature:sign(null,payload(a),privateKey).toString('base64')}};const a=[attest('a','one'),attest('b','two')];
+test('signed evidence accepted',()=>assert.equal(signedReview(r,c,13,a,keys).reviewRequired,false));
+test('tampered independence rejected',()=>assert.equal(signedReview(r,c,13,[a[0],{...a[1],sourceGroup:'invented'}],keys).reviewRequired,true));
+test('untrusted signer rejected',()=>assert.equal(signedReview(r,c,13,a,new Map()).reviewRequired,true));
