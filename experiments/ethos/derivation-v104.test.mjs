@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {roots} from './derivation-v104.mjs';
+test('shared roots collapse and invalid provenance fails closed',()=>{const a=[{id:'a',parents:[]},{id:'b',parents:['a']},{id:'c',parents:['a','b']}];assert.deepEqual(roots(a,'c'),['a']);assert.throws(()=>roots([{id:'a',parents:['a']}],'a'));assert.throws(()=>roots([{id:'a',parents:['b']}],'a'));});
