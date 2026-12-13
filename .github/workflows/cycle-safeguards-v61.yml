@@ -1,0 +1,26 @@
+name: cycle-safeguards-v61
+on:
+  push:
+    branches: ['experiment/ethos-v1']
+    paths: ['.github/workflows/cycle-safeguards-v61.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  safeguards:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python experiments/ethos/witness_dual_v61.py
+      - run: node --test experiments/enterprise/inventory-engine-v15.test.mjs experiments/enterprise/inventory-review-v18.test.mjs experiments/enterprise/inventory-review-v19.test.mjs experiments/enterprise/inventory-coverage-v30.test.mjs experiments/enterprise/inventory-metadata-v32.test.mjs experiments/enterprise/inventory-identity-v33.test.mjs experiments/enterprise/inventory-evidence-v35.test.mjs experiments/enterprise/inventory-provenance-v37.test.mjs experiments/enterprise/inventory-verify-v39.test.mjs experiments/enterprise/strict-text-v41.test.mjs experiments/enterprise/inventory-verify-v43.test.mjs experiments/enterprise/strict-json-v45.test.mjs experiments/enterprise/strict-json-v47.test.mjs experiments/enterprise/strict-json-v48.test.mjs experiments/enterprise/strict-json-v49.test.mjs experiments/enterprise/strict-json-v50.test.mjs experiments/enterprise/strict-json-v51.test.mjs experiments/enterprise/strict-json-v52.test.mjs experiments/enterprise/strict-json-v53.test.mjs experiments/enterprise/inventory-provenance-v54.test.mjs experiments/enterprise/inventory-verify-v56.test.mjs experiments/enterprise/inventory-verify-v57.test.mjs experiments/enterprise/inventory-verify-v58.test.mjs
+      - run: node --test experiments/enterprise/inventory-scale-v61.test.mjs
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python experiments/enterprise/test_inventory_browser_v55.py
+      - run: python experiments/enterprise/test_inventory_verifier_v58.py
+      - run: python experiments/enterprise/test_inventory_verifier_v59.py
+      - run: python experiments/enterprise/test_inventory_verifier_v60.py
