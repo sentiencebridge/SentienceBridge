@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {fresh} from './engine-v41.mjs';import {chooseConversation} from './relationship-v57.mjs';import {chooseExpedition,expeditionStatus,claimExpedition} from './expedition-choice-v59.mjs';
+function near(){const s=fresh();s.player.x=s.npc.x;s.player.z=s.npc.z;return s}
+test('trust gates choice and player cannot select both',()=>{const s=near();assert(!chooseExpedition(s,'scout'));chooseConversation(s,'listen');assert(chooseExpedition(s,'scout'));assert(!chooseExpedition(s,'defend'));assert(!claimExpedition(s));s.discoveries.push('fixture');const g=s.player.gold;assert(claimExpedition(s));assert.equal(s.player.gold,g+5);assert(!claimExpedition(s))});
+test('defense has distinct objective and no arena reward',()=>{const s=near();chooseConversation(s,'listen');assert(chooseExpedition(s,'defend'));assert(!expeditionStatus(s).ready);s.enemies.forEach(e=>e.hp=0);s.arena={};assert(!claimExpedition(s));s.arena=null;assert(claimExpedition(s))});
+test('fresh expedition isolated',()=>assert.equal(expeditionStatus(near()).id,undefined));
