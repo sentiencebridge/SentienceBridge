@@ -1,0 +1,44 @@
+name: Genesis V33 language and dialogue replay
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-v33.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONPATH: genesis
+      GH_TOKEN: ${{ github.token }}
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers datasets
+      - name: Restore V32 mixed checkpoint
+        run: gh run download 48783296102 -R "$GITHUB_REPOSITORY" -n genesis-v32-evidence -D /tmp/v32
+      - name: Prepare language replay corpus
+        run: python genesis/prepare_tinystories.py --train-stories 5000 --val-stories 200 --output /tmp/stories
+      - name: Train matched reasoning and dialogue arms
+        run: |
+          mkdir -p /tmp/v33
+          cp /tmp/stories/manifest.json /tmp/v33/story_manifest.json
+          python -m py_compile genesis/role_model_v31.py genesis/dialogue_v33.py genesis/train_v33.py
+          python genesis/train_v33.py /tmp/v32 /tmp/stories /tmp/v33
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-v33-evidence
+          path: /tmp/v33/
+          retention-days: 14

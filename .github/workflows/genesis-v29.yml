@@ -1,0 +1,35 @@
+name: Genesis V29
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-v29.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: 2
+      MKL_NUM_THREADS: 2
+      PYTHONPATH: genesis
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers
+      - run: gh run download 48677018721 -R "$GITHUB_REPOSITORY" -n genesis-v25-evidence -D /tmp/v25
+      - run: |
+          python -m py_compile genesis/question_model_v29.py genesis/train_v29.py
+          python genesis/train_v29.py /tmp/v25 /tmp/v29
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-v29-evidence
+          path: /tmp/v29/
+          retention-days: 14

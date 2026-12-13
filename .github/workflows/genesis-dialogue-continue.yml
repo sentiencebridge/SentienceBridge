@@ -1,0 +1,63 @@
+name: Genesis dialogue continuation 500 to 1000
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-dialogue-continue.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  continue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install free CPU dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install tokenizers
+      - name: Recover exact 500-step dialogue checkpoint and data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/genesis-dialogue
+          gh run download 48565108326 --repo "${{ github.repository }}" --name genesis-dialogue-scratch-500 --dir /tmp/genesis-dialogue
+          for f in checkpoint.pt tokenizer.json train_ids.json validation_ids.json; do test -s "/tmp/genesis-dialogue/$f"; done
+      - name: Resume same model from 500 to 1000 steps
+        run: |
+          set -o pipefail
+          OMP_NUM_THREADS=2 python genesis/train_bpe.py --data-dir /tmp/genesis-dialogue --resume /tmp/genesis-dialogue/checkpoint.pt --steps 1000 --batch 8 --context 128 --save-every 100 --out /tmp/genesis-dialogue/continued-checkpoint.pt | tee /tmp/genesis-dialogue/continue.log
+      - name: Verify checkpoint and collect raw held-out probes
+        run: |
+          set -o pipefail
+          python - <<'PY'
+          import torch
+          ck=torch.load('/tmp/genesis-dialogue/continued-checkpoint.pt',weights_only=True,map_location='cpu')
+          assert ck['steps']==1000
+          assert all(k in ck for k in ('model','optimizer','config','torch_rng','python_rng','data_fingerprint'))
+          print('Dialogue continuation verified at step 1000')
+          PY
+          for prompt in 'Human: Hello. Genesis:' 'Human: What is your name? Genesis:' 'Human: My name is Zora. What is my name? Genesis:' 'Human: My name is Tavi. What is my name? Genesis:' 'Human: What is three plus three? Genesis:'; do
+            printf 'PROMPT: %s\n' "$prompt" | tee -a /tmp/genesis-dialogue/probes-1000.txt
+            OMP_NUM_THREADS=2 python genesis/generate_bpe.py --checkpoint /tmp/genesis-dialogue/continued-checkpoint.pt --tokenizer /tmp/genesis-dialogue/tokenizer.json --prompt "$prompt" --tokens 45 | tee -a /tmp/genesis-dialogue/probes-1000.txt
+          done
+      - name: Preserve checkpoint and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: genesis-dialogue-resumed-1000
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            /tmp/genesis-dialogue/continued-checkpoint.pt
+            /tmp/genesis-dialogue/tokenizer.json
+            /tmp/genesis-dialogue/train_ids.json
+            /tmp/genesis-dialogue/validation_ids.json
+            /tmp/genesis-dialogue/validation.txt
+            /tmp/genesis-dialogue/continue.log
+            /tmp/genesis-dialogue/bpe_metrics.json
+            /tmp/genesis-dialogue/probes-1000.txt

@@ -1,0 +1,36 @@
+name: Genesis position transfer audit
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-position-transfer.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONPATH: genesis
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers
+      - run: python genesis/audit_position_transfer.py --test
+      - run: |
+          gh run download 48906443635 -R "$GITHUB_REPOSITORY" -n genesis-v45-evidence -D /tmp/v45
+          gh run download 48911286308 -R "$GITHUB_REPOSITORY" -n genesis-position-pilot -D /tmp/pilot
+      - run: python genesis/audit_position_transfer.py /tmp/pilot /tmp/v45 /tmp/transfer
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-position-transfer
+          path: /tmp/transfer/
+          retention-days: 14

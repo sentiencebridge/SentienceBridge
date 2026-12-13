@@ -1,0 +1,15 @@
+name: cycle-session-v19
+on:
+  push:
+    branches: ['experiment/cognitive-lab-genesis']
+    paths: ['.github/workflows/cycle-session-v19.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  session:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test genesis/browser_portability/session_lifecycle_v18.test.mjs genesis/browser_portability/session_lifecycle_v19.test.mjs

@@ -1,0 +1,30 @@
+name: Genesis owner model delivery isolation
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-owner-model-delivery.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  auth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-fixture-only
+          POSTGRES_DB: genesis_fixture
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test genesis/browser_portability/private_model_loader.test.mjs
+      - run: |
+          psql -h 127.0.0.1 -U postgres -d genesis_fixture -f genesis/browser_portability/test_owner_model_policy.sql
+        env:
+          PGPASSWORD: local-fixture-only

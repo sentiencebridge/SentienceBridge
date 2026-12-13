@@ -1,0 +1,77 @@
+name: Genesis v4 supervision audit
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-supervision-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers
+      - name: Restore checkpoint without training
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 48599908690 -R "${{ github.repository }}" -n genesis-v4-answer-only-evidence -D /tmp/genesis-v4
+          python genesis/prepare_dialogue_v3.py --out /tmp/genesis-audit
+      - name: Inspect answer boundaries and first-token predictions
+        env:
+          PYTHONPATH: genesis
+          OMP_NUM_THREADS: '2'
+        run: |
+          python - <<'PY'
+          import json, re
+          from pathlib import Path
+          import torch
+          from tokenizers import Tokenizer
+          from answer_only import answer_only_labels
+          from model import Genesis, Config
+          root=Path('/tmp/genesis-v4')
+          tok=Tokenizer.from_file(str(root/'tokenizer.json'))
+          ck=torch.load(root/'checkpoint.pt',map_location='cpu',weights_only=True)
+          model=Genesis(Config(**ck['config']))
+          model.load_state_dict(ck['model'])
+          model.eval()
+          report={}
+          for split in ('train','validation'):
+              text=Path('/tmp/genesis-audit',split+'.txt').read_text()
+              ids,labels=answer_only_labels(text,tok)
+              enc=tok.encode(text)
+              spans=list(re.finditer(r'(?m)^Genesis: (.*)$',text))
+              starts={m.start(1)-1:m.start(1) for m in spans}
+              first={}
+              for i,(s,e) in enumerate(enc.offsets):
+                  for boundary in range(s,e):
+                      if boundary in starts:
+                          first[boundary]={'piece':tok.decode([ids[i]]),'supervised':labels[i]!=-100,'offset':[s,e]}
+              report[split]={'answers':len(spans),'boundary_tokens_found':len(first),'masked_boundary_tokens':sum(not v['supervised'] for v in first.values()),'examples':list(first.values())[:8]}
+          report['predictions']=[]
+          probes=json.loads(Path('/tmp/genesis-audit/heldout_probes.json').read_text())
+          with torch.no_grad():
+              for p in probes:
+                  prompt=p['prompt']
+                  ids=tok.encode(prompt).ids
+                  full=tok.encode(prompt+' '+p['expected']).ids
+                  logits,_=model(torch.tensor([ids[-model.config.context:]]))
+                  probs=logits[0,-1].softmax(-1)
+                  values,indices=probs.topk(5)
+                  report['predictions'].append({'prompt':prompt,'expected':p['expected'],'prompt_is_token_prefix':full[:len(ids)]==ids,'top5':[{'piece':tok.decode([int(i)]),'p':float(v)} for v,i in zip(values,indices)]})
+          Path('/tmp/genesis-audit/report.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-v4-supervision-audit
+          path: /tmp/genesis-audit/report.json
+          retention-days: 14

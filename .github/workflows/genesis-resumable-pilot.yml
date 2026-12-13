@@ -1,0 +1,55 @@
+name: Genesis resumable scratch training pilot
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-resumable-pilot.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install datasets tokenizers
+      - name: Prepare independent training and validation splits
+        run: python genesis/prepare_tinystories.py --train-stories 3000 --val-stories 200 --output /tmp/genesis-resumable
+      - name: Train original scratch BPE tokenizer
+        run: python genesis/prepare_bpe.py --train /tmp/genesis-resumable/train.txt --validation /tmp/genesis-resumable/validation.txt --out /tmp/genesis-resumable --vocab 1024
+      - name: Train 100 steps with complete checkpoints
+        run: |
+          OMP_NUM_THREADS=2 python genesis/train_bpe.py --data-dir /tmp/genesis-resumable --steps 100 --batch 8 --context 128 --save-every 25 --out /tmp/genesis-resumable/checkpoint.pt | tee /tmp/genesis-resumable/train.log
+      - name: Verify complete checkpoint state
+        run: |
+          python - <<'PY'
+          import torch
+          p='/tmp/genesis-resumable/checkpoint.pt'
+          ck=torch.load(p,map_location='cpu',weights_only=True)
+          assert ck['steps']==100
+          assert all(k in ck for k in ('model','optimizer','config','torch_rng','python_rng','data_fingerprint','batch'))
+          print('Complete resumable Genesis checkpoint verified at step',ck['steps'])
+          PY
+      - name: Preserve resumable checkpoint and tokenizer
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: genesis-resumable-pilot
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            /tmp/genesis-resumable/checkpoint.pt
+            /tmp/genesis-resumable/tokenizer.json
+            /tmp/genesis-resumable/train_ids.json
+            /tmp/genesis-resumable/validation_ids.json
+            /tmp/genesis-resumable/validation.txt
+            /tmp/genesis-resumable/bpe_metrics.json
+            /tmp/genesis-resumable/train.log
+            /tmp/genesis-resumable/manifest.json
+            /tmp/genesis-resumable/tokenizer_manifest.json

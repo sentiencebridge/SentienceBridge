@@ -1,0 +1,67 @@
+name: Genesis integrated browser verified redirect identity V17
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-integrated-real-v17.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser:
+    if: github.ref == 'refs/heads/experiment/cognitive-lab-genesis'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: supabase/setup-cli@v3
+        with:
+          version: '3.6.0'
+      - run: |
+          mkdir -p /tmp/genesis-auth-fixture
+          cd /tmp/genesis-auth-fixture
+          supabase init
+          umask 077
+          supabase start > start.log 2>&1 || { echo 'Disposable stack startup failed'; exit 1; }
+          supabase status -o json > status.json
+      - run: |
+          pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - run: |
+          gh run download 48966638634 -R "$GITHUB_REPOSITORY" -n genesis-browser-portability-v3 -D /tmp/portable
+          gh run download 48965232026 -R "$GITHUB_REPOSITORY" -n genesis-tokenizer-parity -D /tmp/tok
+          cmp /tmp/portable/tokenizer.json /tmp/tok/tokenizer.json
+          cp -R /tmp/tok/tokenizer-runtime /tmp/portable/
+          cp genesis/browser_portability/{genesis_worker.mjs,owner_genesis_controller.mjs,private_model_loader.mjs,integrated_browser_fixture.html,integrated_browser_fixture.mjs} /tmp/portable/
+          cp genesis/browser_portability/owner_genesis_controller_v4.mjs /tmp/portable/owner_genesis_controller.mjs
+          cp genesis/browser_portability/{private_model_loader_v3.mjs,bounded_model_loader_v5.mjs} /tmp/portable/
+          printf '%s\n' "import {boundedModelLoader} from './bounded_model_loader_v5.mjs'; export const privateModelLoader = options => boundedModelLoader(options,{timeoutMs:10000});" > /tmp/portable/private_model_loader.mjs
+          cp /tmp/tok/package-lock.json /tmp/portable/tokenizer-package-lock.json
+          node --input-type=module -e 'import fs from "node:fs";const root="/tmp/portable/";const source=fs.readFileSync("/tmp/tok/tokenizer_parity.js","utf8");const line=source.split("\n")[0];const match=line.match(/from .(.+?).;/);if(!match||!match[1].startsWith("./tokenizer-runtime/"))throw Error("Tokenizer entry mismatch");fs.writeFileSync(root+"genesis_worker.mjs",fs.readFileSync(root+"genesis_worker.mjs","utf8").replace("./tokenizer-runtime/ENTRY.js",match[1]));'
+          test -f /tmp/portable/runtime/ort.min.mjs || { npm install --prefix /tmp/ort --ignore-scripts --save-exact onnxruntime-web@1.22.0; cp /tmp/ort/node_modules/onnxruntime-web/dist/ort.min.mjs /tmp/portable/runtime/; }
+          cp genesis/browser_portability/mail_redirect_fixture_v17.mjs /tmp/portable/integrated_browser_fixture.mjs
+          python genesis/test_mail_redirect_v17.py /tmp/genesis-auth-fixture/status.json genesis/browser_portability/owner_model_policy.staged.sql /tmp/portable
+      - if: always()
+        run: |
+          if test -d /tmp/genesis-auth-fixture/supabase; then
+            cd /tmp/genesis-auth-fixture
+            supabase stop
+          fi
+          rm -f /tmp/genesis-auth-fixture/status.json /tmp/genesis-auth-fixture/start.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-integrated-real-v17
+          path: |
+            /tmp/portable/integrated_summary.json
+          retention-days: 14

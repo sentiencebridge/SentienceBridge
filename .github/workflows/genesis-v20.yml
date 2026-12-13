@@ -1,0 +1,63 @@
+name: Genesis v20 semantic transfer audit
+on:
+  workflow_run:
+    workflows: ["Genesis v19 integrated language and reasoning"]
+    types: [completed]
+    branches: [experiment/cognitive-lab-genesis]
+  workflow_dispatch:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-v20.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONPATH: genesis
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify v19 completed successfully
+        id: prerequisite
+        run: |
+          result=$(gh run view 48643821670 -R "$GITHUB_REPOSITORY" --json status,conclusion --jq '.status + ":" + .conclusion')
+          echo "V19 status: $result"
+          if [ "$result" = "completed:success" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::V19 is not successfully completed. Audit deferred; use workflow_dispatch or rerun this job after completion."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.prerequisite.outputs.ready == 'true'
+        with:
+          ref: experiment/cognitive-lab-genesis
+      - uses: actions/setup-python@v5
+        if: steps.prerequisite.outputs.ready == 'true'
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        if: steps.prerequisite.outputs.ready == 'true'
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers
+      - name: Restore completed checkpoints
+        if: steps.prerequisite.outputs.ready == 'true'
+        run: |
+          gh run download 48642037104 -R "$GITHUB_REPOSITORY" -n genesis-v18-evidence -D /tmp/v18
+          gh run download 48643821670 -R "$GITHUB_REPOSITORY" -n genesis-v19-evidence -D /tmp/v19
+      - name: Execute independent semantic comparison
+        if: steps.prerequisite.outputs.ready == 'true'
+        run: |
+          python -m py_compile genesis/prepare_semantic_v20.py genesis/evaluate_semantic_v20.py
+          python genesis/evaluate_semantic_v20.py /tmp/v18 /tmp/v19 /tmp/v20
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.prerequisite.outputs.ready == 'true'
+        with:
+          name: genesis-v20-evidence
+          path: /tmp/v20/
+          retention-days: 14
