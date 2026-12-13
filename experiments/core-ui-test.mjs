@@ -37,7 +37,12 @@ try {
  assert.deepEqual(await submit('mem','mem-out'),m);
  const desktop=await b.newPage({viewport:{width:1280,height:720}});
  try{await desktop.goto(origin+'/');await desktop.locator('#gen').focus();await desktop.keyboard.press('Enter');await desktop.locator('#gen-out').filter({hasText:g.answer}).waitFor({state:'visible'});}finally{await desktop.close();}
+ const unsupported=await p.request.post(origin+'/infer',{headers:{Origin:origin,'X-Local-Token':token},data:{operation:'genesis',prompt:'unrecognizedword'}});
+ assert.equal(unsupported.status(),200);assert.equal((await unsupported.json()).answer,null);
+ const badMemory=await p.request.post(origin+'/infer',{headers:{Origin:origin,'X-Local-Token':token},data:{operation:'eden',initial:0,updates:[3]}});
+ assert.equal(badMemory.status(),400);
+ assert.deepEqual(await submit('mem','mem-out'),m);
  assert.equal(errors.length,0);
  await p.screenshot({path:'/tmp/core-ui.png',fullPage:true});
- console.log('Neural core browser: real language, memory, Omega prediction, invalid input, recovery, missing/wrong token, cross-origin, oversized and malformed request rejection, unsupported operation, reload, desktop keyboard interaction, recovery and CSP passed');
+ console.log('Neural core browser: real language, memory, Omega prediction, invalid input, recovery, missing/wrong token, cross-origin, oversized and malformed request rejection, unsupported operation, reload, desktop keyboard interaction, unsupported vocabulary and memory bounds, recovery and CSP passed');
 }finally{await b.close();}
