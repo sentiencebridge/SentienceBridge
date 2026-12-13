@@ -1,0 +1,3 @@
+// Scanner-neutral input validation, not a camera or GS1 decoder.
+export function scanIdentity(product,serial,location){const fields=[product,serial,location];if(fields.some(x=>typeof x!=='string'||x.length<1||x.length>120||x!==x.trim()||/[\u0000-\u001f\u007f,"]/u.test(x)))throw Error('invalid scan fields');return Object.freeze({product,serial,location});}
+export function recordScan(rows,product,serial,location){if(!Array.isArray(rows)||rows.length>=16000)throw Error('count limit');const row=scanIdentity(product,serial,location);return {rows:[...rows,row],duplicate:rows.some(r=>r.product===row.product&&r.serial===row.serial),adjustment_allowed:false};}
