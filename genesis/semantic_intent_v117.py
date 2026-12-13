@@ -44,7 +44,7 @@ def decoder_hash(m):
  h=hashlib.sha256()
  for k,v in sorted(m.state_dict().items()):
   if k.split('.')[0] in ('emb','enc','gru','out'):
-   h.update(k.encode());h.update(v.detach().contiguous().numpy().tobytes())
+   h.update(k.encode());h.update(bytes(v.detach().contiguous().view(torch.uint8).flatten().tolist()))
  return h.hexdigest()
 
 def score(m,cases):
