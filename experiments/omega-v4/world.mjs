@@ -1,0 +1,5 @@
+// Bounded synthetic Eden world. The hidden mapping is not exposed through the observation interface.
+export const pairs=Object.freeze(Array.from({length:9},(_,i)=>Object.freeze([Math.floor(i/3),i%3])));
+export const study=Object.freeze([0,1,3,4]),transfer=Object.freeze([2,5,6,7,8]);
+export const permutations=Object.freeze([[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]].map(Object.freeze));
+export function world(a,b){let count=0;const A=permutations[a],B=permutations[b];if(!A||!B)throw Error('world');const valid=x=>Number.isInteger(x)&&x>=0&&x<9;const match=(door,tool)=>A[pairs[door][0]]===pairs[tool][0]&&B[pairs[door][1]]===pairs[tool][1];return Object.freeze({tryTool(door,tool){if(!study.includes(door)||!valid(tool)||count>=12)throw Error('study boundary');count++;return Object.freeze({door,tool,opened:match(door,tool)});},evaluate(answers){if(!Array.isArray(answers)||answers.length!==transfer.length||answers.some(x=>x!==null&&!valid(x)))throw Error('answers');return Object.freeze({correct:answers.filter((x,i)=>x!==null&&match(transfer[i],x)).length,attempted:answers.filter(x=>x!==null).length,observations:count});}});}
