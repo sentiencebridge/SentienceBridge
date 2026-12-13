@@ -1,0 +1,33 @@
+name: Genesis G21 initial state
+on:
+  push:
+    branches: ['experiment/genesis-g15-temporal-wording']
+    paths: ['.github/workflows/genesis-g21.yml']
+concurrency:
+  group: genesis-g21
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-g20-rollout
+          run-id: 49154671095
+          github-token: ${{ github.token }}
+          path: /tmp/g20
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python genesis/generative_g21.py /tmp/g20 /tmp/g21
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-g21-initial-state
+          path: /tmp/g21
+          retention-days: 30
