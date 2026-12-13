@@ -1,0 +1,22 @@
+name: cycle-game-v36
+on:
+  push:
+    branches: ['experiment/enterprise-games-v1']
+    paths: ['.github/workflows/cycle-game-v36.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  game:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test experiments/games/signal-garden/engine.test.mjs experiments/games/signal-garden/solver-v2.test.mjs experiments/games/signal-garden/challenge-v3.test.mjs experiments/games/signal-garden/history-v4.test.mjs experiments/games/signal-garden/campaign-v5.test.mjs experiments/games/signal-garden/expedition-summary-v6.test.mjs experiments/games/signal-garden/controls-v8.test.mjs experiments/games/signal-garden/exploration-v9.test.mjs experiments/games/signal-garden/save-v11.test.mjs experiments/games/signal-garden/campaign-save-v14.test.mjs experiments/games/signal-garden/campaign-save-v16.test.mjs experiments/games/signal-garden/save-v22.test.mjs experiments/games/signal-garden/save-v27.test.mjs experiments/games/signal-garden/campaign-save-v29.test.mjs experiments/games/signal-garden/adaptive-challenge-v30.test.mjs experiments/games/signal-garden/adaptive-challenge-v31.test.mjs experiments/games/signal-garden/adaptive-choice-v32.test.mjs experiments/games/signal-garden/adaptive-choice-v33.test.mjs experiments/games/signal-garden/adaptive-choice-v34.test.mjs experiments/games/signal-garden/adaptive-choice-v35.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python experiments/games/signal-garden/test_browser_v29.py
+      - run: python experiments/games/signal-garden/test_browser_v36.py
