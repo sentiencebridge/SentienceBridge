@@ -1,0 +1,15 @@
+name: Cognitive V91 cost sensitive exploration
+on:
+  push:
+    branches: ['experiment/cognitive-integrated-cycle']
+    paths: ['.github/workflows/cognitive-v91.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test experiments/metacognitive-learning-v71.test.mjs experiments/metacognitive-learning-v72.test.mjs experiments/metacognitive-learning-v73.test.mjs experiments/metacognitive-learning-v74.test.mjs experiments/metacognitive-learning-v75.test.mjs experiments/metacognitive-learning-v76.test.mjs experiments/metacognitive-learning-v77.test.mjs experiments/metacognitive-learning-v78.test.mjs experiments/metacognitive-learning-v79.test.mjs experiments/metacognitive-learning-v80.test.mjs experiments/metacognitive-learning-v81.test.mjs experiments/metacognitive-learning-v82.test.mjs experiments/metacognitive-learning-v83.test.mjs experiments/metacognitive-learning-v84.test.mjs experiments/metacognitive-learning-v85.test.mjs experiments/metacognitive-learning-v86.test.mjs experiments/metacognitive-learning-v87.test.mjs experiments/metacognitive-learning-v88.test.mjs experiments/metacognitive-learning-v89.test.mjs experiments/metacognitive-learning-v90.test.mjs experiments/metacognitive-learning-v91.test.mjs
+      - run: node experiments/metacognitive-learning-v91-benchmark.mjs
