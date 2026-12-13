@@ -1,0 +1,3 @@
+import {createHash} from 'node:crypto';
+// Offline release verification; input bytes must be supplied from trusted local build.
+export function verifyRelease(manifest,assets){if(!Array.isArray(manifest)||manifest.length<1||manifest.length>32||!(assets instanceof Map)||assets.size!==manifest.length)return false;const names=new Set();for(const row of manifest){if(!row||typeof row.name!=='string'||!/^[a-zA-Z0-9_-]+\.(onnx|json|mjs)$/.test(row.name)||names.has(row.name)||!/^[0-9a-f]{64}$/.test(row.sha256))return false;names.add(row.name);const b=assets.get(row.name);if(!Buffer.isBuffer(b)||b.length!==row.bytes||createHash('sha256').update(b).digest('hex')!==row.sha256)return false;}return true;}
