@@ -1,0 +1,39 @@
+name: Ashgrove five-class extended profession playtest V17
+on:
+  push:
+    branches: ['experiment/ashgrove-v50-dialogue-epoch']
+    paths: ['.github/workflows/ashgrove-extended-playtest-v17.yml', 'experiments/games/ashgrove/playtest-extended-v17.mjs']
+permissions:
+  contents: read
+jobs:
+  playtest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          node experiments/games/ashgrove/playtest-extended-v17.mjs > /tmp/ashgrove-playtest.json
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          const data=JSON.parse(readFileSync('/tmp/ashgrove-playtest.json'));
+          assert.equal(data.rows.length,150);
+          assert.equal(new Set(data.rows.map(r=>r.cls)).size,5);
+          assert.equal(new Set(data.rows.map(r=>[r.cls,r.mode,r.seed].join(':'))).size,150);
+          assert(data.rows.every(r=>Number.isFinite(r.hp)&&r.actions<=4000));
+          assert(data.rows.filter(r=>r.stage==='done').every(r=>r.arenaRestored&&r.waveStarted&&r.waveRestored&&r.restores===9&&r.wavesCleared===4&&r.bounties===3&&r.kills>=5&&r.cookedFish>=1&&r.farmingXP>0));
+          for(const cls of new Set(data.rows.map(r=>r.cls))){
+            const a=data.rows.filter(r=>r.cls===cls);
+            console.log(JSON.stringify({cls,completed:a.filter(r=>r.stage==='done'&&r.claimed===3).length,alive:a.filter(r=>r.alive).length,runs:a.length,stages:a.map(r=>r.stage)}));
+          }
+          for(const mode of new Set(data.rows.map(r=>r.mode))){const a=data.rows.filter(r=>r.mode===mode);console.log(JSON.stringify({mode,completed:a.filter(r=>r.stage==='done'&&r.claimed===3).length,runs:a.length}));}
+          console.log(JSON.stringify({completed:data.completed,total:data.rows.length,arenaWins:data.rows.filter(r=>r.arenaWon).length,arenaRestored:data.rows.filter(r=>r.arenaRestored).length,waveRestored:data.rows.filter(r=>r.waveRestored).length,fourWaves:data.rows.filter(r=>r.wavesCleared===4).length,scope:'extended quests, arena isolation and four wave clearances matched seeds with sustainable strategy'}));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ashgrove-extended-playtest-v17
+          path: /tmp/ashgrove-playtest.json
+          retention-days: 14
