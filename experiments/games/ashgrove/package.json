@@ -1,0 +1,19 @@
+{
+  "name": "ashgrove-experimental",
+  "version": "0.0.4",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build-mobile-v4.mjs"
+  },
+  "dependencies": {
+    "@capacitor/core": "7.4.3",
+    "@capacitor/android": "7.4.3",
+    "@capacitor/ios": "7.4.3",
+    "three": "0.170.0",
+    "onnxruntime-web": "1.20.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.4.3"
+  }
+}
