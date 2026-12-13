@@ -1,0 +1,55 @@
+name: Neural integration V114 G18 comparison
+on:
+  push:
+    branches: ['experiment/eden-v110-paired-seeds']
+    paths: ['.github/workflows/integration-v114.yml']
+concurrency:
+  group: integration-v114
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: f10604a63452f754411208a06d1591555f4fa47a
+          path: genesis-source
+      - uses: actions/checkout@v4
+        with:
+          ref: 65dd56175a3ffe5c4f618aa9896fdb89e03f1663
+          path: eden-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-g13-syntax-pairs
+          run-id: 49149027282
+          github-token: ${{ github.token }}
+          path: /tmp/g13
+      - uses: actions/download-artifact@v4
+        with:
+          name: eden-v39c-checkpoints
+          run-id: 49094058501
+          github-token: ${{ github.token }}
+          path: /tmp/eden
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-g18-paired-order-rehearsal
+          run-id: 49153310810
+          github-token: ${{ github.token }}
+          path: /tmp/g18
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          mkdir -p /tmp/stress
+          for length in 2048 4096; do for seed in 11401 11402; do for model in 14701 14702; do for gen in g13 g18; do python experiments/eden-stress-v114.py . /tmp/$gen /tmp/eden /tmp/stress/$length-$seed-$model-$gen.json $length $seed $model $gen; done; done; done; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: integration-v114-checkpoint-comparison
+          path: /tmp/stress
+          retention-days: 30
