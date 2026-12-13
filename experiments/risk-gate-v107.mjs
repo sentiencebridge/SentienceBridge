@@ -1,0 +1,3 @@
+import {decide} from './evidence-gate-v106.mjs';
+// Empirical observed risk bound, not guaranteed future error under shift.
+export function riskGate(evidence,calibration){const d=decide(evidence);if(d.decision!=='propose')return d;const {n,wrong}=calibration??{};if(!Number.isSafeInteger(n)||!Number.isSafeInteger(wrong)||n<100||wrong<0||wrong>n)return {decision:'abstain',reason:'insufficient_calibration',authority:false};const z=1.96,p=wrong/n,upper=(p+z*z/(2*n)+z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n)))/(1+z*z/n);return upper<=.1?{...d,observedRiskUpper:upper}:{decision:'abstain',reason:'calibration_risk',observedRiskUpper:upper,authority:false};}
