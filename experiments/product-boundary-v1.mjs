@@ -1,0 +1,4 @@
+// Experimental capability boundary. Trusted caller identity must be assigned by server, never request body.
+// Commercial clients receive inference only; no core memory, model updates or personal history.
+const caps=Object.freeze({ashgrove:['dialogue'],inventory:['classify'],signal_garden:['hint']});
+export function productInterface({infer}){if(typeof infer!=='function')throw Error('inference unavailable');return Object.freeze({async invoke(client,request){if(!Object.hasOwn(caps,client)||!request||Object.getPrototypeOf(request)!==Object.prototype||Object.keys(request).sort().join(',')!=='input,operation'||!caps[client].includes(request.operation)||typeof request.input!=='string'||request.input.length<1||request.input.length>512)return null;const response=await infer(Object.freeze({scope:'product:'+client,operation:request.operation,input:request.input,writeMemory:false,train:false}));return typeof response==='string'&&response.length<=2048?response:null;}});}
