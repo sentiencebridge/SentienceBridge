@@ -1,0 +1,7 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {generateKeyPairSync,sign,verify} from 'node:crypto';import {sessionDigest} from './recount-session-binding-v125.test.mjs';
+const payload=(epoch,id,entries,issued,expires)=>Buffer.from(JSON.stringify(['review-only-v2',epoch,id,sessionDigest(id,entries),issued,expires]));
+export function boundReview(key,epoch,clock){const used=new Set();return Object.freeze({consume(id,entries,issued,expires,sig){try{const now=clock();if(!Number.isFinite(now)||!Number.isFinite(issued)||!Number.isFinite(expires)||expires-issued>3600000||now<issued||now>=expires||used.has(id)||used.size>=256||!verify(null,payload(epoch,id,entries,issued,expires),key,Buffer.from(sig,'base64')))return null;used.add(id);return {id,adjustment_allowed:false}}catch{return null}}})}
+const k=generateKeyPairSync('ed25519'),e=[{scope:'A',sha256:'a'.repeat(64)}],sig=sign(null,payload('e','s',e,0,100),k.privateKey).toString('base64');
+test('signature binds expiration',()=>{const l=boundReview(k.publicKey,'e',()=>50);assert.equal(l.consume('s',e,0,200,sig),null);assert(l.consume('s',e,0,100,sig));assert.equal(l.consume('s',e,0,100,sig),null)});
+test('expired signed window rejected',()=>assert.equal(boundReview(k.publicKey,'e',()=>100).consume('s',e,0,100,sig),null));
+test('epoch substitution rejected',()=>assert.equal(boundReview(k.publicKey,'other',()=>50).consume('s',e,0,100,sig),null));
