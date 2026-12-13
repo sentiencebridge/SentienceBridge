@@ -49,3 +49,7 @@ jobs:
           name: inventory-v111-synthetic-xlsx
           path: /tmp/count-review.xlsx
           retention-days: 14
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';import {assignRecounts} from './experiments/enterprise/recount-assignment-v112.mjs';const rows=[{warehouse:'W1',location:'A',firstCounter:'a'},{warehouse:'W1',location:'A',firstCounter:'b'},{warehouse:'W2',location:'A',firstCounter:'c'}],people=[{id:'a',warehouses:['W1']},{id:'b',warehouses:['W1']},{id:'c',warehouses:['W1','W2']}];const a=assignRecounts(rows,people);assert.equal(a.length,2);assert.equal(a[0].counter,'c');assert.equal(a[0].rows,2);assert.equal(a[1].counter,null);assert.equal(a[1].status,'needs_independent_counter');assert(a.every(x=>x.adjustment_allowed===false));assert.throws(()=>assignRecounts(rows,[people[0],people[0]]));console.log('7 independent multiwarehouse recount assignment checks passed');
+          JS
