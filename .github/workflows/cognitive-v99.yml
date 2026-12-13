@@ -1,0 +1,15 @@
+name: Cognitive V99 matched causal monitor
+on:
+  push:
+    branches: ['experiment/cognitive-integrated-cycle']
+    paths: ['.github/workflows/cognitive-v99.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test experiments/metacognitive-learning-v97.test.mjs experiments/self-monitor-v98.test.mjs experiments/self-monitor-v99.test.mjs
+      - run: node experiments/self-monitor-v99-benchmark.mjs

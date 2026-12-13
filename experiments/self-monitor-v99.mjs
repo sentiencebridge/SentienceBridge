@@ -1,0 +1,6 @@
+// V99: causal matched-control test of decision confidence, not a consciousness claim.
+export class Monitor99 {
+ constructor(mode='context'){if(!['context','pooled','frozen','shuffled'].includes(mode))throw Error('mode');this.mode=mode;this.stats=new Map();this.pending=new WeakMap();}
+ report(p,context){if(!Number.isFinite(p)||p<0||p>1||typeof context!=='string')throw Error('input');const choice=p>=.5,raw=Math.max(p,1-p),bin=Math.min(9,Math.floor(raw*10)),key=JSON.stringify([this.mode==='context'||this.mode==='shuffled'?context:'all',bin]),s=this.stats.get(key)??{sum:0,n:0};const weight=this.mode==='frozen'?0:Math.min(.5,s.n/(s.n+80)),confidence=raw+weight*(s.sum/Math.max(1,s.n));const r=Object.freeze({raw,choice,confidence:Math.max(0,Math.min(1,confidence))});this.pending.set(r,key);return r;}
+ feedback(r,truth){if(typeof truth!=='boolean'||!this.pending.has(r))return false;const key=this.pending.get(r);this.pending.delete(r);if(this.mode==='frozen')return true;const s=this.stats.get(key)??{sum:0,n:0};this.stats.set(key,{sum:.99*s.sum+Number(r.choice===truth)-r.raw,n:.99*s.n+1});return true;}
+}
