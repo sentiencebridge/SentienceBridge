@@ -1,0 +1,59 @@
+name: Local private Genesis browser V107
+on:
+  push:
+    branches: ['experiment/genesis-cognitive-interface']
+    paths: ['.github/workflows/local-private-browser-v107.yml']
+permissions:
+  contents: read
+jobs:
+  private-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: a1943f7a0a0e04d127546751207c7531e9dd1a62
+          path: voice-source
+      - uses: actions/checkout@v4
+        with:
+          ref: 50781320ae236ed3810fe84b78ac19316b3e6100
+          path: cognitive-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install onnx==1.17.0
+      - run: |
+          python voice-source/genesis/export_dialogue_v104.py /tmp/dialogue104
+          python voice-source/genesis/export_direction_v107.py /tmp/dialogue104
+          python voice-source/genesis/export_uncertainty_v111.py /tmp/dialogue104
+          node cognitive-source/experiments/export-snapshots-v49.mjs > /tmp/snapshots.jsonl
+          MODEL_DIR=/tmp/dialogue104 SNAPSHOT_FILE=/tmp/snapshots.jsonl node --test integration/private_release_v107.test.mjs
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.51.0 onnxruntime-web@1.20.1
+          npx playwright install --with-deps chromium
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.2.6
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.39.2
+      - run: |
+          mkdir /tmp/genesis-local
+          cd /tmp/genesis-local
+          supabase init
+          supabase migration new prototype_fixture
+          cp "$GITHUB_WORKSPACE/integration/local_supabase_fixture_v91.sql" supabase/migrations/*_prototype_fixture.sql
+          supabase start
+      - run: |
+          cd /tmp/genesis-local
+          supabase status -o env > /tmp/genesis-local.env
+          set -a
+          . /tmp/genesis-local.env
+          set +a
+          cd "$GITHUB_WORKSPACE"
+          MODEL_DIR=/tmp/dialogue104 SNAPSHOT_FILE=/tmp/snapshots.jsonl VOICE_DIR="$PWD/voice-source/genesis" node --test integration/local_private_browser_v107.test.mjs
+      - if: always()
+        run: |
+          if test -d /tmp/genesis-local; then cd /tmp/genesis-local && supabase stop --no-backup; fi
