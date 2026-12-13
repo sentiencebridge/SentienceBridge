@@ -1,0 +1,34 @@
+name: Ashgrove Genesis NPC V3
+on:
+  push:
+    branches: ['experiment/ashgrove-rpg-v1']
+    paths: ['.github/workflows/ashgrove-v3.yml']
+permissions:
+  contents: read
+jobs:
+  game:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: a85e8feebdbcc4c0e09c95d37b7a1615a079242d
+          path: genesis-source
+      - run: node --test experiments/games/ashgrove/engine.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install onnx==1.17.0 playwright==1.51.0
+      - run: python experiments/games/ashgrove/train_rival_v2.py experiments/games/ashgrove
+      - run: python genesis-source/genesis/export_grounded_npc_v108.py experiments/games/ashgrove
+      - run: npm install --no-save --no-package-lock three@0.170.0 onnxruntime-web@1.20.1
+      - run: python -m playwright install --with-deps chromium
+      - run: python experiments/games/ashgrove/test_rival_browser_v2.py
+      - run: python experiments/games/ashgrove/test_npc_browser_v3.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ashgrove-v3-browser-screenshot
+          path: /tmp/ashgrove-v3.png
+          retention-days: 3
