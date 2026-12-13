@@ -1,0 +1,53 @@
+name: Eden V115 trainable replay consolidation
+on:
+  push:
+    branches: ['experiment/eden-v110-paired-seeds']
+    paths: ['.github/workflows/eden-v115.yml']
+concurrency:
+  group: eden-v115
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: f10604a63452f754411208a06d1591555f4fa47a
+          path: genesis-source
+      - uses: actions/checkout@v4
+        with:
+          ref: 65dd56175a3ffe5c4f618aa9896fdb89e03f1663
+          path: eden-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-g13-syntax-pairs
+          run-id: 49149027282
+          github-token: ${{ github.token }}
+          path: /tmp/g13
+      - uses: actions/download-artifact@v4
+        with:
+          name: eden-v39c-checkpoints
+          run-id: 49094058501
+          github-token: ${{ github.token }}
+          path: /tmp/eden
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-g17-balanced-composition
+          run-id: 49152561148
+          github-token: ${{ github.token }}
+          path: /tmp/g17
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: mkdir -p /tmp/consolidation && python experiments/eden-consolidation-v115.py . /tmp/eden /tmp/consolidation
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eden-v115-consolidation
+          path: /tmp/consolidation
+          retention-days: 30
