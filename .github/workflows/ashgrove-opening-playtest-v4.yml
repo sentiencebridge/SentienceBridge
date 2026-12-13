@@ -1,0 +1,38 @@
+name: Ashgrove five-class survival strategy playtest V4
+on:
+  push:
+    branches: ['experiment/ashgrove-v50-dialogue-epoch']
+    paths: ['.github/workflows/ashgrove-opening-playtest-v4.yml', 'experiments/games/ashgrove/playtest-opening-v4.mjs']
+permissions:
+  contents: read
+jobs:
+  playtest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          node experiments/games/ashgrove/playtest-opening-v4.mjs > /tmp/ashgrove-playtest.json
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          const data=JSON.parse(readFileSync('/tmp/ashgrove-playtest.json'));
+          assert.equal(data.rows.length,75);
+          assert.equal(new Set(data.rows.map(r=>r.cls)).size,5);
+          assert.equal(new Set(data.rows.map(r=>[r.cls,r.mode,r.seed].join(':'))).size,75);
+          assert(data.rows.every(r=>Number.isFinite(r.hp)&&r.actions<=500));
+          assert(data.rows.filter(r=>r.stage==='done').every(r=>r.restores===2));
+          for(const cls of new Set(data.rows.map(r=>r.cls))){
+            const a=data.rows.filter(r=>r.cls===cls);
+            console.log(JSON.stringify({cls,completed:a.filter(r=>r.stage==='done'&&r.claimed===3).length,alive:a.filter(r=>r.alive).length,runs:a.length,stages:a.map(r=>r.stage)}));
+          }
+          console.log(JSON.stringify({completed:data.completed,total:data.rows.length,scope:'opening quests only'}));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ashgrove-opening-playtest-v4
+          path: /tmp/ashgrove-playtest.json
+          retention-days: 14
