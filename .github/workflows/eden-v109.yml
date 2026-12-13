@@ -1,0 +1,46 @@
+name: Eden V109 longer histories
+on:
+  push:
+    branches: ['experiment/eden-v109-g13-replication']
+    paths: ['.github/workflows/eden-v109.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: f10604a63452f754411208a06d1591555f4fa47a
+          path: genesis-source
+      - uses: actions/checkout@v4
+        with:
+          ref: 65dd56175a3ffe5c4f618aa9896fdb89e03f1663
+          path: eden-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-g13-syntax-pairs
+          run-id: 49149027282
+          github-token: ${{ github.token }}
+          path: /tmp/g13
+      - uses: actions/download-artifact@v4
+        with:
+          name: eden-v39c-checkpoints
+          run-id: 49094058501
+          github-token: ${{ github.token }}
+          path: /tmp/eden
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          mkdir -p /tmp/stress
+          for length in 512 1024; do for seed in 10901 10902; do python experiments/eden-stress-v109.py . /tmp/g13 /tmp/eden /tmp/stress/$length-$seed.json $length $seed; done; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eden-v109-stress
+          path: /tmp/stress
+          retention-days: 30
