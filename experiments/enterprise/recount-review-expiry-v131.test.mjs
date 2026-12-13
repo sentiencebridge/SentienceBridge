@@ -1,0 +1,7 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {generateKeyPairSync,sign} from 'node:crypto';import {epochReview} from './recount-review-epoch-v130.test.mjs';import {sessionDigest} from './recount-session-binding-v125.test.mjs';
+// Host issues a bounded review window and supplies its clock; still review-only.
+export function expiringReview(key,epoch,issued,expires,clock){if(!Number.isFinite(issued)||!Number.isFinite(expires)||expires<=issued||expires-issued>3600000)throw Error('window');const l=epochReview(key,epoch);let high=issued;return Object.freeze({consume(id,entries,sig){const now=clock();if(!Number.isFinite(now)||now<high)return null;high=now;if(now>=expires)return null;return l.consume(id,entries,sig)}})}
+const k=generateKeyPairSync('ed25519'),e=[{scope:'A',sha256:'a'.repeat(64)}],sig=sign(null,Buffer.from(JSON.stringify(['review-only','new:s',sessionDigest('new:s',e)])),k.privateKey).toString('base64');
+test('valid window accepts once',()=>{const l=expiringReview(k.publicKey,'new',0,100,()=>99);assert(l.consume('s',e,sig));assert.equal(l.consume('s',e,sig),null)});
+test('expired review rejected including clock rollback',()=>{let now=100;const l=expiringReview(k.publicKey,'new',0,100,()=>now);assert.equal(l.consume('s',e,sig),null);now=99;assert.equal(l.consume('s',e,sig),null)});
+test('invalid window fails',()=>assert.throws(()=>expiringReview(k.publicKey,'new',100,99,()=>99)));
