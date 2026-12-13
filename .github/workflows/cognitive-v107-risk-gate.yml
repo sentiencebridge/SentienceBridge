@@ -1,0 +1,14 @@
+name: cognitive-v107-risk-gate
+on:
+  push:
+    branches: ['experiment/cognitive-v107-risk-gate']
+    paths: ['.github/workflows/cognitive-v107-risk-gate.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test experiments/risk-gate-v107.test.mjs
