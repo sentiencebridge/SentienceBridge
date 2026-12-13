@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {catalog,choices} from './difficulty-catalog-v71.mjs';
+test('repeatable solvable challenge choices',()=>{for(const seed of [0,17,4294967290]){const c=catalog(seed);assert.equal(c.length,24);assert.equal(new Set(c.map(x=>x.seed)).size,24);assert.deepEqual(c,catalog(seed));const t=choices(seed);assert(t.easy.moves<=t.medium.moves&&t.medium.moves<=t.hard.moves);}});test('reject excessive work',()=>assert.throws(()=>catalog(1,65)));
