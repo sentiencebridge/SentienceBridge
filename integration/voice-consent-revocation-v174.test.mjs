@@ -1,0 +1,7 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {expiringConsent} from './voice-consent-timeout-v173.test.mjs';
+// Host permission loss invalidates the gate; no remote speech fallback.
+export function permissionConsent(opts,doc,win,subscribe,readOwner,clock,permission,ttl=30000){const g=expiringConsent(opts,doc,win,subscribe,readOwner,clock,ttl);const check=()=>{try{if(permission()===true)return true}catch{}g.dispose();return false};return Object.freeze({grant:()=>check()&&g.grant(),start:()=>check()&&g.start(),stop:()=>g.stop(),dispose:()=>g.dispose()})}
+function setup(){let allowed=true,starts=0;class R{constructor(){this.processLocally=false}start(){starts++}abort(){}}const doc=new EventTarget(),win=new EventTarget();doc.visibilityState='visible';const g=permissionConsent({Recognition:R,lang:'en-US',ready:true,secure:true,visible:true},doc,win,()=>()=>{},()=>({authorized:true,epoch:'e'}),()=>0,()=>allowed);return {g,deny:()=>allowed=false,starts:()=>starts}}
+test('permission revocation before capture blocks start',()=>{const x=setup();assert(x.g.grant());x.deny();assert(!x.g.start());assert.equal(x.starts(),0)});
+test('no permission no grant',()=>{const x=setup();x.deny();assert(!x.g.grant())});
+test('authorized local recognition still works',()=>{const x=setup();assert(x.g.grant());assert(x.g.start());assert.equal(x.starts(),1);x.g.dispose()});
