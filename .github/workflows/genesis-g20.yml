@@ -1,0 +1,33 @@
+name: Genesis G20 dialogue rollout
+on:
+  push:
+    branches: ['experiment/genesis-g15-temporal-wording']
+    paths: ['.github/workflows/genesis-g20.yml']
+concurrency:
+  group: genesis-g20
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-g19-dialogue-state
+          run-id: 49153850770
+          github-token: ${{ github.token }}
+          path: /tmp/g19
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python genesis/generative_g20.py /tmp/g19 /tmp/g20
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-g20-rollout
+          path: /tmp/g20
+          retention-days: 30
