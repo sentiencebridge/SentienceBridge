@@ -1,0 +1,6 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {generateKeyPairSync,sign} from 'node:crypto';import {verifySignedReview} from './recount-review-signed-digest-v128.test.mjs';import {sessionDigest} from './recount-session-binding-v125.test.mjs';
+export function signedReviewLedger(key){const used=new Set();return Object.freeze({consume(id,entries,signature){if(used.has(id)||used.size>=256||!verifySignedReview(id,entries,signature,key))return null;used.add(id);return Object.freeze({id,digest:sessionDigest(id,entries),adjustment_allowed:false})}})}
+const e=[{scope:'A',sha256:'a'.repeat(64)}],k=generateKeyPairSync('ed25519'),sig=sign(null,Buffer.from(JSON.stringify(['review-only','s',sessionDigest('s',e)])),k.privateKey).toString('base64');
+test('signed review consumed once without adjustment authority',()=>{const l=signedReviewLedger(k.publicKey);assert.equal(l.consume('s',e,sig).adjustment_allowed,false);assert.equal(l.consume('s',e,sig),null)});
+test('invalid signature does not consume review ID',()=>{const l=signedReviewLedger(k.publicKey);assert.equal(l.consume('s',e,'bad'),null);assert(l.consume('s',e,sig))});
+test('modified manifest cannot be consumed',()=>assert.equal(signedReviewLedger(k.publicKey).consume('s',[{...e[0],sha256:'b'.repeat(64)}],sig),null));
