@@ -1,3 +1,25 @@
-import {chromium} from 'playwright';import assert from 'node:assert/strict';
-const b=await chromium.launch();try{const p=await b.newPage({viewport:{width:390,height:844}}),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto('http://127.0.0.1:8766/');const wait=async(id,out)=>{await p.click('#'+id);await p.locator('#'+out).filter({hasText:/\S/}).waitFor({state:'visible'});return JSON.parse(await p.locator('#'+out).innerText());};
-const g=await wait('gen','gen-out');assert.equal(g.answer,'alder is now at the river .');const m=await wait('mem','mem-out');assert.equal(m.current_prediction,2);const r=await wait('reason','reason-out');assert.equal(r.prediction,5);assert.equal(r.neural_language.length,2);await p.fill('#target','0');await p.click('#reason');await p.locator('#reason-out').filter({hasText:'error'}).waitFor({state:'visible'});const forbidden=await p.request.post('http://127.0.0.1:8766/infer',{data:{operation:'eden',initial:0,updates:[]}});assert.equal(forbidden.status(),403);assert.equal(errors.length,0);await p.screenshot({path:'/tmp/core-ui.png',fullPage:true});console.log('Neural core browser: real language, memory, Omega prediction, invalid input, missing-token rejection passed');}finally{await b.close();}
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+const origin='http://127.0.0.1:8766', b=await chromium.launch();
+try {
+ const p=await b.newPage({viewport:{width:390,height:844}}),errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ const nav=await p.goto(origin+'/'),csp=nav.headers()['content-security-policy'];
+ assert.match(csp,/script-src 'self'/);assert(!csp.includes('unsafe-eval'));
+ async function submit(id,out,status=200){
+  const pending=p.waitForResponse(r=>r.url()===origin+'/infer'&&r.request().method()==='POST');
+  await p.locator('#'+id).click();const r=await pending;assert.equal(r.status(),status);
+  const expected=await r.json(),output=p.locator('#'+out).filter({hasText:JSON.stringify(expected,null,2)});
+  await output.waitFor({state:'visible'});assert.deepEqual(JSON.parse(await output.innerText()),expected);return expected;
+ }
+ const g=await submit('gen','gen-out');assert.equal(g.answer,'alder is now at the river .');
+ const m=await submit('mem','mem-out');assert.equal(m.current_prediction,2);
+ const original=await p.locator('#target').inputValue(),r=await submit('reason','reason-out');
+ assert.equal(r.prediction,5);assert.equal(r.neural_language.length,2);
+ await p.fill('#target','0');assert.equal(typeof (await submit('reason','reason-out',400)).error,'string');
+ await p.fill('#target',original);assert.deepEqual(await submit('reason','reason-out'),r);
+ const forbidden=await p.request.post(origin+'/infer',{headers:{Origin:origin},data:{operation:'eden',initial:0,updates:[]}});
+ assert.equal(forbidden.status(),403);assert.equal(errors.length,0);
+ await p.screenshot({path:'/tmp/core-ui.png',fullPage:true});
+ console.log('Neural core browser: real language, memory, Omega prediction, invalid input, recovery, missing-token rejection and CSP passed');
+}finally{await b.close();}
