@@ -1,0 +1,34 @@
+name: Genesis frozen mixed browser V110
+on:
+  push:
+    branches: ['experiment/genesis-cognitive-interface']
+    paths: ['.github/workflows/mixed-browser-v110.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 26f346c897a63165d6e06a7b6482c31c13f85486
+          path: voice-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install onnx==1.17.0
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-v113-synthetic-checkpoints
+          run-id: 49051018900
+          github-token: ${{ github.token }}
+          path: /tmp/v113
+      - run: PYTHONPATH="$PWD/voice-source/genesis" python integration/export_frozen_mixed_v110.py /tmp/v113 /tmp/mixed
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.51.0 onnxruntime-web@1.20.1
+          npx playwright install --with-deps chromium
+          MODEL_DIR=/tmp/mixed node --test integration/browser_mixed_v110.test.mjs
