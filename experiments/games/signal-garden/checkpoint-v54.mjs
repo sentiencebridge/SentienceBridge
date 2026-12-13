@@ -1,0 +1,4 @@
+import {newGame,move} from './engine.mjs';import {solve} from './solver-v2.mjs';
+// Optional route checkpoint trial: verify exact ordered checkpoint tile visits.
+export function checkpointTrial(seed){const g=newGame(seed),route=solve(g);if(!route||route.length<4)return null;let s=g;const tiles=[];for(const d of route){s=move(s,d);tiles.push(s.pos);}if(!s.won)return null;return{seed,par:route.length,checkpoints:[tiles[Math.floor(tiles.length/3)],tiles[Math.floor(tiles.length*2/3)]]};}
+export function verifyCheckpoint(seed,actions){const p=checkpointTrial(seed);if(!p||!Array.isArray(actions)||actions.length>128)return false;let s=newGame(seed),k=0;for(const d of actions){if(!['up','down','left','right'].includes(d))return false;const n=move(s,d);if(n===s)return false;s=n;if(k<2&&s.pos===p.checkpoints[k])k++;}return s.won&&k===2;}
