@@ -1,0 +1,45 @@
+name: Cognitive V100 integrated frozen neural memory ablation
+on:
+  push:
+    branches: ['experiment/cognitive-integrated-cycle']
+    paths: ['.github/workflows/cognitive-v100.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: f10604a63452f754411208a06d1591555f4fa47a
+          path: genesis-source
+      - uses: actions/checkout@v4
+        with:
+          ref: 65dd56175a3ffe5c4f618aa9896fdb89e03f1663
+          path: eden-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-v150-g4
+          run-id: 49139444678
+          github-token: ${{ github.token }}
+          path: /tmp/g4
+      - uses: actions/download-artifact@v4
+        with:
+          name: eden-v39c-checkpoints
+          run-id: 49094058501
+          github-token: ${{ github.token }}
+          path: /tmp/eden
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python experiments/integrated-cognition-v100.py . /tmp/g4 /tmp/eden /tmp/integrated.json
+      - run: node experiments/integrated-evidence-v100.mjs /tmp/integrated.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: integrated-cognition-v100
+          path: /tmp/integrated.json
+          retention-days: 30
