@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {createTurnGuard} from './athena-turn-guard-v144.mjs';
+test('valid session checked before and after inference',async()=>{let n=0;const g=createTurnGuard({check:async()=>{n++;return true;}});assert.equal(await g.run(async()=>42),42);assert.equal(n,2);});
+test('revocation during inference suppresses result',async()=>{let live=true;const g=createTurnGuard({check:async()=>live});assert.equal(await g.run(async()=>{live=false;return 'private';}),null);assert.equal(g.closed,true);});
+test('signout and concurrent turn suppress pending result',async()=>{let finish;const g=createTurnGuard({check:async()=>true});const entered=new Promise(r=>finish=r);let release;const p=g.run(()=>{finish();return new Promise(r=>release=r);});await entered;assert.equal(await g.run(()=>42),null);g.close();release('private');assert.equal(await p,null);});
+test('timeout fails closed without invoking inference',async()=>{const g=createTurnGuard({check:()=>new Promise(()=>{}),timeout:10});assert.equal(await g.run(()=>{assert.fail('inference ran');}),null);assert.equal(g.closed,true);});
