@@ -54,7 +54,7 @@ def candidates(library,seed):
  r=random.Random(seed);primitive=list(OPS);r.shuffle(primitive)
  vocab=[(o,) for o in primitive]+[tuple(x) for x in library]
  count=0
- for depth in range(1,5):
+ for depth in range(1,8):
   for tokens in itertools.product(vocab,repeat=depth):
    if count>=BUDGET:return
    count+=1;expanded=sum(tokens,())
@@ -92,15 +92,16 @@ def evaluate(bundle,approval):
   rows=traces(seed);r=random.Random(seed+299)
   placebo=[]
   for c in learned:
-   while True:
+   for attempt in range(1000):
     p=tuple(r.choice(OPS) for _ in c['ops'])
     if table(p) not in [table(x['ops']) for x in learned] and table(p) not in [table(x) for x in placebo] and table(p) not in [table((o,)) for o in OPS]:break
+   else:raise RuntimeError('placebo generation exhausted')
    placebo.append(p)
   for family,examples in tasks(seed,rows):
    res={}
    for mode,lib in [('primitive',[]),('placebo',placebo),('learned',[c['ops'] for c in learned])]:
     cs=list(candidates(lib,seed+399))
-    assert len(cs)==min(BUDGET,sum((len(OPS)+len(lib))**i for i in range(1,5)))
+    assert len(cs)==BUDGET
     outputs=[solve(cs,*t) for t in examples]
     res[mode]=dict(n=len(outputs),solved=sum(x[1] for x in outputs),accepted=sum(x[4] for x in outputs),false_accepted=sum(x[4] and not x[1] for x in outputs),candidate_tests=sum(x[0] for x in outputs),candidate_pool=len(cs),primitive_steps=sum(x[2] for x in outputs if x[1]),token_steps=sum(x[3] for x in outputs if x[1]))
    result=dict(seed=seed,family=family,concepts=[c['ops'] for c in learned],results=res)
