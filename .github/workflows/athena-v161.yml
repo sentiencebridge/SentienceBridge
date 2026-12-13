@@ -1,0 +1,16 @@
+name: Athena V161 page lifecycle owner voice
+on:
+  push:
+    branches: ['experiment/athena-v151-auth-regression']
+    paths: ['.github/workflows/athena-v161.yml','integration/owner-voice-v161.mjs','integration/owner-voice-v161.test.mjs']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test integration/owner-voice-v161.test.mjs integration/owner-voice-v160.test.mjs integration/voice-*.test.mjs

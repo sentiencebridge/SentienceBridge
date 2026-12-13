@@ -1,0 +1,7 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {mountOwnerVoice} from './owner-voice-v161.mjs';
+function setup(){let revoke,calls=0,spoken=0;const doc=new EventTarget(),win=new EventTarget();doc.visibilityState='visible';const s=mountOwnerVoice({invoke:async()=>{calls++;return 'answer'},show:()=>{},voice:{cancel(){},speak(){spoken++;return true}},document:doc,window:win,subscribeRevocation(f){revoke=f;return()=>{}}});return {s,doc,win,rev:()=>revoke(),counts:()=>[calls,spoken]}}
+test('revocation blocks all subsequent voice submits and speech',async()=>{const x=setup();assert(await x.s.submit('hello'));x.rev();assert.equal(await x.s.submit('again'),false);assert.equal(x.s.speak(),false);assert.deepEqual(x.counts(),[1,0]);x.s.dispose()});
+test('hidden session cannot start new request',async()=>{const x=setup();x.doc.visibilityState='hidden';assert.equal(await x.s.submit('hello'),false);assert.deepEqual(x.counts(),[0,0]);x.s.dispose()});
+test('dispose cannot be reversed',async()=>{const x=setup();x.s.dispose();assert.equal(await x.s.submit('hello'),false);assert.equal(x.s.speak(),false)});
+
+test('pagehide permanently revokes mounted session even after visible restore',async()=>{const x=setup();assert(await x.s.submit('hello'));x.win.dispatchEvent(new Event('pagehide'));x.doc.visibilityState='visible';assert.equal(await x.s.submit('again'),false);assert.equal(x.s.speak(),false);assert.deepEqual(x.counts(),[1,0]);x.s.dispose()});
