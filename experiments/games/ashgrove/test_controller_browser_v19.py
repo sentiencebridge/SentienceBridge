@@ -1,0 +1,61 @@
+from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+from threading import Thread
+from playwright.sync_api import sync_playwright,expect
+from functools import partial
+from pathlib import Path
+root=Path(__file__).parent/'dist'
+class Quiet(SimpleHTTPRequestHandler):
+ def log_message(self,*args):pass
+server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(root)));Thread(target=server.serve_forever,daemon=True).start()
+try:
+ with sync_playwright() as pw:
+  b=pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+  ctx=b.new_context(viewport={'width':390,'height':844},device_scale_factor=1,has_touch=True)
+  page=ctx.new_page();errors=[];external=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('request',lambda r:external.append(r.url) if not r.url.startswith('http://127.0.0.1:') else None)
+  page.add_init_script("""(()=>{window.padAxes=[0,0];window.padButtons=[];window.padReads=0;Object.defineProperty(navigator,'getGamepads',{value:()=>{window.padReads++;return [{connected:true,mapping:'standard',index:0,id:'synthetic standard gamepad',axes:window.padAxes,buttons:Array.from({length:16},(_,i)=>({pressed:window.padButtons.includes(i)}))}];}});})();""")
+  page.goto(f'http://127.0.0.1:{server.server_port}/index.html')
+  assert page.evaluate("typeof window.padReads==='number'"), 'gamepad init script not executed'
+  expect(page.locator('#npc-ask')).to_be_enabled(timeout=45000);expect(page.locator('#duel')).to_be_enabled()
+  page.evaluate("()=>navigator.serviceWorker.ready");page.wait_for_function("navigator.serviceWorker.controller!==null",timeout=45000)
+  ctx.set_offline(True);page.reload();expect(page.locator('#npc-ask')).to_be_enabled(timeout=45000);expect(page.locator('#duel')).to_be_enabled()
+  page.locator('#npc-question').fill('what is my quest');page.locator('#npc-question').press('Space');assert page.locator('#npc-question').input_value().endswith(' ')
+  page.locator('#npc-question').fill('what is my quest')
+  page.locator('[data-move=up]').dispatch_event('pointerdown',{'pointerId':1}) if False else None
+  page.bring_to_front();page.locator('#interact').focus()
+  page.wait_for_function("document.hasFocus() && document.activeElement.id==='interact'")
+  assert page.evaluate("typeof window.padReads==='number'"), 'offline gamepad init missing'
+  def polls(n=4):
+   old=page.evaluate("window.padReads")
+   page.wait_for_function("(old)=>window.padReads>=old+4",arg=old,timeout=15000)
+  polls()
+  page.evaluate("()=>window.padAxes=[0,-1]")
+  try:page.wait_for_function("()=>{const m=document.querySelector('#status').textContent.match(/Mira distance: ([0-9.]+)/);return m&&Number(m[1])<2.5}",timeout=20000)
+  finally:page.evaluate("()=>window.padAxes=[0,0]")
+  polls();page.evaluate("()=>window.padButtons=[2]");polls();page.evaluate("()=>window.padButtons=[]");polls()
+  expect(page.locator('#status')).to_contain_text('active')
+  page.locator('#npc-ask').click();expect(page.locator('#npc-answer')).to_have_text('Mira: protect the grove from undead',timeout=15000)
+  page.locator('#npc-question').fill('repeat that');page.locator('#npc-ask').click();expect(page.locator('#npc-answer')).to_have_text('Mira: protect the grove from undead',timeout=15000)
+  page.locator('#duel').click();expect(page.locator('#neural')).to_contain_text('Neural decision',timeout=10000)
+  page.evaluate("()=>window.padButtons=[5]");polls();page.evaluate("()=>window.padButtons=[]");polls()
+  expect(page.locator('[data-style=range]')).to_have_attribute('aria-pressed','true')
+  page.evaluate("()=>window.padButtons=[0]")
+  try:expect(page.locator('#skills')).to_contain_text('range Lv 1 (6 XP)',timeout=15000)
+  finally:page.evaluate("()=>window.padButtons=[]")
+  page.locator('#exit-duel').click();expect(page.locator('#status')).to_contain_text('Undead remaining: 6');expect(page.locator('#status')).to_contain_text('Grove quest: active');expect(page.locator('#skills')).to_contain_text('range Lv 1 (0 XP)')
+  checks=page.evaluate("""async()=>{const {openNpc,npcReply}=await import('./npc-v10.mjs');const model=await openNpc(ort);try{return [await npcReply(ort,model,{name:'mira',state:'complete',kills:3},'report my progress'),await npcReply(ort,model,{name:'mira',state:'complete',kills:5},'report my progress')]}finally{await model.session.release()}}""")
+  assert checks[0]=='you defeated three undead quest complete',checks
+  assert checks[1] is None,checks
+  stale=page.evaluate("""async()=>{const {createDialogueV14}=await import('./npc-v14.mjs');let resolve;const d=createDialogueV14(()=>new Promise(r=>resolve=r));const s={name:'mira',state:'active',kills:0};const p=d.ask(null,null,s,'quest',1);d.reset();resolve('stale');return await p;}""")
+  assert stale is None
+  follow=page.evaluate("""async()=>{const {createDialogueV16}=await import('./npc-v16.mjs');const d=createDialogueV16(async(_o,_m,_s,q)=>q);return await d.ask(null,null,{name:'mira',state:'active',kills:1},'what about my progress',1);}""")
+  assert follow=='report my progress'
+  quest=page.evaluate("""async()=>{const {createDialogueV17}=await import('./npc-v17.mjs');const d=createDialogueV17(async(_o,_m,_s,q)=>q);return await d.ask(null,null,{name:'mira',state:'active',kills:1},'remind me of my quest',1);}""")
+  assert quest=='what is my quest'
+  objective=page.evaluate("""async()=>{const {createDialogueV18}=await import('./npc-v18.mjs');const d=createDialogueV18(async(_o,_m,_s,q)=>q);return await d.ask(null,null,{name:'mira',state:'active',kills:1},'what is our objective',1);}""")
+  assert objective=='what is my quest'
+  mem=page.evaluate("""async()=>{const {createDialogueV19}=await import('./npc-v19.mjs');const d=createDialogueV19(async(_o,_m,_s,q)=>q);const s={name:'mira',state:'active',kills:1};for(let i=0;i<12;i++)await d.ask(null,null,s,'quest '+i,1);const n=d.history().length;d.reset();return [n,d.history().length];}""")
+  assert mem==[8,0]
+  assert not errors,errors;assert not external,external
+  b.close()
+  print('ASHGROVE_V19_CONTEXT_PASS synthetic gamepad input through real offline browser movement dialogue ranged attack')
+finally:server.shutdown()
