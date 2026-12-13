@@ -1,0 +1,43 @@
+name: Ashgrove V60 expedition feedback and rewards
+on:
+  push:
+    branches: ['experiment/ashgrove-v50-dialogue-epoch']
+    paths: ['.github/workflows/ashgrove-choice-v60.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mobile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ashgrove-v41-web-bundle
+          run-id: 49138941766
+          github-token: ${{ github.token }}
+          path: /tmp/ashgrove-v41
+      - run: |
+          cd experiments/games/ashgrove
+          for f in rival.onnx npc.onnx npc-vocab.json rival-fixture.json; do cp "/tmp/ashgrove-v41/$f" "$f"; done
+          npm install --no-audit --no-fund
+          node --test controller-v5.test.mjs arena-v9.test.mjs npc-v11.test.mjs npc-v14.test.mjs quest-dialogue-v28.test.mjs quest-dialogue-v30.test.mjs quest-dialogue-v31.test.mjs quest-dialogue-v32.test.mjs quest-dialogue-v33.test.mjs quest-dialogue-v34.test.mjs class-skills-v35.test.mjs necromancer-v35b.test.mjs gameplay-v36.test.mjs gameplay-v37.test.mjs gameplay-v38.test.mjs refinement-v38b.test.mjs episodes-v39.test.mjs exploration-v40.test.mjs bounties-v41.test.mjs profile-v42.test.mjs campaign-v56.test.mjs relationship-v57.test.mjs mira-advice-v58.test.mjs expedition-choice-v60.test.mjs
+          node build-mobile-choice-v60.mjs
+          for f in rival.onnx npc.onnx; do cmp "/tmp/ashgrove-v41/$f" "dist/$f"; done
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python experiments/games/ashgrove/test_controller_browser_choice_v59.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ashgrove-choice-v60-web-bundle
+          path: experiments/games/ashgrove/dist
+          retention-days: 3
