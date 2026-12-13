@@ -1,0 +1,3 @@
+import {dialogue} from './dialogue-v48.mjs';
+// Presentation only: late results cannot mutate state; an uncooperative provider may keep computing.
+export async function boundedDialogue(history,actor,now,world,infer,ms=1500){if(!Number.isInteger(ms)||ms<1||ms>5000)throw Error('deadline');if(typeof infer!=='function')return dialogue(history,actor,now,world);return dialogue(history,actor,now,world,request=>{const ctl=new AbortController();let timer;return Promise.race([Promise.resolve().then(()=>infer(request,ctl.signal)),new Promise((_,reject)=>{timer=setTimeout(()=>{ctl.abort();reject(Error('deadline'));},ms);})]).finally(()=>clearTimeout(timer));});}
