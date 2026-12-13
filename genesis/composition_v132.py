@@ -71,7 +71,7 @@ def evaluate(parser,dec,mem,att,seed):
 def main(root,out):
  torch.set_num_threads(2);dest=pathlib.Path(out);dest.mkdir(parents=True,exist_ok=True)
  for seed in (11501,11502,11503):
-  torch.manual_seed(seed+131);p=next(pathlib.Path(root).rglob(f'v131b-{seed}.pt'));h=digest(p);ck=torch.load(p,weights_only=True);mem=Memory();mem.load_state_dict(ck['memory']);mem.eval();att=Attention();att.load_state_dict(ck['attention']);att.eval()
+  torch.manual_seed(seed+132);p=next(pathlib.Path(root).rglob(f'v131b-{seed}.pt'));h=digest(p);ck=torch.load(p,weights_only=True);mem=Memory();mem.load_state_dict(ck['memory']);mem.eval();att=Attention();att.load_state_dict(ck['attention']);att.eval()
   m=Parse();opt=torch.optim.AdamW(m.parameters(),lr=.03);rows=list(trainrows());x=torch.stack([r[0] for r in rows]);y=torch.tensor([r[1] for r in rows])
   for _ in range(350):
    loss=sum(F.cross_entropy(z,y[:,i],ignore_index=-100) for i,z in enumerate(m(x)));opt.zero_grad();loss.backward();opt.step()
@@ -80,5 +80,5 @@ def main(root,out):
    loss=F.cross_entropy(d(x,y[:,:-1]).flatten(0,1),y[:,1:].flatten());opt.zero_grad();loss.backward();opt.step()
   m.eval();d.eval();scores=evaluate(m,d,mem,att,seed+3320000);assert digest(p)==h
   print(json.dumps(dict(protocol='genesis-v132-three-attribute',seed=seed,scores=scores,authority=False,caveat='Three supplied attribute types and four entities; withheld update and decoder combinations, position-factorized neural decoder rather than autoregressive GRU, synthetic templates, no open-domain language claim.')),flush=True)
-  torch.save(dict(ck,composition_parser=m.state_dict(),composition_decoder=d.state_dict(),composition_vocab=VOC),dest/f'v131b-{seed}.pt')
+  torch.save(dict(ck,composition_parser=m.state_dict(),composition_decoder=d.state_dict(),composition_vocab=VOC),dest/f'v132-{seed}.pt')
 if __name__=='__main__':main(*sys.argv[1:])
