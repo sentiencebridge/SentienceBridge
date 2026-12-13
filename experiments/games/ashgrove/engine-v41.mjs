@@ -99,7 +99,11 @@ export function interact(s){
   else note(s,n.quest==='complete'?'Mira: You kept your promise.':'Mira: Stay alert for the windup.');
   return true;
  }
- const t=s.trees.filter(t=>t.stock&&dist(t,p)<2.4).sort((a,b)=>dist(a,p)-dist(b,p))[0];if(!t)return false;t.stock--;p[t.kind]++;if(t.kind==='wood')p.gatheredWood++;else p.gatheredOre++;gain(p,'gather',15);gain(p,t.kind==='wood'?'woodcutting':'mining',15);note(s,'Gathered '+t.kind);return true;
+ return gather(s);
+}
+// Explicit gathering avoids NPC interaction taking priority at overlapping locations.
+export function gather(s,kind=null){if(!s?.player||s.ended||s.arena||!(kind===null||kind==='wood'||kind==='ore'))return false;const p=s.player;
+ const t=s.trees.filter(t=>t.stock&&dist(t,p)<2.4&&(kind===null||t.kind===kind)).sort((a,b)=>dist(a,p)-dist(b,p))[0];if(!t)return false;t.stock--;p[t.kind]++;if(t.kind==='wood')p.gatheredWood++;else p.gatheredOre++;gain(p,'gather',15);gain(p,t.kind==='wood'?'woodcutting':'mining',15);note(s,'Gathered '+t.kind);return true;
 }
 export function craft(s){const p=s.player;if(s.ended||s.arena||p.wood<2||p.ore<2||p.gear>=5)return false;p.wood-=2;p.ore-=2;p.gear++;gain(p,'craft',40);gain(p,'smithing',40);note(s,'Equipment upgraded');return true;}
 export function heal(s){const p=s.player;if(s.ended||p.herbs<1||p.hp===100)return false;p.herbs--;p.hp=Math.min(100,p.hp+35);gain(p,'healing',15);note(s,'Restored health');return true;}
