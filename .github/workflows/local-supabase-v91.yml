@@ -1,0 +1,38 @@
+name: Local Supabase auth V91
+on:
+  push:
+    branches: ['experiment/genesis-cognitive-interface']
+    paths: ['.github/workflows/local-supabase-v91.yml']
+permissions:
+  contents: read
+jobs:
+  local-auth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.39.2
+      - name: Initialize disposable stack
+        run: |
+          mkdir /tmp/genesis-local
+          cd /tmp/genesis-local
+          supabase init
+          supabase migration new prototype_fixture
+          cp "$GITHUB_WORKSPACE/integration/local_supabase_fixture_v91.sql" supabase/migrations/*_prototype_fixture.sql
+          supabase start
+      - name: Exercise real local Auth and Storage
+        run: |
+          cd /tmp/genesis-local
+          supabase status -o env > /tmp/genesis-local.env
+          set -a
+          . /tmp/genesis-local.env
+          set +a
+          cd "$GITHUB_WORKSPACE"
+          node --test integration/local_supabase_auth_v91.test.mjs
+      - name: Stop disposable stack
+        if: always()
+        run: |
+          cd /tmp/genesis-local
+          supabase stop --no-backup
