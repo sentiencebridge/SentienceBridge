@@ -33,6 +33,7 @@ jobs:
           run-id: 49134168469
           github-token: ${{ github.token }}
           path: /tmp/v61
+      - run: python -m py_compile experiments/games/eden/ordered_episodes_v62.py
       - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
       - run: python experiments/games/eden/ordered_episodes_v62.py /tmp/v39c /tmp/v43 /tmp/v61 /tmp/v62
 

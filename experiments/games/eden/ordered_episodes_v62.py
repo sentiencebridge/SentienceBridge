@@ -17,7 +17,9 @@ def qvec(q):
  for i in range(len(words)-1):b[zlib.crc32((' '.join(words[i:i+2])).encode())%256]+=1
  c=torch.zeros(256)
  for word in words:
-  token='^'+word+'
+  token='^'+word+'$'
+  for j in range(len(token)-2):c[zlib.crc32(token[j:j+3].encode())%256]+=1
+ return torch.cat((a,b/max(1.,float(b.norm())),c/max(1.,float(c.norm()))))
 class Query(nn.Module):
  def __init__(self):super().__init__();self.op=nn.Linear(256,2);self.entity=nn.Linear(256,4);self.time=nn.Linear(256,5)
  def forward(self,x):return self.op(x),self.entity(x),self.time(x)
