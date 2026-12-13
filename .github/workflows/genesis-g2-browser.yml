@@ -1,0 +1,39 @@
+name: Genesis G2 independent browser integration
+on:
+  push:
+    branches: ['experiment/ethos-v1']
+    paths: ['.github/workflows/genesis-g2-browser.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-v148-g2
+          run-id: 49137787854
+          github-token: ${{ github.token }}
+          path: /tmp/g2
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install onnx==1.17.0
+      - run: python genesis/export_g2.py /tmp/g2 /tmp/g2-web
+      - run: npm install --no-save --no-package-lock playwright@1.51.0 onnxruntime-web@1.20.1
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          cp genesis/g2-preview.html /tmp/g2-web/index.html
+          cp genesis/g2-runtime.mjs genesis/g2-page.mjs /tmp/g2-web/
+          cp node_modules/onnxruntime-web/dist/ort.min.js /tmp/g2-web/
+          cp node_modules/onnxruntime-web/dist/ort-wasm* /tmp/g2-web/
+          node genesis/test_g2_browser.mjs /tmp/g2-web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-g2-local-browser
+          path: /tmp/g2-web
+          retention-days: 30
