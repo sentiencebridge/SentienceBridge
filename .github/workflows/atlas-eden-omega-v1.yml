@@ -1,0 +1,41 @@
+name: Atlas Eden Omega V1 neural chain
+on:
+  push:
+    branches: ['experiment/atlas-v1-world-model']
+    paths: ['.github/workflows/atlas-eden-omega-v1.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-prototype-v1
+          run-id: 49155673728
+          github-token: ${{ github.token }}
+          path: /tmp/core
+      - uses: actions/download-artifact@v4
+        with:
+          name: atlas-v4-checkpoints
+          run-id: 49163245803
+          github-token: ${{ github.token }}
+          path: /tmp/atlas
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          cp /tmp/core/core-prototype-v1.py /tmp/core/core_prototype_loader.py
+          set -o pipefail
+          python experiments/atlas/atlas-eden-omega-v1.py /tmp/core /tmp/atlas | tee /tmp/chain.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atlas-eden-omega-v1-report
+          path: /tmp/chain.jsonl
+          retention-days: 30
