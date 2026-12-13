@@ -1,0 +1,3 @@
+import {verify} from './decision-snapshot-v49.mjs';import {proposeResearch} from './research-proposal-v60.mjs';
+// Rule-based metacognitive selection; no external requests, not generated language.
+export function selectProposal(s,retained){if(!verify(s,retained))return null;const r=s.body.data.record;let q;switch(r.reason){case 'missing':q='What evidence can establish anchor '+r.anchor+'?';break;case 'conflict':q='Why does anchor '+r.anchor+' conflict with the reports?';break;case 'disagreement':q='Which independent evidence can resolve the disagreement?';break;case 'no_policy':q='Which review policy applies to this evidence?';break;default:return null;}return proposeResearch(s,retained,q);}
