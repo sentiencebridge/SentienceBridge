@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {nextTier,feedbackSummary} from './player-feedback-v72.mjs';
+test('bounded player-directed difficulty',()=>{assert.equal(nextTier('easy','too_hard'),'easy');assert.equal(nextTier('medium','too_easy'),'hard');assert.equal(nextTier('hard','too_easy'),'hard');assert.equal(nextTier('hard','just_right'),'hard');assert.deepEqual(feedbackSummary([{tier:'medium',feedback:'just_right'}]),{too_easy:0,just_right:1,too_hard:0});assert.throws(()=>nextTier('medium','invalid'));});
