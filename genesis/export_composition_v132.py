@@ -1,0 +1,31 @@
+"""V131b compositional ONNX diagnostic; actual held-out text and Python token parity."""
+import sys,pathlib,json,torch,random
+from composition_v132 import Parse,Decode,Memory,Attention,feature,ctx,generate,answer,NAMES,ATTR,VALUES,TEST
+from frozen_lexical_v116 import digest
+def main(root,out):
+ torch.set_num_threads(2);p=pathlib.Path(out);p.mkdir(parents=True,exist_ok=True);src=next(pathlib.Path(root).rglob('v132-11503.pt'));h=digest(src);ck=torch.load(src,weights_only=True)
+ m=Parse();m.load_state_dict(ck['composition_parser']);m.eval();d=Decode();d.load_state_dict(ck['composition_decoder']);d.eval();mem=Memory();mem.load_state_dict(ck['memory']);mem.eval();att=Attention();att.load_state_dict(ck['attention']);att.eval()
+ torch.onnx.export(m,(torch.zeros(1,512),),str(p/'composition-parser.onnx'),input_names=['x'],output_names=['op','attribute','entity','value'],opset_version=17,dynamo=False)
+ torch.onnx.export(d,(torch.zeros(1,14),torch.zeros(1,9,dtype=torch.long)),str(p/'composition-decoder.onnx'),input_names=['memory','prefix'],output_names=['tokens'],opset_version=17,dynamo=False)
+ torch.onnx.export(mem,(torch.zeros(1,64,3,dtype=torch.long),),str(p/'composition-memory.onnx'),input_names=['events'],output_names=['logits'],opset_version=17,dynamo=False)
+ torch.onnx.export(att,(torch.zeros(1,64,3,dtype=torch.long),),str(p/'composition-attention.onnx'),input_names=['events'],output_names=['entities'],opset_version=17,dynamo=False)
+ rows=[];r=random.Random(132777)
+ with torch.no_grad():
+  for _ in range(12):
+   raw=[];gold=[];state=[[4]*4 for _ in range(3)];focus=0
+   for t in range(64):
+    op=r.randrange(4);e=r.randrange(4);a=r.randrange(3);v=r.randrange(4)
+    if t<12:op=0;e=t%4;a=t//4
+    if op==0:state[a][e]=v
+    if op<2:focus=e
+    ref=e if op==2 else focus
+    raw.append(r.choice(TEST[op]).format(e=NAMES[e],a=ATTR[a],v=VALUES[a][v]));gold.append(answer(ref,a,state[a][ref],op-2)[1:] if op>=2 else None)
+   x=torch.stack([feature(q) for q in raw]);ev=torch.stack([z.argmax(-1) for z in m(x)],1)[None];op,at,e,v=ev.unbind(-1);banks=[]
+   for a in range(2):
+    bo=torch.where((op==0)&(at!=a),1,op);banks.append(torch.stack((bo,torch.where(op==3,0,e),torch.where(bo==0,v,0)),dim=-1))
+   refs=att(banks[0]).argmax(-1);vs=torch.stack([mem(z).argmax(-1) for z in banks],-1);pred=[]
+   for t in range(64):
+    o,a,_,_=ev[0,t].tolist();pred.append(generate(d,ctx(torch.tensor([refs[0,t]]),torch.tensor([a]),torch.tensor([vs[0,t,a]]),torch.tensor([o-2])))[0].tolist() if o>=2 else None)
+   rows.append(dict(raw=raw,events=ev[0].tolist(),gold=gold,pred=pred))
+ (p/'composition.json').write_text(json.dumps(dict(rows=rows,roster=NAMES,vocab=ck['composition_vocab'])));assert digest(src)==h
+if __name__=='__main__':main(*sys.argv[1:])
