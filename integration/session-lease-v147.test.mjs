@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {sessionLease} from './session-lease-v147.mjs';
+test('idle, absolute, background checks and revocation',()=>{let t=0;const x=sessionLease({idleMs:10,absoluteMs:25,clock:()=>t});assert(x.start('a'));t=9;assert(x.check('a'));t=10;assert(!x.check('a'));assert(x.start('b'));t=19;assert(x.check('b',{activity:true}));t=28;assert(x.check('b',{activity:true}));t=35;assert(!x.check('b'));assert(x.start('c'));assert(x.revoke('c'));assert(!x.check('c'));});
