@@ -1,0 +1,4 @@
+import {relationship} from './relationship-v57.mjs';
+import {dist} from './engine-v41.mjs';
+// State-grounded authored guidance; read-only, game-state scoped, never core or private memory.
+export function miraAdvice(s){if(!s?.player||s.arena||s.ended||dist(s.player,s.npc)>=3)return null;const p=s.player,r=relationship(s);if(p.hp<40&&p.herbs===0)return {kind:'recover',text:'Mira: You are wounded and out of potions. Return to camp and prepare food.'};if(p.hp<40)return {kind:'heal',text:'Mira: Heal before your next battle.'};if(!s.discoveries.length)return {kind:'explore',text:'Mira: Discover a landmark and tell me what you find.'};if(r.trust>=3)return {kind:'ally',text:'Mira: I remember your help. You have earned my trust.'};return {kind:'prepare',text:'Mira: Gather supplies and prepare for the next expedition.'}}
