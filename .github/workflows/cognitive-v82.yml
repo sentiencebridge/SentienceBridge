@@ -1,4 +1,4 @@
-name: cognitive-v82
+name: Cognitive V82b strict sequential budget
 on:
   push:
     branches: ['experiment/cognitive-integrated-cycle']
