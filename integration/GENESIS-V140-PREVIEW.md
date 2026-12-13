@@ -1,0 +1,4 @@
+# V140
+Stable V135 checkpoint remains in the owner-only local acceptance test. New chat runtime supports structural parser inputs when provided by a verified release, adds bounded streaming reads, manifest checks and 15-minute client idle sign-out. Structural checkpoint compatibility is not a promotion decision. No live changes or paid infrastructure. To host securely, use an isolated project or a separate reviewed owner-only deployment; keep existing production authentication and private data intact. Source package is not a standalone deployed service.
+
+V140 verifies idle sign-out using a browser clock, bounds asset fetch time and makes sign-out resilient to network failure. Existing stable model and production auth remain unchanged.
