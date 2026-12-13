@@ -1,0 +1,6 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {resumeSession} from './session-v78.mjs';import {accessibilitySettings,challengeClock} from './accessibility-v79.mjs';
+export function accessibleSession(saved,settings={}){const session=resumeSession(saved);let input={...settings};accessibilitySettings(input);return Object.freeze({next(){const c=session.next();return c?{...c,seconds:challengeClock(30,input),accessibility:accessibilitySettings(input)}:null},finish:(...x)=>session.finish(...x),settings(v){accessibilitySettings(v);input={...v};},save:()=>({session:session.save(),settings:{...input}})});}
+const s={version:78,seed:17,tier:'medium',adaptive:true,completed:[],feedback:[]};
+test('untimed mode preserves current challenge identity',()=>{const x=accessibleSession(s);const a=x.next();x.settings({untimed:true});assert.equal(x.next().seed,a.seed);assert.equal(x.next().seconds,null)});
+test('local settings survive restoration',()=>{const x=accessibleSession(s,{untimed:true,textScale:2});const p=x.save();assert.equal(accessibleSession(p.session,p.settings).next().accessibility.textScale,2)});
+test('invalid preference rejected without changing active session',()=>{const x=accessibleSession(s);assert.throws(()=>x.settings({untimed:'yes'}));assert.equal(x.next().seconds,30)});
