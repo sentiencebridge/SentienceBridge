@@ -1,0 +1,62 @@
+name: Ashgrove controller gameplay V8
+on:
+  push:
+    branches: ['experiment/ashgrove-rpg-v1']
+    paths: ['.github/workflows/ashgrove-v8.yml']
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: a85e8feebdbcc4c0e09c95d37b7a1615a079242d
+          path: genesis-source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install onnx==1.17.0 playwright==1.51.0
+      - run: python experiments/games/ashgrove/train_rival_v2.py experiments/games/ashgrove
+      - run: python genesis-source/genesis/export_grounded_npc_v108.py experiments/games/ashgrove
+      - run: |
+          cd experiments/games/ashgrove
+          npm install --no-audit --no-fund
+          node --test controller-v5.test.mjs
+          node build-mobile-v7.mjs
+          npx cap add android
+          npx cap sync android
+          test -f android/app/src/main/assets/public/npc.onnx
+          test -f android/app/src/main/assets/public/rival.onnx
+          echo ASHGROVE_ANDROID_SCAFFOLD_PASS
+      - run: python -m playwright install --with-deps chromium
+      - run: python experiments/games/ashgrove/test_mobile_v4.py
+      - run: python experiments/games/ashgrove/test_controller_browser_v8.py
+      - run: |
+          cd experiments/games/ashgrove/android
+          ./gradlew assembleDebug --no-daemon
+      - run: |
+          cd experiments/games/ashgrove
+          npx cap add ios
+          test -d ios/App
+          echo ASHGROVE_IOS_SCAFFOLD_PASS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ashgrove-v8-debug-apk
+          path: experiments/games/ashgrove/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ashgrove-v8-web-bundle
+          path: experiments/games/ashgrove/dist
+          retention-days: 3
