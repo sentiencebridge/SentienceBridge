@@ -1,0 +1,39 @@
+name: Genesis G25 frozen fresh-tuple audit
+on:
+  push:
+    branches: ['experiment/genesis-g15-temporal-wording']
+    paths: ['.github/workflows/genesis-g25.yml', 'genesis/generative_g25_audit.py']
+concurrency:
+  group: genesis-g25
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-g24-paired-state
+          run-id: 49160221630
+          github-token: ${{ github.token }}
+          path: /tmp/g24
+      - run: python -m py_compile genesis/generative_g25_audit.py
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          set -o pipefail
+          python genesis/generative_g25_audit.py /tmp/g24 | tee /tmp/g25.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-g25-paired-state
+          path: /tmp/g25.jsonl
+          retention-days: 30
