@@ -1,0 +1,36 @@
+name: Genesis V145 consensus gate browser diagnostic
+on:
+  push:
+    branches: ['experiment/ethos-v1']
+    paths: ['.github/workflows/genesis-v145-browser.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-v145-structure
+          run-id: 49134022636
+          github-token: ${{ github.token }}
+          path: /tmp/v145
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install onnx==1.17.0
+      - run: |
+          for seed in 11501 11502 11503; do python genesis/export_composition_v145.py /tmp/v145 /tmp/memory/$seed $seed; done
+      - run: npm install --no-save --no-package-lock playwright@1.51.0 onnxruntime-web@1.20.1
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          for seed in 11501 11502 11503; do node genesis/test_composition_browser_v145.mjs /tmp/memory/$seed; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-v145-browser-memory
+          path: /tmp/memory
+          retention-days: 30

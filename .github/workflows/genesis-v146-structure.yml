@@ -1,0 +1,30 @@
+name: Genesis V146 diverse negation calibration
+on:
+  push:
+    branches: ['experiment/ethos-v1']
+    paths: ['.github/workflows/genesis-v146-structure.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-v145-structure
+          run-id: 49134022636
+          github-token: ${{ github.token }}
+          path: /tmp/v145
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python genesis/structural_intent_v146.py /tmp/v145 /tmp/v146
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-v146-structure
+          path: /tmp/v146
+          retention-days: 30
