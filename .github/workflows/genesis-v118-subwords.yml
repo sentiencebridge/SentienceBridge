@@ -1,0 +1,33 @@
+name: Genesis V118 subword intent and rejection
+on:
+  push:
+    branches: ['experiment/ethos-v1']
+    paths: ['.github/workflows/genesis-v118-subwords.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  lexical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-v117-semantic-checkpoints
+          run-id: 49053873619
+          github-token: ${{ github.token }}
+          path: /tmp/v117
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python genesis/subword_intent_v118.py /tmp/v117 /tmp/v118 | tee /tmp/v118.jsonl
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-v118-subword-checkpoints
+          path: |
+            /tmp/v118/*.pt
+            /tmp/v118.jsonl
+          retention-days: 30
