@@ -1,0 +1,2 @@
+# V135 private lab release candidate
+Local test only. Existing production magic-link template is not modified. The email-code candidate uses create_user=false and requires storage authorization for the verified owner. No model files or credentials in this source release. Before a live release: review production policy read-only, choose separate preview origin and private bucket, pin release manifest, retain existing magic-link flow, verify live owner and nonowner, confirm revocation. Do not deploy this local-only page as-is.
