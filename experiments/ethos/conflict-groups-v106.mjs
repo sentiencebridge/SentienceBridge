@@ -1,0 +1,3 @@
+import {groups} from './independence-v105.mjs';
+// Count conservative root-connected groups, never a vote per copied claim.
+export function review(records,claims){if(!Array.isArray(claims)||claims.some(c=>!c||typeof c.id!=='string'||!['support','oppose'].includes(c.position)))throw Error('invalid claims');const p=new Map(claims.map(c=>[c.id,c.position]));const g=groups(records,claims.map(c=>c.id));let support=0,oppose=0,conflict=0;for(const x of g){const s=new Set(x.members.map(m=>p.get(m)));if(s.size>1)conflict++;else if(s.has('support'))support++;else oppose++;}return {support,oppose,conflict,reviewRequired:conflict>0||oppose>0||support<2,authority:false};}
