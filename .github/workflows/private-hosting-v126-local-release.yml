@@ -1,4 +1,4 @@
-name: private-hosting-v126c-local-release
+name: private-hosting-v126b-local-release
 on:
   push:
     branches: ['experiment/genesis-cognitive-interface']
