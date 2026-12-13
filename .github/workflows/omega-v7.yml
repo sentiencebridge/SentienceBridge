@@ -1,0 +1,56 @@
+name: Omega V7 relational learning
+on:
+  push:
+    branches: ['experiment/omega-v4-experiential-learning']
+    paths: ['.github/workflows/omega-v7.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: omega-v7
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f10604a63452f754411208a06d1591555f4fa47a
+          path: genesis-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 65dd56175a3ffe5c4f618aa9896fdb89e03f1663
+          path: eden-source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-g13-syntax-pairs
+          run-id: 49149027282
+          github-token: ${{ github.token }}
+          path: /tmp/g13
+      - uses: actions/download-artifact@v4
+        with:
+          name: eden-v39c-checkpoints
+          run-id: 49094058501
+          github-token: ${{ github.token }}
+          path: /tmp/eden
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: node --test experiments/omega-v4/experiential.test.mjs
+      - run: node experiments/omega-v4/v5-cases.mjs > /tmp/omega-cases.json
+      - run: python experiments/omega-v4/v5-neural.py . /tmp/omega-cases.json /tmp/g13 /tmp/eden /tmp/omega-v5.json
+      - run: mkdir -p /tmp/omega-v7 && python experiments/omega-v4/v7-relational.py . /tmp/eden /tmp/omega-v7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: omega-v7-relational
+          path: |
+            /tmp/omega-v5.json
+            /tmp/omega-v7/
+          retention-days: 30
