@@ -1,0 +1,84 @@
+"""Bounded Atlas/Eden/Omega chain with frozen checkpoints and delayed synthetic feedback."""
+import sys,pathlib,hashlib,json,random,itertools,torch,subprocess,importlib
+trust=importlib.import_module('adaptive-trust-v8')
+from torch import nn
+torch.set_num_threads(2)
+root=pathlib.Path(sys.argv[1]);atlas=pathlib.Path(sys.argv[2]);sys.path.insert(0,str(root))
+from core_prototype_loader import Core
+class Atlas(nn.Module):
+ def __init__(self):
+  super().__init__();self.cell=nn.GRU(1,16,batch_first=True);self.head=nn.Linear(16,1)
+ def forward(self,x):return self.head(self.cell(x)[0]).squeeze(-1).sigmoid()
+c=Core();m=Atlas();p=next(atlas.rglob('atlas-v4-31.pt'));pin=hashlib.sha256(p.read_bytes()).hexdigest();m.load_state_dict(torch.load(p,weights_only=True));m.eval()
+rng=random.Random(101001);n,T=64,48
+matrices=[q for q in itertools.product(range(3),repeat=4) if (q[0]*q[3]-q[1]*q[2])%3]
+random.Random(61001).shuffle(matrices);held=matrices[36:]
+x=torch.zeros(n*T,9,10);x[:,:,9]=1;targets=[];truth=[];feedback=[]
+for i in range(n):
+ rates=rng.sample([.2,.4,.6,.8],2);switch=rng.randrange(16,33)
+ for j in range(T):
+  k=i*T+j;a,b,d,e=rng.choice(held);u,v=rng.randrange(3),rng.randrange(3)
+  values=[3*((a*s+b*t+u)%3)+(d*s+e*t+v)%3 for s,t in itertools.product(range(3),repeat=2)]
+  obs=rng.sample(range(9),5);target=rng.choice([q for q in range(9) if q not in obs]);clean=int(rng.random()<rates[int(j>=switch)])
+  for z,h in enumerate(obs):x[k,h,9]=0;x[k,h,(values[h]+int(not clean and z==0))%9]=1
+  targets.append(target);truth.append(values[target]);feedback.append(clean)
+with torch.no_grad():
+ raw=c.omega(x.flatten(1)).reshape(-1,9,9)[torch.arange(n*T),torch.tensor(targets)]
+ correct=(raw.argmax(-1)==torch.tensor(truth)).reshape(n,T)
+ fb=torch.tensor(feedback).reshape(n,T);h=torch.zeros(n,2,16);memory=[]
+ for j in range(T):
+  v=fb[:,j];a=torch.stack([(v==0).float(),(v==1).float(),(v==2).float(),torch.full((n,),float(j==0)),torch.full((n,),float(j!=0))],1)
+  z=c.eden.cell(a[:,None,:].expand(-1,2,-1).reshape(-1,5),h.reshape(-1,16)).reshape(-1,2,16);h=torch.where((c.eden.gate(a)>0)[:,:,None],z,h)
+  memory.append(c.reader(torch.cat((h.flatten(1),torch.tensor([[0.,1.]]).expand(n,-1)),1)).argmax(1))
+ decoded=torch.stack(memory,1);assert ((decoded>=0)&(decoded<=2)).all()
+ def delayed(z):return torch.cat((torch.full((n,1),.5),z[:,:-1].float()),1)
+ direct=m(delayed(fb)[:,:,None]);recalled=m(delayed(decoded)[:,:,None])
+ # Outcome feedback is revealed only after the current prediction. Compare
+ # adaptive readout against the same frozen prior, using a fixed threshold.
+ source,available,labels,audited=trust.fixtures(correct.float(),101002);delay=3
+ # Select at most eight audit requests per time step, by past signed audit reliability.
+ requested=torch.zeros_like(available);good=torch.ones(3)*2;bad=good.clone();g=torch.Generator().manual_seed(101003)
+ for t in range(T):
+  k=t-5
+  if k>=0:
+   good*=.9;bad*=.9
+   for s in range(3):
+    q=requested[:,k]&(source[:,k]==s)&((torch.arange(n)*T+k)%11!=0);same=labels[:,k]==correct[:,k].float()
+    good[s]+=(q&same).sum();bad[s]+=(q&~same).sum()
+  j=t-3
+  if j>=0:
+   rel=good/(good+bad);ids=torch.where(available[:,j])[0];score=(1-rel[source[:,j]])/(.1+(recalled[:,j]-.65).abs())+torch.rand(n,generator=g)*.01
+   ids=ids[score[ids].argsort(descending=True)[:8]];requested[ids,j]=True
+ audited=requested
+ rows=[];indices=[]
+ for i in range(n):
+  for j in range(T):
+   if audited[i,j]:
+    rows.append(dict(id=f'{i}:{j}',source=int(source[i,j]),label=int(labels[i,j]),truth=int(correct[i,j]),tamper=(i*T+j)%11==0));indices.append((i,j))
+ raw_audit=subprocess.check_output(['node',str(pathlib.Path(__file__).with_name('ethos-audit-v1.mjs')),sys.argv[3]],input=json.dumps(rows),text=True)
+ verified=json.loads(next(z.removeprefix('AUDIT_RESULT ') for z in raw_audit.splitlines() if z.startswith('AUDIT_RESULT ')))
+ assert verified==[not r['tamper'] for r in rows]
+ audited.zero_()
+ for (i,j),ok in zip(indices,verified):audited[i,j]=ok
+ learned,trace=trust.weights(source,available,labels,correct.float(),audited)
+ predictive,predictive_trace=trust.predictive(source,available,labels,correct.float(),audited)
+ wrong=labels!=correct.float()
+ variants={}
+ for mode in ('naive','weighted','adaptive_trust','predictive_trust'):
+  bias=torch.zeros(n);online=[]
+  for j in range(T):
+   if j>=delay:
+    k=j-delay;weight=available[:,k].float()
+    if mode=='weighted':weight=weight*.5
+    if mode=='adaptive_trust':weight=learned[:,k]
+    if mode=='predictive_trust':weight=predictive[:,k]
+    bias=(.97*bias+.2*weight*(labels[:,k]-online[k])).clamp(-1.5,1.5)
+   base=torch.logit(recalled[:,j].clamp(.001,.999));online.append((base+bias).sigmoid())
+  variants[mode]=torch.stack(online,1)
+ online=variants['adaptive_trust']
+ result={}
+ for name,keep in [('accept_all',torch.ones_like(correct)),('atlas_direct',direct>=.65),('atlas_eden',recalled>=.65),('naive_delayed',variants['naive']>=.65),('fixed_weight',variants['weighted']>=.65),('adaptive_trust',online>=.65),('predictive_trust',variants['predictive_trust']>=.65)]:
+  result[name]={'accepted':int(keep.sum()),'correct_accepted':int((keep&correct).sum()),'n':n*T}
+ r={'protocol':'ethos-atlas-eden-omega-v4','memory_feedback_correct':int((decoded==fb).sum()),'memory_feedback_n':n*T,'atlas_probability_parity_mae':float((direct-recalled).abs().mean()),'frozen_brier':float(((recalled-correct.float())**2).mean()),'feedback_available':int(available.sum()),'audit_requests':len(rows),'audits_accepted':sum(verified),'verified_audits':sum(verified),'rejected_audits':len(verified)-sum(verified),'trust_end':trace[-1],'predictive_end':predictive_trace[-1],'predictive_brier':float(((variants['predictive_trust']-correct.float())**2).mean()),'fixed_brier':float(((variants['weighted']-correct.float())**2).mean()),'feedback_wrong':int((available&wrong).sum()),'naive_brier':float(((variants['naive']-correct.float())**2).mean()),'adaptive_brier':float(((online-correct.float())**2).mean()),'results':result,'scope':'frozen neural chain, synthetic delayed clean/corrupt labels; per-stream bounded online bias, missing and noisy correctness labels delayed three steps; decision-boundary prioritized budgeted synthetic auditor signed records verified by pinned Ethos; selection loop simulates signature validity by known tamper schedule; no real-world truth guarantee, heuristic threshold not calibrated; recommendation only'}
+ assert c.pins==[hashlib.sha256(q.read_bytes()).hexdigest() for q in c.paths] and pin==hashlib.sha256(p.read_bytes()).hexdigest()
+ print(json.dumps(r),flush=True)
