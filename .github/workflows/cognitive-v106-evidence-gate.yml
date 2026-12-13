@@ -1,0 +1,14 @@
+name: cognitive-v106-evidence-gate
+on:
+  push:
+    branches: ['experiment/cognitive-v106-evidence-gate']
+    paths: ['.github/workflows/cognitive-v106-evidence-gate.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test experiments/evidence-gate-v106.test.mjs
