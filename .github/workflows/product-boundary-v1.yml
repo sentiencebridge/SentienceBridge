@@ -12,3 +12,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node --test experiments/product-boundary-v1.test.mjs
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';import {productInterfaceV2} from './experiments/product-boundary-v2.mjs';
+          const seen=[],api=productInterfaceV2({infer:async r=>{seen.push(r);return 'ok';}});const r={version:'omega-dialogue-v1',operation:'dialogue',input:'hello',personality:'direct and vigilant'};
+          assert.equal(await api.invoke('ashgrove',r),'ok');for(const [client,q] of [['athena',r],['ashgrove',{...r,scope:'owner'}],['ashgrove',{...r,train:true}],['ashgrove',{...r,version:'future'}],['ashgrove',{...r,personality:'private data'}],['inventory',r]])assert.equal(await api.invoke(client,q),null);assert.equal(seen.length,1);assert.equal(seen[0].writeMemory,false);assert.equal(seen[0].train,false);console.log('10 versioned core-product isolation checks passed');
+          JS
