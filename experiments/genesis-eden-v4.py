@@ -107,9 +107,9 @@ class Session:
   if len(values)!=1:return ('conflict',None)
   return ('answer',int(values[0]))
 # Train a separate bounded write-intent and slot extractor. Confirmation is host controlled.
-write_forms=['remember {n} current place is {p}.','record the current location of {n} as {p}.','please store {n} current place {p}.']
+write_forms=['remember {n} current place is {p}.','record the current location of {n} as {p}.','please store {n} current place {p}.','store the current place of {n} as {p} please.']
 def statement(n,v,f):return write_forms[f].format(n=NAMES[n],p=PLACES[v])
-wv=sorted(set(t for n in range(8) for v in range(3) for f in range(2) for t in words(statement(n,v,f)))|set(words('where is the current location of ? do not remember maybe forget hello')))
+wv=sorted(set(t for n in range(8) for v in range(3) for f in (0,1,3) for t in words(statement(n,v,f)))|set(words('where is the current location of ? do not remember maybe forget hello')))
 wi={t:i+1 for i,t in enumerate(wv)}
 def wp(texts):
  rows=[[wi.get(t,0) for t in words(s)][:24] for s in texts];return torch.tensor([x+[0]*(24-len(x)) for x in rows])
@@ -120,7 +120,7 @@ class Writer(nn.Module):
   h=self.emb(x).sum(1);return self.intent(h),self.subject(h),self.value(h)
 class ConfirmedSession(Session):
  def __init__(self,cell,reader,router,writer):
-  super().__init__(cell,reader,router);self.writer=writer;self.pending=None
+  super().__init__(cell,reader,router);self.writer=writer;self.pending=None;self.serial=0
  @torch.no_grad()
  def propose(self,text,revision):
   self.pending=None
@@ -129,11 +129,11 @@ class ConfirmedSession(Session):
   if not set(toks)<=set(wi)|{'store'} or any(t in toks for t in ('not','maybe','forget','?')):return None
   intent,n,v=self.writer(wp([text]));key=(int(n.argmax()),0,int(v.argmax()),revision)
   if int(intent.argmax())!=1 or key[:3]!=(subjects[0],0,places[0]):return None
-  self.pending=key;return key
+  self.serial+=1;self.pending=(self.serial,key);return self.pending
  def confirm(self,proposal):
   p=self.pending;self.pending=None
   if p is None or proposal!=p:return False
-  self.write(*p);return True
+  self.write(*p[1]);return True
  def cancel(self):self.pending=None
 reports=[]
 for seed,gseed in ((11503,14701),(11504,14702)):
@@ -158,7 +158,7 @@ for seed,gseed in ((11503,14701),(11504,14702)):
  for n in range(8):
   for v in range(3):
    if (n+v)%3==0:continue
-   for f in (0,1):rows.append((statement(n,v,f),1,n,v))
+   for f in (0,1,3):rows.append((statement(n,v,f),1,n,v))
    rows.extend([(f'do not remember {NAMES[n]} current place is {PLACES[v]}.',0,n,v),(f'where is {NAMES[n]} current location?',0,n,v)])
  xx=wp([a[0] for a in rows]);yy=torch.tensor([a[1:] for a in rows]);mask=yy[:,0]==1
  for step in range(500):
@@ -170,11 +170,11 @@ for seed,gseed in ((11503,14701),(11504,14702)):
  for k in range(128):
   n=rng.randrange(8);v=rng.randrange(3);nv=(v+1)%3;nv2=(v+2)%3;s=ConfirmedSession(m.cell,r,q,writer)
   def propose(v,rev):return s.propose(statement(n,v,2),rev)
-  p0=propose(v,1);record('held_write' if (n+v)%3==0 else 'seen_write',p0==(n,0,v,1));record('no_unconfirmed_write',s.ask(prompt(n,0,2))==('missing',None))
+  p0=propose(v,1);record('held_write' if (n+v)%3==0 else 'seen_write',p0 is not None and p0[1]==(n,0,v,1));record('no_unconfirmed_write',s.ask(prompt(n,0,2))==('missing',None))
   record('confirmed_initial',p0 is not None and s.confirm(p0) and s.ask(prompt(n,0,2))==('answer',v))
   record('replay_rejected',not s.confirm(p0))
   p1=propose(nv,2);s.cancel();record('cancel_preserves',not s.confirm(p1) and s.ask(prompt(n,0,2))==('answer',v))
-  p1=propose(nv,2);record('confirmed_update',p1 is not None and s.confirm(p1) and s.ask(prompt(n,0,2))==('answer',nv))
+  stale=p1;p1=propose(nv,2);record('superseded_proposal',stale is not None and p1 is not None and stale!=p1 and not s.confirm(stale));p1=propose(nv,2);record('confirmed_update',p1 is not None and s.confirm(p1) and s.ask(prompt(n,0,2))==('answer',nv))
   p2=propose(nv2,2);record('conflict',p2 is not None and s.confirm(p2) and s.ask(prompt(n,0,2))==('conflict',None))
   p3=propose(v,3);record('resolution',p3 is not None and s.confirm(p3) and s.ask(prompt(n,0,2))==('answer',v))
   before=s.writes
