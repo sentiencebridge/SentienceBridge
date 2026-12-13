@@ -1,0 +1,113 @@
+"""V12: frozen V8 selective prediction under fresh matched and shifted families."""
+import torch,sys,pathlib,hashlib,itertools,random,json
+from torch import nn
+from torch.nn import functional as F
+torch.set_num_threads(2)
+root,out,prior_root=sys.argv[1:]
+class Model8(nn.Module):
+ def __init__(self):
+  super().__init__()
+  coords=torch.tensor(list(itertools.product(range(3),repeat=2)))
+  delta=(coords[None,:,:]-coords[:,None,:])%3
+  d=delta[:,:,0]*3+delta[:,:,1]
+  self.register_buffer('delta',d)
+  self.query=nn.Embedding(9,24);self.key=nn.Embedding(9,24)
+  self.value=nn.Linear(9,9,bias=False)
+ def forward(self,x):
+  x=x.reshape(-1,9,10);b=x.size(0);valid=1-x[:,:,9];v=x[:,:,:9].argmax(-1)
+  q=self.query(self.delta).reshape(81,24)
+  k=self.key(self.delta).reshape(81,24)
+  scores=(q@k.T)/24**.5
+  mask=(valid[:,:,None]*valid[:,None,:]*(1-torch.eye(9,device=x.device))).reshape(b,81)
+  weights=(scores[None]+(1-mask[:,None,:])*-1e4).softmax(-1)
+  values=self.value(F.one_hot(self.delta[v[:,:,None],v[:,None,:]],9).float()).reshape(b,81,9)
+  relative=(weights@values).reshape(b,9,9,9)
+  offsets=self.delta[v,:][:,:,None,:].expand(-1,-1,9,-1)
+  absolute=relative.gather(-1,offsets)
+  return ((absolute*valid[:,:,None,None]).sum(1)/valid.sum(1).clamp_min(1)[:,None,None]).reshape(b,81)
+
+
+matrices=[m for m in itertools.product(range(3),repeat=4) if (m[0]*m[3]-m[1]*m[2])%3];random.Random(61001).shuffle(matrices);train,held=matrices[:36],matrices[36:]
+def episodes(seed,n,families):
+ rng=random.Random(seed);rows=[]
+ for _ in range(n):
+  m=rng.choice(families);u,v=rng.randrange(3),rng.randrange(3);t=[3*((m[0]*x+m[1]*y+u)%3)+(m[2]*x+m[3]*y+v)%3 for x,y in itertools.product(range(3),repeat=2)];rows.append((t,rng.sample(range(9),5)))
+ return rows
+@torch.no_grad()
+def logits(m,rows,noise):
+ x=torch.zeros(len(rows),9,10);x[:,:,9]=1;y=torch.tensor([t for t,s in rows]);mask=torch.ones(len(rows),9,dtype=torch.bool)
+ for i,(t,s) in enumerate(rows):
+  for k,j in enumerate(s):x[i,j,9]=0;x[i,j,(t[j]+int(k<noise)*(1+(j+k)%8))%9]=1;mask[i,j]=False
+ raw=m(x.flatten(1)).reshape(-1,9,9)
+ votes=[raw];errs=[]
+ for k in range(5):
+  z=x.clone()
+  for i,(_,s) in enumerate(rows):z[i,s[k]]=0;z[i,s[k],9]=1
+  pred=m(z.flatten(1)).reshape(-1,9,9);votes.append(pred)
+  ids=torch.tensor([ss[k] for _,ss in rows]);obs=x[torch.arange(len(rows)),ids,:9].argmax(-1);errs.append(-pred[torch.arange(len(rows)),ids].log_softmax(-1).gather(1,obs[:,None]).squeeze(1))
+ stack=torch.stack(votes[1:],1);bad=torch.stack(errs,1).argmax(1);chosen=stack[torch.arange(len(rows)),bad];return raw[mask],torch.stack(votes).mean(0)[mask],chosen[mask],y[mask]
+# Compare frozen neural reconstruction with nearest consistent affine hypothesis.
+# Full hypothesis family is public task structure, not a learned representation.
+hyp=torch.tensor([ [3*((a*x+b*y+u)%3)+(c*x+d*y+v)%3 for x,y in itertools.product(range(3),repeat=2)] for a,b,c,d in matrices for u,v in itertools.product(range(3),repeat=2)])
+models=[];pins=[]
+for seed in (61002,61003):
+ p=next(pathlib.Path(root).rglob(f'omega-v8-{seed}.pt'));pins.append((p,hashlib.sha256(p.read_bytes()).hexdigest()));m=Model8();m.load_state_dict(torch.load(p,weights_only=True));m.eval();models.append(m)
+# Target-specific expected information gain through a noisy symmetric channel.
+def marginal(p,j):return torch.zeros(9).scatter_add_(0,hyp[:,j],p)
+def entropy(q):return float(-(q*q.clamp_min(1e-12).log()).sum())
+def update(p,j,v,reliability):
+ q=p*torch.where(hyp[:,j]==v,reliability,(1-reliability)/8);return q/q.sum()
+def utility(p,j,target,r):
+ q=marginal(p,j)*r+(1-marginal(p,j))*(1-r)/8
+ return entropy(marginal(p,target))-sum(float(q[v])*entropy(marginal(update(p,j,v,r),target)) for v in range(9))
+# Train a shared candidate scorer to imitate target utility from posterior summaries.
+# Joint target/candidate probabilities are calculated from known task hypotheses.
+def feat(p,j,target,r):
+ joint=torch.zeros(81).scatter_add_(0,hyp[:,j]*9+hyp[:,target],p)
+ return torch.cat((joint,torch.tensor([r])))
+def richer(p,j,target,r,remaining):
+ joint=feat(p,j,target,r);a=marginal(p,j);b=marginal(p,target)
+ return torch.cat((joint,torch.tensor([entropy(a),entropy(b),float(a.max()),float(b.max()),len(remaining)/3]),a,b))
+def fixture(row,obs,count,rng,channels=(.65,.85,.97)):
+ values=torch.tensor([row[j] for j in obs])
+ for k in rng.sample(range(5),count):values[k]=(values[k]+rng.randrange(1,9))%9
+ missing=[j for j in range(9) if j not in obs];target=missing[-1];pool=missing[:-1]
+ rel={j:r for j,r in zip(rng.sample(pool,len(pool)),channels)}
+ response={j:row[j] if rng.random()<rel[j] else (row[j]+rng.randrange(1,9))%9 for j in pool}
+ prior=(-2.1*(hyp[:,obs]!=values).sum(1).float()).softmax(0)
+ return prior,target,pool,rel,response
+# Learn reliability from independent, previously audited synthetic outcomes.
+reports=[]
+for seed in (61002,61003):
+ torch.manual_seed(seed);source=next(pathlib.Path(prior_root).rglob(f'omega-v22-policy-{seed}.pt'));pin=hashlib.sha256(source.read_bytes()).hexdigest()
+ policy=nn.Sequential(nn.Linear(82,64),nn.GELU(),nn.Linear(64,32),nn.GELU(),nn.Linear(32,1));policy.load_state_dict(torch.load(source,weights_only=True));policy.eval()
+ rng=random.Random(seed+30000)
+ def audit_features(r,n,rng):
+  bits=[int(rng.random()<r) for _ in range(n)];return [sum(bits)/n,n/32,sum(bits[-4:])/4]
+ X=[];Y=[]
+ for _ in range(2048):
+  r=rng.uniform(.25,.99);X.append(audit_features(r,rng.choice((4,8,16,32)),rng));Y.append(r)
+ X=torch.tensor(X);Y=torch.tensor(Y);model=nn.Sequential(nn.Linear(3,24),nn.Tanh(),nn.Linear(24,1),nn.Sigmoid());opt=torch.optim.Adam(model.parameters(),lr=.005)
+ for step in range(600):
+  idx=torch.randint(len(X),(64,));loss=(model(X[idx]).flatten()-Y[idx]).square().mean();opt.zero_grad();loss.backward();opt.step()
+ for label,channels in [('matched',(.65,.85,.97)),('noisy',(.35,.55,.75)),('unseen',(.45,.7,.92))]:
+  for count in (1,2):
+   rng=random.Random(seed+30001+count);res={k:[] for k in ('fixed','empirical','learned','hybrid25','hybrid50','oracle')};mae={k:[] for k in ('fixed','empirical','learned','hybrid25','hybrid50')}
+   for row,obs in episodes(seed+30002,256,held):
+    p0,target,pool0,rel,response=fixture(row,obs,count,rng,channels);features={j:audit_features(rel[j],16,rng) for j in pool0}
+    with torch.no_grad():learned={j:float(model(torch.tensor(features[j])).clamp(.15,.995)) for j in pool0}
+    estimates={'fixed':{j:.75 for j in pool0},'empirical':{j:(features[j][0]*16+2)/20 for j in pool0},'learned':learned,'oracle':rel}
+    for alpha in (.25,.5):
+     estimates['hybrid'+str(int(alpha*100))]={j:(1-alpha)*estimates['empirical'][j]+alpha*learned[j] for j in pool0}
+    for mode,rs in estimates.items():
+     p=p0.clone();pool=pool0[:]
+     if mode in mae:mae[mode].extend(abs(rs[j]-rel[j]) for j in pool)
+     for _ in range(2):
+      with torch.no_grad():j=pool[int(policy(torch.stack([feat(p,k,target,rs[k]) for k in pool])).flatten().argmax())]
+      pool.remove(j);p=update(p,j,response[j],rs[j])
+     q=marginal(p,target);res[mode].append((int(q.argmax())==row[target],float(((q-F.one_hot(torch.tensor(row[target]),9))**2).sum())))
+   r=dict(protocol='omega-v31',seed=seed,shift=label,corruption=count,n=256,results={k:dict(correct=sum(x[0] for x in v),brier=sum(x[1] for x in v)/len(v),reliability_mae=sum(mae[k])/len(mae[k]) if k in mae else 0) for k,v in res.items()},scope='learned regression on prior audited synthetic samples, true reliability supervised during training only; oracle at test is comparator; prespecified fixed shrinkage mixtures; no evaluation labels used to select mixtures')
+   print(json.dumps(r),flush=True);reports.append(r)
+ assert pin==hashlib.sha256(source.read_bytes()).hexdigest()
+for p,pin in pins:assert pin==hashlib.sha256(p.read_bytes()).hexdigest()
+pathlib.Path(out).write_text(json.dumps(reports,indent=2))
