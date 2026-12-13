@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {observe,recall} from './npc-observation-v46.mjs';
+test('NPC keeps separate bounded actor memories',()=>{let h=[];for(let i=0;i<40;i++)h=observe(h,{kind:'visit',actor:i%2?'alder':'birch',tick:i});assert.equal(h.length,32);assert.deepEqual(recall(h,'alder',39).map(x=>x.tick),[39,37,35]);assert.deepEqual(recall(h,'alder',36).map(x=>x.tick),[35,33,31]);assert.throws(()=>observe(h,{kind:'visit',actor:'alder',tick:1}));});
