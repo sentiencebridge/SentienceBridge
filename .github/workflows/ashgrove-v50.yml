@@ -37,3 +37,24 @@ jobs:
           assert.equal(timeout.generated,false);
           console.log('6 dialogue epoch, actor isolation, and fallback checks passed');
           JS
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {createNpcDialogue,OMEGA_DIALOGUE_VERSION} from './experiments/games/ashgrove/npc-omega-v51.mjs';
+          const profiles=[{id:'m',role:'merchant'},{id:'g',role:'guard'}];
+          const calls=[];
+          const g=createNpcDialogue(profiles,{version:OMEGA_DIALOGUE_VERSION,infer:async request=>{calls.push(request);return 'Greetings, traveler.';}});
+          g.observe('m','trade',1);g.observe('g','help',1);
+          const m=await g.interact('m',2,{shopOpen:true,private:'never send'});
+          const v=await g.interact('g',2,{shopOpen:true});
+          assert.equal(m.intent,'welcome_returning_customer');assert.equal(v.intent,'welcome_back');
+          assert.notEqual(calls[0].personality,calls[1].personality);
+          assert.equal(m.training_allowed,false);
+          assert.deepEqual(Object.keys(calls[0]).sort(),['input','operation','personality','version']);
+          assert(!JSON.stringify(calls).includes('never send'));
+          assert.equal((await g.interact('g',3,{inCombat:true})).intent,'seek_safety');
+          const fallback=createNpcDialogue(profiles,{version:'unsupported',infer:()=>{throw Error('must not call');}});
+          assert.equal((await fallback.interact('g',1,{questAvailable:true})).generated,false);
+          assert.throws(()=>g.observe('unknown','trade',1));
+          console.log('9 versioned NPC isolation, combat intent, and fallback checks passed');
+          JS
