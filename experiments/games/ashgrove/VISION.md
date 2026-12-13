@@ -9,3 +9,5 @@ V37 adds fishing, cooking, farming, meaningful bounded weapon mastery damage, qu
 V38: bounded online contextual linear quest ranking using player acceptance outcomes, local persistent preference memory (not trusted for rewards), alchemy and fletching, two-player shared ward objective over loopback. Not yet integrated Genesis/Eden or public networking. Existing quest validator retains sole authority.
 
 V38b: weapon-specific refinement tiers with resource consumption, mastery and smithing requirements, capped damage; browser-only packaging while Android dependencies are rate-limited.
+
+V40: three explorable landmarks with fixed one-time rewards and an earned-gold supply shop. Commercial game development remains separate from experimental consciousness research; no monetization or live deployment in this version.
