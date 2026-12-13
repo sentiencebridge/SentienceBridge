@@ -1,0 +1,46 @@
+name: Workbench V14 isolated regression
+on:
+  push:
+    branches: ['experiment/core-product-boundary-v1']
+    paths: ['.github/workflows/workbench-v14-regression.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node experiments/prototype-workbench/check-wiring.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: bd9566350f4fb1a6867cf0aa903d0025dec46c7a
+          path: cognitive
+          persist-credentials: false
+      - run: node --test cognitive/experiments/scenario-audit-revision-v125.test.mjs cognitive/experiments/scenario-noisy-v124.test.mjs cognitive/experiments/scenario-information-v123.test.mjs cognitive/experiments/scenario-repair-v122.test.mjs cognitive/experiments/scenario-sequence-v121.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 5f44f6e4dcfecc0a1d8156e0a90292e9476d4cc1
+          path: ethos
+          persist-credentials: false
+      - run: node --test ethos/experiments/ethos/audit-key-boundary-v122.test.mjs ethos/experiments/ethos/approval-ledger-v118.test.mjs ethos/experiments/ethos/replay-boundary-v116.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 7dfccfb6ed8916767a329e2f7a30f1ac23aeccd8
+          path: inventory
+          persist-credentials: false
+      - run: node --test inventory/experiments/enterprise/recount-session-replay-v124.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: e332fccae2c0538f5f865ee8aa4253083edf0d72
+          path: signal
+          persist-credentials: false
+      - run: node --test signal/experiments/games/signal-garden/checkpoint-clock-v90.test.mjs signal/experiments/games/signal-garden/checkpoint-replay-v89.test.mjs signal/experiments/games/signal-garden/session-disposal-v86.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 1ff7fd724e6fca10c2c25bb4fb6dcfa6a52ae61e
+          path: athena
+          persist-credentials: false
+      - run: node --test athena/integration/owner-voice-v160.test.mjs athena/integration/voice-*.test.mjs
