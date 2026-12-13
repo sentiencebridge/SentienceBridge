@@ -1,0 +1,29 @@
+name: Genesis V120b contextual browser parity
+on:
+  push:
+    branches: ['experiment/ethos-v1']
+    paths: ['.github/workflows/genesis-v120b-browser.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-v120b-context-checkpoints
+          run-id: 49055313390
+          github-token: ${{ github.token }}
+          path: /tmp/v120b
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install onnx==1.17.0
+      - run: python genesis/export_context_v120b.py /tmp/v120b /tmp/context
+      - run: npm install --no-save --no-package-lock playwright@1.51.0 onnxruntime-web@1.20.1
+      - run: npx playwright install --with-deps chromium
+      - run: node genesis/test_context_browser_v120b.mjs /tmp/context
