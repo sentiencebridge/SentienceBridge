@@ -12,3 +12,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node --test experiments/ethos/fresh-review-v107.test.mjs
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {freshReview} from './experiments/ethos/fresh-review-v107.mjs';
+          const a={id:'a',parents:[],observedAt:20},b={id:'b',parents:[],observedAt:20},c=[{id:'a',position:'support'},{id:'b',position:'support'}];
+          assert.equal(freshReview([a,b],c,20).reviewRequired,false);
+          for(const rows of [[a,null],[a,a],[a,{...b,observedAt:-1}],[a,{...b,observedAt:21}]])assert.equal(freshReview(rows,c,20).reviewRequired,true);
+          assert.equal(freshReview([a,b],[c[0],c[0]],20).reviewRequired,true);
+          assert.equal(freshReview([a,b],[c[0],{...c[1],position:'oppose'}],20).reviewRequired,true);
+          console.log('7 evidence freshness, duplicate, conflict and malformed record checks passed');
+          JS
