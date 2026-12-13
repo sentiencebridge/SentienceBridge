@@ -19,7 +19,16 @@ try {
  await p.fill('#target','0');assert.equal(typeof (await submit('reason','reason-out',400)).error,'string');
  await p.fill('#target',original);assert.deepEqual(await submit('reason','reason-out'),r);
  const forbidden=await p.request.post(origin+'/infer',{headers:{Origin:origin},data:{operation:'eden',initial:0,updates:[]}});
- assert.equal(forbidden.status(),403);assert.equal(errors.length,0);
+ assert.equal(forbidden.status(),403);
+ const token=await p.locator('meta[name="local-token"]').getAttribute('content');
+ const request={operation:'eden',initial:0,updates:[]};
+ for(const headers of [{Origin:'http://example.invalid','X-Local-Token':token},{Origin:origin,'X-Local-Token':'wrong'},{'X-Local-Token':token}]){
+  assert.equal((await p.request.post(origin+'/infer',{headers,data:request})).status(),403);
+ }
+ const invalid=await p.request.post(origin+'/infer',{headers:{Origin:origin,'X-Local-Token':token},data:{operation:'eden',initial:0,updates:[],padding:'x'.repeat(4096)}});
+ assert.equal(invalid.status(),400);
+ assert.deepEqual(await submit('mem','mem-out'),m);
+ assert.equal(errors.length,0);
  await p.screenshot({path:'/tmp/core-ui.png',fullPage:true});
- console.log('Neural core browser: real language, memory, Omega prediction, invalid input, recovery, missing-token rejection and CSP passed');
+ console.log('Neural core browser: real language, memory, Omega prediction, invalid input, recovery, missing/wrong token, cross-origin, oversized request rejection, recovery and CSP passed');
 }finally{await b.close();}
