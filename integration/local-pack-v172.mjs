@@ -3,9 +3,10 @@ export function bindLocalPack({button,status,Recognition,authorized,visible,subs
  let disposed=false,busy=false,revoked=false,epoch=0;
  let ownerEpoch;try{ownerEpoch=readOwnerEpoch()}catch{}
  const sameOwner=()=>typeof ownerEpoch==='string'&&ownerEpoch.length>0&&readOwnerEpoch()===ownerEpoch;
- const active=()=>{try{return !disposed&&!revoked&&sameOwner()&&authorized()===true&&visible()===true}catch{return false}};
+ const ownerActive=()=>{try{return !disposed&&!revoked&&sameOwner()&&authorized()===true}catch{return false}};
+ const active=()=>{try{return ownerActive()&&visible()===true}catch{return false}};
  const revoke=()=>{revoked=true;epoch++;button.disabled=true;status.textContent='Voice unavailable'};
- const click=async()=>{if(!active()||busy)return;busy=true;const id=++epoch;button.disabled=true;
+ const click=async()=>{if(!ownerActive()){revoke();return;}if(!active()||busy)return;busy=true;const id=++epoch;button.disabled=true;
  try{const args={langs:[language],processLocally:true};if(typeof Recognition?.available!=='function'||typeof Recognition?.install!=='function')throw Error('unsupported');
  const a=await Recognition.available(args);if(id!==epoch||!active()){revoke();return;}
  if(a==='available'){status.textContent='Local language pack ready';return}
@@ -14,6 +15,6 @@ export function bindLocalPack({button,status,Recognition,authorized,visible,subs
  const ok=await Recognition.install(args);if(id!==epoch||!active()){revoke();return;}
  const after=await Recognition.available(args);if(id!==epoch||!active()){revoke();return;}
  status.textContent=ok===true&&after==='available'?'Local language pack ready':'Local language pack unavailable';
- }catch{if(id===epoch&&active())status.textContent='Local language pack unavailable'}finally{busy=false;if(id===epoch&&active())button.disabled=false}};
+ }catch{if(!ownerActive())revoke();else if(id===epoch&&active())status.textContent='Local language pack unavailable'}finally{busy=false;if(id===epoch&&active())button.disabled=false}};
  button.disabled=!active();button.addEventListener('click',click);const off=subscribeRevocation(revoke);return()=>{disposed=true;revoke();off();button.removeEventListener('click',click)};
 }
