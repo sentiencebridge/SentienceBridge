@@ -3,6 +3,7 @@ No held labels are passed to the search. Evaluate zero/one-error policies."""
 import importlib,random,json
 v1=importlib.import_module("concept-induction-v1")
 runtime=importlib.import_module("runtime-v28")
+experimental=importlib.import_module("runtime-v31")
 for seed in v1.SEEDS:
  rows=v1.traces(seed);lib=[c["ops"] for c in v1.discover(rows)]
  candidates=[t for t,_,_ in v1.candidates(lib,seed+399)]
@@ -21,7 +22,7 @@ for seed in v1.SEEDS:
    keys=list(obs);rng.shuffle(keys);a={k:obs[k] for k in keys[:5]};b={k:obs[k] for k in keys[5:]}
    x=runtime.consensus(candidates,a,index,max_errors=1);y=runtime.consensus(candidates,b,index,max_errors=1)
    agree=robust["value"] if robust["value"] is not None and x["value"]==y["value"]==robust["value"] else None
-   two=runtime.consensus(candidates,obs,index,max_errors=2)
+   two=experimental.consensus(candidates,obs,index,max_errors=2)
    for name,v in (("strict",strict["value"]),("robust",robust["value"]),("agreement",agree),("two_error",two["value"])):
     result[name+"_accepted"]+=int(v is not None);result[name+"_correct"]+=int(v==target[index])
   print(json.dumps(result),flush=True)
