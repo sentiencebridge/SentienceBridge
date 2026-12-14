@@ -1,0 +1,4 @@
+import {planRoute} from './route-plan-v84.mjs';import {verifyBudgetedPlan} from './route-plan-v96.mjs';
+import {chamber} from './crypt-v83.mjs';
+// Guidance only: neither moves the player nor changes the game state.
+export function expeditionGuide(player,goal={x:10,z:9}){const plan=planRoute(player,goal,128);if(!verifyBudgetedPlan(player,goal,plan,128))return Object.freeze({status:'unavailable',authority:false});const next=plan.steps[0];const dx=next?next.x-Math.round(player.x):0,dz=next?next.z-Math.round(player.z):0;const direction=dx>0?'east':dx<0?'west':dz>0?'south':dz<0?'north':'arrived';return Object.freeze({status:'available',distance:plan.distance,direction,room:chamber(player),text:plan.distance===0?'Sanctum reached.':plan.distance+' tiles to Warden Sanctum. From '+chamber(player)+', take the next step '+direction+'.',authority:false})}
