@@ -1,0 +1,31 @@
+name: Kronos V17 order independent singleton semantics
+on:
+  push:
+    branches: ['Kronos']
+    paths: ['experiments/atlas/kronos-v17.py','experiments/atlas/kronos-hestia-v17.mjs','.github/workflows/kronos-v17.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0e314289ad2034f8515f5c5d88f64287dcca3d92
+          path: hestia-source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: node --test hestia-source/experiments/hestia/experience-v12.test.mjs hestia-source/experiments/hestia/experience-v13.test.mjs
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python experiments/atlas/kronos-v17.py hestia-source /tmp/kronos-v17
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kronos-v17-report
+          path: /tmp/kronos-v17
+          retention-days: 30
