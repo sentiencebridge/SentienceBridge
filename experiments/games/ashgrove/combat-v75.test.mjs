@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {flowField,pursueCrypt,walkable,routeDistance,ROOMS} from './crypt-v73.mjs';
+test('enemy safely reacquires each room center during target relocation',()=>{let e={x:-11,z:-9};for(const room of ROOMS){const p={x:room.x,z:room.z};for(let i=0;i<600&&routeDistance(e,p)>1;i++){pursueCrypt(e,p,.05,3,100);assert(walkable(e.x,e.z))}assert(routeDistance(e,p)<=1,room.name)}});
+test('invalid target never changes enemy coordinates or corrupts later valid field',()=>{const e={x:-11,z:-9};const p={x:-9,z:-9};assert.equal(flowField({x:NaN,z:0}),null);assert(!pursueCrypt(e,{x:NaN,z:0},.1,3));assert.equal(e.x,-11);assert.equal(e.z,-9);assert(pursueCrypt(e,p,.2,3));assert(walkable(e.x,e.z))});
