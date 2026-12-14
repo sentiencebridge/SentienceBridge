@@ -1,0 +1,3 @@
+# Cycle V53
+
+Genesis V35 matched batches and training updates, not FLOPs. Pointer did not consistently beat decoder control; V23 remains champion. Kronos V8 learned Hestia numeric relational reasoning, improved over last-only and ablated history, but no selective policy passed; 384 held episodes shared across both seeds, not 768 independent episodes. Hestia V4 source-labelled concept and temporal object recall. Neural Core and Omega do not justify promotion; Prometheus shifted corruption audit, Atlas ties, Integrated confirmation failed. All app regressions passed. Workbench V45 and MLflow V52 verified. No persistent ingestion or external authority.
