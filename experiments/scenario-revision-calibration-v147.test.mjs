@@ -1,0 +1,6 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {streamAssessment} from './scenario-revision-calibration-v146.test.mjs';
+export function canonicalAssessment(cal,held){const fail=()=>({action:'abstain',eligible:false,guarantee:false});if(!(cal instanceof Map)||!(held instanceof Map)||cal.size>32||held.size>32)return fail();const id=x=>typeof x==='string'&&/^[a-z0-9][a-z0-9_-]{0,127}$/.test(x);for(const m of [cal,held])for(const [g,rows] of m){if(!id(g)||!Array.isArray(rows)||rows.length>4096||rows.some(r=>!id(r?.sampleId)||!id(r?.streamId)))return fail()}return streamAssessment(cal,held)}
+const rows=(p,n)=>Array.from({length:n},(_,i)=>({sampleId:p+'s'+i,streamId:p+'t'+i,confidence:.9,correct:true}));const make=p=>new Map([['g',rows(p+'a',300)],['h',rows(p+'b',300)]]);
+test('canonical independent audit remains advisory',()=>assert.equal(canonicalAssessment(make('c'),make('h')).action,'review-supported'));
+test('case aliases and whitespace in identifiers fail closed',()=>{for(const id of ['CAT0','cat0 ',' cat0']){const c=make('c'),h=make('h');h.get('g')[0].streamId=id;assert.equal(canonicalAssessment(c,h).action,'abstain')}});
+test('oversized group set fails closed',()=>assert.equal(canonicalAssessment(new Map(Array.from({length:33},(_,i)=>['g'+i,[]])),make('h')).action,'abstain'));
