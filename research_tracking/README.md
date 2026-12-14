@@ -51,3 +51,6 @@ neural-core-v21-reviewed.json contains only the twelve numeric summary rows from
 
 ## Overnight handoff
 cycle-v41.json records verified Genesis V25 (negative result; preserve V23), Neural Core V21 and Workbench V39. Ten unchanged track rows are carried forward, not new experiments. V22 audit run 49211966303 was pending when this snapshot was prepared. Genesis V25 is a metric-only run; it does not publish a new checkpoint. No remote tracking service or production change.
+
+## V10 fresh-text audit evidence
+cycle-v42.json records the completed frozen Neural Core V22 audit; the twelve other track rows are carried forward unchanged. Known-word scene/phrase evaluations: 719/720; unfamiliar words: 552/720 raw, zero accepted by the lexical guard. Repeated scene and wording evaluations are descriptive. The regression test distinguishes a new result from carried-forward rows and replays nine cycles (117 observations, 84 unique records). No production, private data, checkpoints, scheduler, or remote database changes.
