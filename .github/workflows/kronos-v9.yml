@@ -1,0 +1,35 @@
+name: Kronos V9 question-conditioned episodic attention
+on:
+  push:
+    branches: ['Kronos']
+    paths: ['experiments/atlas/kronos-v9.py','experiments/atlas/kronos-hestia-v9.mjs','.github/workflows/kronos-v9.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e6d1384d368ea46dea8e01a8b9894881390a0533
+          path: hestia-source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: node --test hestia-source/experiments/hestia/experience-v5.test.mjs
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          set -o pipefail
+          python experiments/atlas/kronos-v9.py hestia-source /tmp/kronos-v9-models | tee /tmp/kronos-v9.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kronos-v9-report
+          path: |
+            /tmp/kronos-v9.jsonl
+            /tmp/kronos-v9-models
+          retention-days: 30
