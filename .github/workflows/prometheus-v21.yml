@@ -1,7 +1,7 @@
 name: Prometheus V21 grammar-first mixed portfolio
 on:
   push:
-    branches: ['experiment/prometheus-v21-adaptive-pilot']
+    branches: ['experiment/prometheus-v21-portfolio-pilot']
     paths: ['.github/workflows/prometheus-v21.yml','experiments/prometheus/hierarchy-v21.py']
 permissions:
   contents: read
