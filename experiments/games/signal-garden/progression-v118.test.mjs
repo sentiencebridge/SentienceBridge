@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {detachedProgress} from './progression-v117.test.mjs';import {solve} from './solver-v2.mjs';
+// Isolate presentation exceptions from committed game transitions.
+export function resilientProgress(input,render,clock){let failed=0;const c=detachedProgress(input,v=>{try{render(v)}catch{failed++}},clock);return Object.freeze({choose:c.choose,play:c.play,stats:c.stats,renderFailures:()=>failed})}
+test('a throwing presentation callback does not interrupt verified progress',()=>{let v,t=0;const c=resilientProgress({seed:42,tier:'medium',feedback:[],adaptive:false},x=>{v=x;throw Error('host render')},()=>t);c.choose(0,'just_right');t=100;for(const a of solve(v.game))c.play(a);assert.equal(c.stats().lifetimeCompleted,1);assert(c.renderFailures()>0)});
