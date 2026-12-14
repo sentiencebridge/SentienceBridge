@@ -58,6 +58,20 @@
       "fresh_candidate_correct": 30,
       "fresh_champion_correct": 14,
       "status": "independent-validation-required"
+    },
+    {
+      "version": "V31",
+      "source_run": 49265684288,
+      "commit": "d160c901814ff1730def0df3dd8a5092e9d1b733",
+      "new_correct": 11,
+      "retention_correct": 15,
+      "temporal_correct": 10,
+      "fresh_candidate_correct": 31,
+      "fresh_champion_correct": 14,
+      "multi_candidate_correct": 35,
+      "multi_champion_correct": 0,
+      "multi_n": 42,
+      "status": "not-promoted-vocabulary-regression"
     }
   ],
   "independent_audits": [
