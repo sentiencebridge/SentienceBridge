@@ -12,12 +12,13 @@ class VariableRelation(nn.Module):
  def __init__(self):
   super().__init__()
   self.pair=nn.Sequential(nn.Linear(6,24),nn.Tanh(),nn.Linear(24,16))
-  self.head=nn.Sequential(nn.Linear(17,24),nn.Tanh(),nn.Linear(24,3))
+  self.entity=nn.Sequential(nn.Linear(3,16),nn.Tanh(),nn.Linear(16,16))
+  self.head=nn.Sequential(nn.Linear(32,24),nn.Tanh(),nn.Linear(24,3))
  def forward(self,x):
   n=x.size(1)
   pairs=[(self.pair(torch.cat((x[:,a],x[:,b]),1))+self.pair(torch.cat((x[:,b],x[:,a]),1)))/2 for a,b in itertools.combinations(range(n),2)]
   pooled=torch.stack(pairs).mean(0)
-  return self.head(torch.cat((pooled,torch.full_like(pooled[:,:1],n/5)),1))
+  return self.head(torch.cat((pooled,self.entity(x).amax(1)),1))
 def cardinality_probe(core):
  # Train only on 2 and 3 entities; independently evaluate 4 and 5.
  torch.manual_seed(14716)
@@ -42,7 +43,7 @@ def cardinality_probe(core):
    x,y=build(n,(8,9,10),1,1471690+n);pred=m(x).argmax(1)
    per=[int(((pred==y)&(y==i)).sum()) for i in range(3)]
    counts=[int((y==i).sum()) for i in range(3)]
-   print('CORE_V16_CARDINALITY '+json.dumps(dict(entities=n,held=int((pred==y).sum()),held_n=len(y),per=per,counts=counts)),flush=True)
+   print('CORE_V17_CARDINALITY '+json.dumps(dict(entities=n,held=int((pred==y).sum()),held_n=len(y),per=per,counts=counts)),flush=True)
 def train_triple(core,path):
  torch.manual_seed(14714);rng=random.Random(14714)
  def data(lengths,rep):
