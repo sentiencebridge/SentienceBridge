@@ -1,0 +1,32 @@
+name: Genesis V39 relation-conditioned language transfer
+on:
+  push:
+    branches: ['experiment/genesis-eden-v32-interleaved-memory']
+    paths: ['experiments/genesis-eden-v39.py','.github/workflows/genesis-eden-v39.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-eden-v38-memory
+          run-id: 49323909575
+          github-token: ${{ github.token }}
+          path: /tmp/v38
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python experiments/genesis-eden-v39.py /tmp/v38 /tmp/v39
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-v39-bridge
+          path: /tmp/v39
+          retention-days: 30
