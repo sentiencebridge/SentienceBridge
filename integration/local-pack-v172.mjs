@@ -1,10 +1,10 @@
 // Explicit user gesture only. Never starts recognition or sends a transcript.
 export function bindLocalPack({button,status,Recognition,authorized,visible,subscribeRevocation,readOwnerEpoch,language='en-US'}){
- let disposed=false,busy=false,epoch=0;
+ let disposed=false,busy=false,revoked=false,epoch=0;
  let ownerEpoch;try{ownerEpoch=readOwnerEpoch()}catch{}
  const sameOwner=()=>typeof ownerEpoch==='string'&&ownerEpoch.length>0&&readOwnerEpoch()===ownerEpoch;
- const active=()=>{try{return !disposed&&sameOwner()&&authorized()===true&&visible()===true}catch{return false}};
- const revoke=()=>{epoch++;button.disabled=true;status.textContent='Voice unavailable'};
+ const active=()=>{try{return !disposed&&!revoked&&sameOwner()&&authorized()===true&&visible()===true}catch{return false}};
+ const revoke=()=>{revoked=true;epoch++;button.disabled=true;status.textContent='Voice unavailable'};
  const click=async()=>{if(!active()||busy)return;busy=true;const id=++epoch;button.disabled=true;
  try{const args={langs:[language],processLocally:true};if(typeof Recognition?.available!=='function'||typeof Recognition?.install!=='function')throw Error('unsupported');
  const a=await Recognition.available(args);if(id!==epoch||!active()){revoke();return;}
