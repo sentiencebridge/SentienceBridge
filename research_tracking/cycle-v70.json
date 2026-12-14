@@ -1,0 +1,261 @@
+[
+  {
+    "track": "genesis-eden",
+    "version": "V52",
+    "source_run": 49407013295,
+    "commit": "22422a9be0b24691bf2e10db71e1fa2976d09890",
+    "metrics": {
+      "seeds": 2,
+      "updates_per_arm": 180,
+      "held_composition_n": 220,
+      "curriculum_exact": 219,
+      "held_surface_n": 142,
+      "baseline_surface_exact": 4,
+      "control_surface_exact": 2,
+      "curriculum_surface_exact": 126,
+      "retention_n": 192,
+      "curriculum_retention": 188,
+      "held_memory_n": 72,
+      "baseline_held_memory": 5,
+      "control_held_memory": 4,
+      "curriculum_held_memory": 15,
+      "memory_n": 136,
+      "baseline_lm_memory": 55,
+      "curriculum_lm_memory": 55,
+      "hybrid_memory": 109,
+      "mixed_n": 384,
+      "baseline_mixed_exact": 237,
+      "curriculum_mixed_exact": 236,
+      "promotion": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "kronos",
+    "version": "V25",
+    "source_run": 49407146312,
+    "commit": "7bba477c12977b65c09d6df050b9749cc1954bdd",
+    "metrics": {
+      "seeds": 3,
+      "updates_per_arm": 500,
+      "sequence_n": 900,
+      "control_exact": 139,
+      "pairwise_exact": 159,
+      "pairwise_length_exact": 387,
+      "pairwise_roles_exact": 169,
+      "pairwise_endpoint_exact": 624,
+      "length3_n": 300,
+      "length3_exact": 39,
+      "length4_n": 300,
+      "length4_exact": 12,
+      "length5_n": 300,
+      "length5_exact": 108,
+      "seed3_control_exact": 13,
+      "seed3_pairwise_exact": 10,
+      "authorized_actions": 0,
+      "ingestion": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "hestia",
+    "version": "V21",
+    "source_run": 49407058930,
+    "commit": "52f0f4d8d08068294015378dc9aea2d60e0ed331",
+    "metrics": {
+      "tests_passed": 57,
+      "tests_failed": 0,
+      "ingestion_authorized": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "neural-core",
+    "version": "V46",
+    "source_run": 49407712225,
+    "commit": "ec8fc408dbcfda7b08254f526e91481d6559f0df",
+    "metrics": {
+      "known_n": 720,
+      "known_exact": 717,
+      "novel_n": 720,
+      "novel_exact": 667,
+      "composed_n": 720,
+      "composed_exact": 649,
+      "area_n": 720,
+      "area_exact": 715,
+      "zone_n": 720,
+      "zone_exact": 714,
+      "district_n": 720,
+      "district_exact": 714
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "prometheus",
+    "version": "V49",
+    "source_run": 49407391706,
+    "commit": "d265c706a8232eca7d29dd0acc20792c5fb0c776",
+    "metrics": {
+      "n": 192,
+      "recombination_n": 96,
+      "recombination_stable_exact": 96,
+      "random_n": 96,
+      "random_stable_exact": 24,
+      "stable_accepted": 120,
+      "stable_correct": 120,
+      "stable_errors": 0,
+      "four_accepted": 120,
+      "four_correct": 120
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "omega",
+    "version": "V70",
+    "source_run": 49407433087,
+    "commit": "28d6b15edd065ba0110f44e520ea4ac33663e421",
+    "metrics": {
+      "n": 4096,
+      "fixed_brier": 0.3843564519912981,
+      "recency_brier": 0.3050690268802878,
+      "sparse_brier": 0.3025588442345324,
+      "calibrated_sparse_brier": 0.3016303127710387,
+      "sparse_guarded_brier": 0.30174962194355714,
+      "sparse_guarded_correct": 3258,
+      "best_brier": 0.29913862646647615,
+      "best_correct": 3277,
+      "oracle_brier": 0.2641521849718449
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "atlas",
+    "version": "V59",
+    "source_run": 49407487234,
+    "commit": "8b579109e6ae533173fc12b63fb8da257b090527",
+    "metrics": {
+      "audits_per_seed": 1464,
+      "held_n_per_seed": 7936,
+      "seed31_fixed_utility": 0.813482940196991,
+      "seed31_robust_utility": 0.8226563334465027,
+      "seed47_fixed_utility": 0.8111139535903931,
+      "seed47_robust_utility": 0.8222530484199524,
+      "seed59_fixed_utility": 0.8062247633934021,
+      "seed59_robust_utility": 0.819455623626709
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "integrated-reasoning",
+    "version": "V53",
+    "source_run": 49407487079,
+    "commit": "8b579109e6ae533173fc12b63fb8da257b090527",
+    "metrics": {
+      "memory_feedback_n": 6144,
+      "memory_feedback_correct": 6144,
+      "frozen_brier": 0.2987319529056549,
+      "ensemble_brier": 0.2474788874387741,
+      "confirmed": 0,
+      "stream_certificate": 0,
+      "one_answer_certificate": 0,
+      "agreement_certificate": 0,
+      "fixed_held_n": 4608,
+      "fixed_held_accepted": 738,
+      "fixed_held_correct": 689,
+      "fixed_held_risk": 0.06639566395663957
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "cognitive-lab",
+    "version": "V172",
+    "source_run": 49407565916,
+    "commit": "7a524b3dddcd0b5284fcabe25d4c749aef991a4d",
+    "metrics": {
+      "tests_passed": 88,
+      "tests_failed": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "ethos",
+    "version": "V169",
+    "source_run": 49407583010,
+    "commit": "6c106874c19f36a193b450e82c7111833ecdd0d4",
+    "metrics": {
+      "tests_passed": 59,
+      "tests_failed": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "enterprise-inventory",
+    "version": "V171",
+    "source_run": 49407631103,
+    "commit": "611519f60d43c2bae9bbc9eb6fd65f566529f7a1",
+    "metrics": {
+      "tests_passed": 49,
+      "tests_failed": 0,
+      "production_writes": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "athena",
+    "version": "V200",
+    "source_run": 49407230253,
+    "commit": "bb296fcbe8b6f5f0ef7789225f3abc460e395e6c",
+    "metrics": {
+      "tests_passed": 14,
+      "tests_failed": 0,
+      "browser_playtest_pass": 1,
+      "live_server_test": 0,
+      "external_requests": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "signal-garden",
+    "version": "V137",
+    "source_run": 49407647841,
+    "commit": "61d0e274220c2903aebb6f9e8ae83858674cc81f",
+    "metrics": {
+      "tests_passed": 51,
+      "tests_failed": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "ashgrove",
+    "version": "V101",
+    "source_run": 49407301264,
+    "commit": "46892d4450a69f061a7c4b2c7076dd27808f232c",
+    "metrics": {
+      "tests_passed": 19,
+      "tests_failed": 0,
+      "browser_playtest_pass": 1,
+      "local_assets": 66,
+      "bundle_bytes": 10179498
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "workbench",
+    "version": "V62",
+    "source_run": 49406446917,
+    "commit": "8f18b6282096b236ef55bfa33d00c6f080786651",
+    "metrics": {
+      "tracks": 15,
+      "verified_runtime_pins": 14,
+      "tests_passed": 1156,
+      "tests_failed": 0,
+      "snapshots": 36,
+      "observations": 514,
+      "unique_records": 419,
+      "genesis_promoted": 0,
+      "authorized_actions": 0,
+      "persistent_ingestion": 0
+    },
+    "conclusion": "success"
+  }
+]
