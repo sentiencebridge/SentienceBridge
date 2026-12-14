@@ -1,0 +1,6 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {boundedClockReview} from './independent-clock-v147.test.mjs';import {digest} from './independent-scoped-v133.test.mjs';
+// In addition to the predecessor checks, bind the lifetime to a single
+// creation-time deadline, rejecting a clock that advances past it mid-check.
+export function deadlineReview(scope,epoch,purpose,host,readEpoch,clock,ttl,limit){const start=clock();if(!Number.isSafeInteger(start)||!Number.isSafeInteger(ttl)||ttl<=0||!Number.isSafeInteger(start+ttl))throw Error('deadline');const end=start+ttl;let expired=false;const read=()=>{const t=clock();if(expired||!Number.isSafeInteger(t)||t<start||t>=end){expired=true;throw Error('expired')}return t};return boundedClockReview(scope,epoch,purpose,host,readEpoch,read,ttl,limit)}
+const rows=[{scope:'lab',id:'a',parents:[]},{scope:'lab',id:'b',parents:[]}],a=new Map(rows.map(r=>[r.id,digest('lab',1,r)])),args=['lab',1,'review',rows,['a','b'],a,2];
+test('exact creation-time deadline permanently rejects review',()=>{let t=1;const q=deadlineReview('lab',1,'review',()=>true,()=>1,()=>t,10,3);assert(q.check('r1',...args));t=11;assert(!q.check('r2',...args));t=2;assert(!q.check('r3',...args))});
