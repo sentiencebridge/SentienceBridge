@@ -1,0 +1,4 @@
+import {reviewSequence,verifySequence} from './experience-v18.mjs';
+const ord=['first','second','third','fourth','fifth','sixth'];
+export function reviewReflection(c,w,j,{indices,property,asOf=128}={}){const r=reviewSequence(c,w,j,{indices,property,asOf});if(r.status!=='available')return r;const counts={};for(const x of r.relations)counts[x]=(counts[x]??0)+1;return Object.freeze({...r,counts:Object.freeze(counts),authority:false,ingestion:false})}
+export function verifyReflection(c,w,j,q,claim){try{const r=reviewReflection(c,w,j,q);if(r.status!=='available'||claim?.authority!==false||claim?.ingestion!==false)return false;if(verifySequence(c,w,j,q,claim).status!=='consistent')return false;const d=Object.getOwnPropertyDescriptor(claim,'counts');return !!d&&'value'in d&&Object.keys(d.value).length===Object.keys(r.counts).length&&Object.entries(r.counts).every(([k,v])=>Object.getOwnPropertyDescriptor(d.value,k)?.value===v)}catch{return false}}
