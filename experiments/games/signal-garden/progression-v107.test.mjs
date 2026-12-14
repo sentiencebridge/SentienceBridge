@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {gameControls} from './progression-v106.test.mjs';import {solve} from './solver-v2.mjs';
+export function bindRound(input,render){const c=gameControls(input);return Object.freeze({choose(i,feedback){c.choose(i,feedback);render(c.snapshot())},play(action){c.play(action);render(c.snapshot())},snapshot:()=>c.snapshot()})}
+test('player sees verified victory after legal moves',()=>{let view;const c=bindRound({seed:42,tier:'medium',feedback:[],adaptive:false},x=>view=x);c.choose(0,'just_right');for(const a of solve(view.game))c.play(a);assert(view.game.won);assert.equal(view.completed,1)});
+test('render mutation cannot fabricate completion',()=>{const c=bindRound({seed:42,tier:'medium',feedback:[],adaptive:false},x=>{x.game.won=true;x.completed=999});c.choose(0,'just_right');assert.equal(c.snapshot().completed,0);assert(!c.snapshot().game.won)});
