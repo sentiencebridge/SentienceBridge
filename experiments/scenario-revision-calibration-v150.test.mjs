@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {fingerprintAssessment} from './scenario-revision-calibration-v149.test.mjs';
+export function boundedAssessment(cal,held,limit=8192){const fail=()=>({action:'abstain',eligible:false,guarantee:false});if(!Number.isSafeInteger(limit)||limit<1||limit>8192)return fail();let count=0;for(const m of [cal,held]){if(!(m instanceof Map)||m.size>32)return fail();for(const rows of m.values()){if(!Array.isArray(rows)||rows.length>4096||(count+=rows.length)>limit)return fail()}}return fingerprintAssessment(cal,held)}
+test('combined evidence budget rejects before downstream processing',()=>{const rows=Array(3000).fill(null);assert.equal(boundedAssessment(new Map([['a',rows],['b',rows]]),new Map([['c',rows]])).action,'abstain')});
+test('valid bounded input preserves predecessor decision',()=>{const c=new Map(),h=new Map();assert.deepEqual(boundedAssessment(c,h),fingerprintAssessment(c,h))});
+test('invalid budget fails closed',()=>assert.equal(boundedAssessment(new Map(),new Map(),Infinity).action,'abstain'));
