@@ -83,6 +83,42 @@ def cardinality_probe(core):
    for n in (4,6,7):
     x,y=build(n,(12,13,14,15),1,1471900+n,balanced=True);truth=answers(y);pred=generate(dec,encoder.representation(x))
     print('CORE_V19_LANGUAGE '+json.dumps(dict(encoder=tag,entities=n,exact=int((pred==truth).all(1).sum()),n=len(y),semantic=int((pred[:,2]==truth[:,2]).sum()),example_tokens=pred[0].tolist())),flush=True)
+ # V20: two different intents for the identical scene, with frozen encoder.
+ # The question ID is supplied, not inferred from raw natural language.
+ vocab=['<bos>','<eos>','there','is','are','one','two','three','distinct','location','locations','yes','no','they','share','occupy','different']
+ ix={w:i for i,w in enumerate(vocab)}
+ def target20(y,q):
+  out=[]
+  for k,j in zip(y.tolist(),q.tolist()):
+   if j==0: words=['there','is' if k==0 else 'are',['one','two','three'][k],'distinct','location' if k==0 else 'locations']
+   else: words=['yes','they','share','one','location'] if k==0 else ['no','they','occupy','different','locations']
+   out.append([ix[w] for w in words]+[1])
+  return torch.tensor(out)
+ class QuestionDecoder(nn.Module):
+  def __init__(self):
+   super().__init__();self.q=nn.Embedding(2,8);self.init=nn.Linear(40,24);self.emb=nn.Embedding(len(vocab),12);self.cell=nn.GRU(12,24,batch_first=True);self.out=nn.Linear(24,len(vocab))
+  def forward(self,r,q,t):
+   h=self.init(torch.cat((r,self.q(q)),1)).tanh()[None];z,_=self.cell(self.emb(t),h);return self.out(z)
+ def two_questions(x,y):
+  return torch.cat((x,x)),torch.cat((y,y)),torch.cat((torch.zeros(len(y),dtype=torch.long),torch.ones(len(y),dtype=torch.long)))
+ @torch.no_grad()
+ def gen20(dec,r,q):
+  t=torch.zeros((len(r),1),dtype=torch.long)
+  for _ in range(6):t=torch.cat((t,dec(r,q,t)[:,-1].argmax(1,keepdim=True)),1)
+  return t[:,1:]
+ tx,ty,tq=two_questions(*sets[1]);truth=target20(ty,tq);inp=torch.cat((torch.zeros((len(ty),1),dtype=torch.long),truth[:,:-1]),1)
+ with torch.no_grad():r=m.representation(tx)
+ for tag,blind in [('conditioned',False),('question_blind',True)]:
+  torch.manual_seed(1472001);dec=QuestionDecoder();op=torch.optim.Adam(dec.parameters(),lr=.01)
+  question=torch.zeros_like(tq) if blind else tq
+  for _ in range(220):
+   op.zero_grad();loss=F.cross_entropy(dec(r,question,inp).reshape(-1,len(vocab)),truth.flatten());loss.backward();op.step()
+  dec.eval()
+  with torch.no_grad():
+   for n in (4,6,7):
+    x,y=build(n,(12,13,14,15),1,1472000+n,balanced=True);x,y,q=two_questions(x,y)
+    pred=gen20(dec,m.representation(x),torch.zeros_like(q) if blind else q);exact=(pred==target20(y,q)).all(1)
+    print('CORE_V20_QUESTION '+json.dumps(dict(model=tag,entities=n,exact=int(exact.sum()),n=len(y),count_exact=int(exact[q==0].sum()),same_exact=int(exact[q==1].sum()),per_intent=len(y)//2)),flush=True)
 def train_triple(core,path):
  torch.manual_seed(14714);rng=random.Random(14714)
  def data(lengths,rep):
