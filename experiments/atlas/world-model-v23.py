@@ -27,7 +27,7 @@ for seed in (31,47,59):
  with torch.no_grad():base=m.head(m.cell(x[:,:,None])[0]).squeeze(-1)
  results={}
  masks={}
- for mode in ('random','random_add','random_replace','utility','utility_add','utility_replace','utility_window','utility_replay','utility_replay32','utility_window32','utility_window8','utility_replay8','utility_replay_ensemble','utility_replay_adaptive','utility_replay_normalized','utility_replay_drift'):
+ for mode in ('random','random_add','random_replace','utility','utility_add','utility_replace','utility_window','utility_replay','utility_replay32','utility_replay64','utility_window32','utility_window8','utility_replay8','utility_replay_ensemble','utility_replay_adaptive','utility_replay_normalized','utility_replay_drift'):
   good=torch.ones(3)*2;bad=torch.ones(3)*2;chosen=torch.zeros_like(available);pred=[];bias=torch.zeros(n);used=torch.zeros(n,T);losses=torch.zeros(n,3);mass=torch.zeros(n,1);past=[]
   rr=torch.Generator().manual_seed(seed+23001)
   for t in range(T):
