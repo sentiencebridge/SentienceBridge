@@ -59,5 +59,20 @@
       "fresh_champion_correct": 14,
       "status": "independent-validation-required"
     }
+  ],
+  "independent_audits": [
+    {
+      "version": "V30",
+      "source_run": 49263949867,
+      "commit": "50a0dc11251dd2739c6158ba21ebb0741a37df9c",
+      "candidate": "V29",
+      "decision": "retain-V23",
+      "reason": "old-wording regression; only one additional total correct; new prompts but same training seeds",
+      "champion_correct": 57,
+      "candidate_correct": 58,
+      "n": 192,
+      "old_champion_correct": 40,
+      "old_candidate_correct": 35
+    }
   ]
 }
