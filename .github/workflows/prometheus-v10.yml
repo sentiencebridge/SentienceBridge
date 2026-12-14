@@ -2,7 +2,7 @@ name: Prometheus V10 learned structural grammar and transfer
 on:
   push:
     branches: ['experiment/prometheus-v1-concept-induction']
-    paths: ['.github/workflows/prometheus-v10.yml']
+    paths: ['.github/workflows/prometheus-v10.yml','experiments/prometheus/hierarchy-v10.py']
 permissions:
   contents: read
   actions: read
