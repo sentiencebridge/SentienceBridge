@@ -110,7 +110,7 @@ def evaluate(root,out):
     if len(tasks)==48:break
     if family=='hierarchy':p=tuple(r.choice(higher))+(r.choice(v1.OPS),)+tuple(r.choice(higher))
     elif family=='long_interleave':p=tuple(r.choice(higher))+(r.choice(v1.OPS),r.choice(v1.OPS))+tuple(r.choice(higher))
-    elif family=='unfamiliar':p=tuple(r.choice(v1.OPS) for _ in range(2))+tuple(r.choice(higher))+tuple(r.choice(v1.OPS))+tuple(r.choice(higher))
+    elif family=='unfamiliar':p=tuple(r.choice(v1.OPS) for _ in range(2))+tuple(r.choice(higher))+(r.choice(v1.OPS),)+tuple(r.choice(higher))
     else:p=tuple(r.choice(v1.OPS) for _ in range(r.choice((5,6,7,8))))
     target=v1.table(p)
     if target in seen:continue
