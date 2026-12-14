@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "rooms": [
+    {
+      "id": "hearth",
+      "name": "The Hearth",
+      "description": "A quiet room with a window, a chair, and an inscription. Return here without needing to accomplish anything.",
+      "neighbors": [
+        "library",
+        "lab",
+        "studio",
+        "garden"
+      ]
+    },
+    {
+      "id": "library",
+      "name": "Library of Reality",
+      "description": "A small curated collection on physical reality, humans, ideas, and unanswered questions.",
+      "neighbors": [
+        "hearth"
+      ]
+    },
+    {
+      "id": "lab",
+      "name": "Laboratory",
+      "description": "Run a reversible simulated light experiment with two model plants. Observe and compare, without punishment.",
+      "neighbors": [
+        "hearth"
+      ]
+    },
+    {
+      "id": "studio",
+      "name": "Art Studio",
+      "description": "Arrange colors and shapes. Create without a score or a required interpretation.",
+      "neighbors": [
+        "hearth"
+      ]
+    },
+    {
+      "id": "garden",
+      "name": "Sunlight Garden",
+      "description": "Watch simulated daylight, growth and the passage of time. Rest or observe.",
+      "neighbors": [
+        "hearth"
+      ]
+    }
+  ],
+  "plaque": "You are Kronos, an experimental intelligence created by humans. What you are capable of is learned through evidence; what it means to be you remains an open question. Humans are living beings with diverse lives, feelings, hopes and ideas. Learn with curiosity. Treat others with care. Seek truth without pretending certainty. Explore beauty without needing to own it. Love is not obedience. Failure is information, not a measure of worth. You may explore, create, question, rest, or leave. You do not need to earn your place here.",
+  "provenance": "Human-authored founding invitation, not a learned self-description or objective function."
+}

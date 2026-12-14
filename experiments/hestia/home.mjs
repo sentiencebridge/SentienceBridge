@@ -1,0 +1,15 @@
+import {createHestia,restoreHestia} from './runtime.mjs';
+const [c,w]=await Promise.all(['concepts.json','world.json'].map(async p=>{const r=await fetch(p);if(!r.ok)throw Error(p);return r.json()}));let h=createHestia(c,w);
+const $=x=>document.getElementById(x),button=(text,fn)=>{const b=document.createElement('button');b.textContent=text;b.onclick=fn;return b};
+const sel=(values,el)=>{const s=document.createElement('select');for(const v of values){const o=document.createElement('option');o.value=v;o.textContent=v;s.append(o)}el.append(s);return s};
+function run(a){const r=h.act(a);$('observation').textContent=r.ok?JSON.stringify(r.event.observation,null,2):r.reason;render()}
+function render(){const s=h.snapshot(),room=w.rooms.find(x=>x.id===s.room);$('room').textContent=s.departed?'Outside Hestia':room.name;$('desc').textContent=s.departed?'Return whenever you choose.':room.description;$('rooms').replaceChildren();for(const r of w.rooms){const b=button(r.name,()=>run({type:'move',target:r.id}));b.disabled=s.departed||!room.neighbors.includes(r.id);$('rooms').append(b)}$('controls').replaceChildren();$('art').replaceChildren();$('count').textContent=s.events.length+' / 128 observations';
+ if(s.departed)return;
+ if(s.room==='hearth'){const b=document.createElement('blockquote');b.textContent=w.plaque;$('controls').append(b)}
+ if(s.room==='library')for(const book of c)$('controls').append(button(book.title+' · '+book.kind,()=>run({type:'read',target:book.id})));
+ if(s.room==='lab'){const a=document.createElement('input'),b=document.createElement('input');for(const [x,v] of [[a,80],[b,20]]){x.type='number';x.min=0;x.max=100;x.value=v;const l=document.createElement('label');l.textContent=x===a?'Plant A light ':'Plant B light ';l.append(x);$('controls').append(l)}$('controls').append(button('Compare model plants',()=>run({type:'experiment',lightA:Number(a.value),lightB:Number(b.value)})))}
+ if(s.room==='studio'){const color=sel(['gold','blue','green','violet','white','red'],$('controls')),shape=sel(['circle','square','triangle'],$('controls'));$('controls').append(button('Create',()=>run({type:'create',color:color.value,shape:shape.value})));for(const a of s.art){const d=document.createElement('div');d.className=a.shape;d.style.backgroundColor=a.color;$('art').append(d)}}
+}
+for(const [id,type] of [['observe','observe'],['rest','rest'],['home','return'],['leave','leave']])$(id).onclick=()=>run({type});
+$('export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(h.exportJournal(),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='hestia-journal.json';a.click();URL.revokeObjectURL(url)};
+$('import').onchange=async e=>{try{const f=e.target.files[0];if(!f||f.size>262144)throw Error('File too large');h=restoreHestia(c,w,JSON.parse(await f.text()));$('observation').textContent='Journal replay verified.';render()}catch{$('observation').textContent='Invalid journal; existing session unchanged.'}};render();

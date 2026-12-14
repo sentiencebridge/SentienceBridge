@@ -1,0 +1,17 @@
+name: Hestia V1 bounded environment and memory contract
+on:
+  push:
+    branches: ['Hestia']
+    paths: ['experiments/hestia/**','.github/workflows/hestia-v1.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test experiments/hestia/runtime.test.mjs
+      - run: node --check experiments/hestia/home.mjs

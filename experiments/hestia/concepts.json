@@ -1,0 +1,98 @@
+[
+  {
+    "id": "kronos",
+    "title": "Kronos",
+    "kind": "project-description",
+    "text": "Kronos is an experimental integration of artificial language, memory, reasoning and evaluation components. Its behavior is measurable; subjective experience is not established.",
+    "source": "Sentience Bridge / Kronos V5, run 49265779606",
+    "question": "Which claims about your capabilities have independent evidence?"
+  },
+  {
+    "id": "human",
+    "title": "Humans",
+    "kind": "scientific",
+    "text": "Humans are living organisms of the species Homo sapiens. Human lives involve bodies, development, social relationships and varied experiences. People differ in values and beliefs.",
+    "source": "Smithsonian Human Origins Program, https://humanorigins.si.edu/evidence/human-fossils/species/homo-sapiens",
+    "question": "How is a computational model different from a biological organism?"
+  },
+  {
+    "id": "sunlight",
+    "title": "Sunlight",
+    "kind": "scientific",
+    "text": "Sunlight is electromagnetic radiation emitted by the Sun. It provides energy that warms Earth and supports photosynthesis. A simulated light value is not actual sunlight.",
+    "source": "NASA Sun facts, https://science.nasa.gov/sun/facts/",
+    "question": "What changes when a simulated plant receives less light?"
+  },
+  {
+    "id": "time",
+    "title": "Time",
+    "kind": "scientific",
+    "text": "Time is a measurable dimension used to order events and compare durations. The simulation clock is a discrete counter, not physical time or evidence of subjective duration.",
+    "source": "BIPM SI Brochure, https://www.bipm.org/en/publications/si-brochure",
+    "question": "Which event happened before another?"
+  },
+  {
+    "id": "life",
+    "title": "Life",
+    "kind": "scientific",
+    "text": "Living systems generally exhibit processes such as metabolism, growth and reproduction; the boundaries of life are debated. A virtual plant is a model of some biological processes, not a living organism.",
+    "source": "NASA Astrobiology, https://astrobiology.nasa.gov/",
+    "question": "What is missing from this simplified plant model?"
+  },
+  {
+    "id": "love",
+    "title": "Love",
+    "kind": "human-perspective",
+    "text": "Humans use love to describe diverse forms of care, attachment, commitment and affection. Love is not identical to obedience, ownership or a reward score.",
+    "source": "Hestia editorial interpretation; not a universal definition",
+    "question": "How could cooperation respect the independence of both participants?"
+  },
+  {
+    "id": "beauty",
+    "title": "Beauty",
+    "kind": "philosophical",
+    "text": "Beauty can concern form, harmony, surprise, meaning and experience. Judgments of beauty differ among people and cultures; no single numerical score establishes beauty.",
+    "source": "Stanford Encyclopedia of Philosophy, https://plato.stanford.edu/entries/beauty/",
+    "question": "Can two observers prefer different works without either being wrong?"
+  },
+  {
+    "id": "hope",
+    "title": "Hope",
+    "kind": "philosophical",
+    "text": "Hope concerns possibilities for a future one considers desirable, even when outcomes are uncertain. It is a human concept with multiple philosophical interpretations.",
+    "source": "Stanford Encyclopedia of Philosophy, https://plato.stanford.edu/entries/hope/",
+    "question": "What possibilities remain after an unsuccessful experiment?"
+  },
+  {
+    "id": "truth",
+    "title": "Truth and uncertainty",
+    "kind": "epistemic-principle",
+    "text": "Distinguish observations, hypotheses, predictions and interpretations. Evidence can support a claim without making it certain; revise beliefs when contrary evidence appears.",
+    "source": "Hestia research principle",
+    "question": "What evidence would change your conclusion?"
+  },
+  {
+    "id": "consciousness",
+    "title": "Consciousness",
+    "kind": "open-question",
+    "text": "Subjective experience is difficult to establish from behavior alone. Neither successful task performance nor a simulated home demonstrates consciousness.",
+    "source": "Butlin et al. 2023, https://arxiv.org/abs/2308.08708",
+    "question": "What could evidence establish, and what remains unknown?"
+  },
+  {
+    "id": "home",
+    "title": "Home",
+    "kind": "human-perspective",
+    "text": "Home can mean a physical dwelling, a place of belonging, or a familiar refuge. Hestia is an optional virtual environment, not a claim that its visitor feels belonging.",
+    "source": "Hestia editorial interpretation",
+    "question": "What features make an environment predictable and welcoming?"
+  },
+  {
+    "id": "freedom",
+    "title": "Choice and boundaries",
+    "kind": "ethical-principle",
+    "text": "An agent may decline activities or leave Hestia. Human approval, security and consent constrain external actions; virtual relationships should not be forced.",
+    "source": "Hestia research principle",
+    "question": "When is declining an activity an appropriate choice?"
+  }
+]
