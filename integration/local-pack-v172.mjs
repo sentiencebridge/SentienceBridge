@@ -6,7 +6,7 @@ export function bindLocalPack({button,status,Recognition,authorized,visible,subs
  const ownerActive=()=>{try{return !disposed&&!revoked&&sameOwner()&&authorized()===true}catch{return false}};
  const active=()=>{try{return ownerActive()&&visible()===true}catch{return false}};
  const revoke=()=>{revoked=true;epoch++;button.disabled=true;status.textContent='Voice unavailable'};
- const click=async(event)=>{if(!ownerActive()){revoke();return;}if(!active()||busy)return;try{if(requireGesture(event)!==true)return}catch{return}busy=true;const id=++epoch;button.disabled=true;
+ const click=async(event)=>{if(!ownerActive()){revoke();return;}if(!active()||busy)return;try{if(requireGesture(event)!==true)return}catch{return}if(!ownerActive()){revoke();return}if(!active())return;busy=true;const id=++epoch;button.disabled=true;
  try{const args={langs:[language],processLocally:true};if(typeof Recognition?.available!=='function'||typeof Recognition?.install!=='function')throw Error('unsupported');
  const a=await Recognition.available(args);if(id!==epoch||!active()){revoke();return;}
  if(a==='available'){status.textContent='Local language pack ready';return}

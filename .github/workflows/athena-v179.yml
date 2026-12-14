@@ -1,0 +1,16 @@
+name: Athena V179 post-gesture authorization recheck
+on:
+  push:
+    branches: ['experiment/athena-v177-subscription-fail-closed']
+    paths: ['.github/workflows/athena-v179.yml','integration/local-pack-v179.test.mjs','integration/local-pack-v172.mjs']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test integration/local-pack-v177.test.mjs integration/local-pack-v178.test.mjs integration/local-pack-v179.test.mjs
