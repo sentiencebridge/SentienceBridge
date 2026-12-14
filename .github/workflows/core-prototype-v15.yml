@@ -1,0 +1,56 @@
+name: Core prototype V15 independent longer-memory evaluation
+on:
+  push:
+    branches: ['experiment/neural-core-v15-independent-pilot']
+    paths: ['.github/workflows/core-prototype-v15.yml', 'experiments/core-ui-test-v14.mjs', 'experiments/core-ui-v14.py', 'experiments/core-ui-v14.js', 'experiments/core-ui-v14.html','experiments/core-expiry-test-v14.mjs','experiments/core_relation_v13.py','experiments/core_relation_v14.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-prototype-v1
+          run-id: 49155673728
+          github-token: ${{ github.token }}
+          path: /tmp/core
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          cp experiments/{core-ui-v14.py,core-ui-v14.html,core-ui-v14.js,core_relation_v13.py,core_relation_v14.py} /tmp/core/
+          printf '%s\n' 'Run python core-ui-v14.py and open http://127.0.0.1:8766. Loopback only. Synthetic demo; no owner credentials.' >> /tmp/core/README.txt
+          mkdir -p /tmp/browser-test
+          cp experiments/core-ui-test-v14.mjs /tmp/browser-test/
+          cd /tmp/browser-test
+          npm install --no-audit --no-fund playwright@1.51.1
+          npx playwright install chromium
+          python /tmp/core/core-ui-v14.py >/tmp/core.log 2>&1 &
+          for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:8766/ >/dev/null; then break; fi; sleep 1; done
+          node core-ui-test-v14.mjs
+          grep '^CORE_V13_RELATION_TRAIN ' /tmp/core.log
+          grep '^CORE_V14_TRIPLE_TRAIN ' /tmp/core.log
+          grep '^CORE_V15_INDEPENDENT ' /tmp/core.log
+      - run: |
+          cp experiments/core-expiry-test-v14.mjs /tmp/
+          pkill -f '^python /tmp/core/core-ui-v14.py' || true
+          CORE_SESSION_TTL=1 python /tmp/core/core-ui-v14.py >/tmp/core-expiry.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8766/ >/dev/null && break; sleep 1; done
+          node /tmp/core-expiry-test-v14.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-prototype-v15
+          path: /tmp/core/
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-prototype-v15-browser
+          path: /tmp/core-ui.png
+          retention-days: 30

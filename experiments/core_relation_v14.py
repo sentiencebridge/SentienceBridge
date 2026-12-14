@@ -27,4 +27,14 @@ def train_triple(core,path):
  with torch.no_grad():
   pred=m(test).argmax(1);per=[int(((pred==truth)&(truth==i)).sum()) for i in range(3)]
   print('CORE_V14_TRIPLE_TRAIN '+json.dumps(dict(train=int((m(x).argmax(1)==y).sum()),train_n=len(y),held=int((pred==truth).sum()),held_n=len(truth),per=per,counts=[int((truth==i).sum()) for i in range(3)])),flush=True)
+  # Independent evaluation seed and longer histories, with all entity permutations.
+  rng=random.Random(1471501)
+  fresh,labels=data((8,9,10,11),6)
+  correct=int((m(fresh).argmax(1)==labels).sum())
+  ref=m(fresh)
+  permutations=list(itertools.permutations(range(3)))
+  max_delta=max(float((m(fresh[:,list(order)])-ref).abs().max()) for order in permutations)
+  invariant=sum(int((m(fresh[:,list(order)]).argmax(1)==ref.argmax(1)).sum()) for order in permutations)
+  print('CORE_V15_INDEPENDENT '+json.dumps(dict(held=correct,held_n=len(labels),permutation_agreement=invariant,permutation_n=len(labels)*len(permutations),max_logit_delta=max_delta)),flush=True)
+  assert max_delta<1e-4
  torch.save(m.state_dict(),path);assert core.pins==[hashlib.sha256(p.read_bytes()).hexdigest() for p in core.paths];return m
