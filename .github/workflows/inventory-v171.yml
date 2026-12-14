@@ -1,0 +1,16 @@
+name: Inventory V171 human-readable verified reconciliation summary
+on:
+  push:
+    branches: ['experiment/inventory-v148-review-digest']
+    paths: ['experiments/enterprise/scan-conflict-review-v171.test.mjs','.github/workflows/inventory-v171.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test experiments/enterprise/scan-conflict-review-v171.test.mjs
