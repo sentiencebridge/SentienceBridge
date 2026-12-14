@@ -1,0 +1,7 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {ownerChatTransport} from './owner-transport-v168.mjs';
+const req={version:'athena-omega-v1',operation:'dialogue',input:' hello '};
+function fixture(){let user={id:'owner',email_confirmed_at:'confirmed'},calls=[],finish=null;const client={auth:{getUser:async()=>({data:{user}})},functions:{invoke:async (...a)=>{calls.push(a);return await new Promise(r=>finish=r)}}};return {client,calls,reply:()=>finish({data:{answer:'synthetic reply'}}),change:()=>{user={...user,id:'other'}}}}
+const tick=()=>new Promise(r=>setImmediate(r));
+test('verified owner uses exact endpoint and reviewed text',async()=>{const x=fixture(),v=ownerChatTransport(x.client,'owner'),p=v.invoke(req);await tick();assert.deepEqual(x.calls,[['cognitive-owner-chat',{body:{question:'hello',context:{terms:[]}}}]]);x.reply();assert.equal(await p,'synthetic reply')});
+test('non-owner cannot call transport',async()=>{const x=fixture();x.change();const v=ownerChatTransport(x.client,'owner');assert.equal(await v.invoke(req),null);assert.equal(x.calls.length,0)});
+test('account switch or revocation during pending call discards reply',async()=>{for(const mode of ['switch','revoke']){const x=fixture(),v=ownerChatTransport(x.client,'owner'),p=v.invoke(req);await tick();if(mode==='switch')x.change();else v.revoke();x.reply();assert.equal(await p,null)}});
