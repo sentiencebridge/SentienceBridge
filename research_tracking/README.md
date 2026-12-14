@@ -42,3 +42,6 @@ cycle-v38.json contains reviewed V22–V175 results and Workbench V36. coverage_
 
 ## V8 descriptive comparison and six-cycle replay
 cycle-v39.json records verified V23–V176 experiments and Workbench V37. paired_metrics.py validates counts from a single reviewed observation and computes a descriptive percentage-point difference. It does not establish case-level pairing, statistical significance, or automatic promotion. Six-cycle replay expects 78 observations and 67 unique MLflow records. No remote database, scheduler change or private data.
+
+## V9 seven-cycle replay
+cycle-v40.json records V24–V177 verified runs and Workbench V38. The replay test checks 91 observations, 80 unique records, and the descriptive question-conditioned comparison. Ethos initial failed run 49209464537 remains in GitHub history; the snapshot points to the repaired run. Negative model results and abstentions are retained. No remote database or scheduler changes.
