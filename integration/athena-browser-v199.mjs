@@ -1,0 +1,22 @@
+import {privateSession} from './athena-private-session-v198.mjs';
+// Owner identity comes from the existing authenticated client. No embedded keys,
+// network speech fallback or automatic playback.
+export async function mountAthena({client,ownerId,document,window,Recognition,speechSynthesis,Utterance}){
+ const el=id=>document.getElementById(id),status=el('status'),draft=el('draft'),answer=el('answer'),listen=el('listen'),send=el('send'),speak=el('speak');
+ if(!status||!draft||!answer||!listen||!send||!speak)throw Error('missing controls');
+ let owner=false,closed=false,session,sub;const callbacks=new Set();
+ const disable=()=>{listen.disabled=send.disabled=speak.disabled=true;draft.disabled=true};
+ const revoke=()=>{closed=true;owner=false;disable();draft.value='';answer.textContent='';status.textContent='Session closed';for(const f of [...callbacks])f();callbacks.clear();sub?.unsubscribe();session?.dispose()};
+ disable();if(typeof client?.auth?.onAuthStateChange!=='function')throw Error('auth subscription required');
+ const result=client.auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'||(s?.user?.id!==ownerId)){revoke()}});sub=result?.data?.subscription;if(!sub||typeof sub.unsubscribe!=='function')throw Error('auth subscription');
+ if(closed){sub.unsubscribe();return null}
+ const {data,error}=await client.auth.getUser();if(closed||error||data?.user?.id!==ownerId||!data.user.email_confirmed_at){revoke();return null}owner=true;
+ const voice={cancel(){speechSynthesis?.cancel()},speak(text){const local=speechSynthesis?.getVoices?.().find(v=>v.localService===true&&v.lang.toLowerCase().startsWith('en'));if(!local||typeof Utterance!=='function')return false;const u=new Utterance(text);u.voice=local;speechSynthesis.speak(u);return true}};
+ try{session=privateSession({client,ownerId,document,window,Recognition,voice,isAuthorized:()=>owner&&!closed,subscribeRevocation:f=>{callbacks.add(f);return()=>callbacks.delete(f)},review:t=>{draft.value=t;status.textContent='Review transcript, then send'},show:(v,state)=>{answer.textContent=v??'';status.textContent=state;speak.disabled=state!=='ready'}})}catch{revoke();return null}
+ listen.disabled=typeof Recognition!=='function';send.disabled=draft.disabled=false;status.textContent='Ready — typed text or on-device speech';speak.disabled=true;
+ listen.onclick=async()=>{if(!owner||closed)return;const ok=await session.listen();if(!ok&&!closed)status.textContent='Local speech unavailable; type instead'};
+ send.onclick=async()=>{if(owner&&!closed)await session.submitTyped(draft.value)};
+ speak.onclick=()=>{if(owner&&!closed&&!session.speak())status.textContent='Local playback unavailable'};
+ window.addEventListener('pagehide',revoke,{once:true});
+ return Object.freeze({dispose:revoke});
+}
