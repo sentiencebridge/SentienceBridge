@@ -14,11 +14,12 @@ class VariableRelation(nn.Module):
   self.pair=nn.Sequential(nn.Linear(6,24),nn.Tanh(),nn.Linear(24,16))
   self.entity=nn.Sequential(nn.Linear(3,16),nn.Tanh(),nn.Linear(16,16))
   self.head=nn.Sequential(nn.Linear(32,24),nn.Tanh(),nn.Linear(24,3))
- def forward(self,x):
+ def representation(self,x):
   n=x.size(1)
   pairs=[(self.pair(torch.cat((x[:,a],x[:,b]),1))+self.pair(torch.cat((x[:,b],x[:,a]),1)))/2 for a,b in itertools.combinations(range(n),2)]
   pooled=torch.stack(pairs).mean(0)
-  return self.head(torch.cat((pooled,self.entity(x).amax(1)),1))
+  return torch.cat((pooled,self.entity(x).amax(1)),1)
+ def forward(self,x):return self.head(self.representation(x))
 def cardinality_probe(core):
  # Train only on 2 and 3 entities; independently evaluate 4 and 5.
  torch.manual_seed(14716)
@@ -54,6 +55,34 @@ def cardinality_probe(core):
    perm=torch.tensor(list(reversed(range(n))))
    agree=int((m(x[:,perm]).argmax(1)==pred).sum())
    print('CORE_V18_LARGER_SET '+json.dumps(dict(entities=n,held=int((pred==y).sum()),held_n=len(y),per=per,counts=[int((y==i).sum()) for i in range(3)],reverse_agreement=agree)),flush=True)
+ # Freeze the learned relational representations; compare a trained language decoder
+ # against a matched-capacity decoder receiving a frozen randomly initialized representation.
+ class Decoder(nn.Module):
+  def __init__(self):
+   super().__init__();self.init=nn.Linear(32,24);self.emb=nn.Embedding(10,12);self.cell=nn.GRU(12,24,batch_first=True);self.out=nn.Linear(24,10)
+  def forward(self,r,t):
+   h=self.init(r).tanh()[None];z,_=self.cell(self.emb(t),h);return self.out(z)
+ # IDs: BOS=0, there=1, are=2, is=3, one=4, two=5, three=6, locations=7, EOS=8, location=9.
+ def answers(y):
+  return torch.tensor([[1,3 if k==0 else 2,4+int(k),9 if k==0 else 7,8] for k in y])
+ @torch.no_grad()
+ def generate(dec,r):
+  tokens=torch.zeros((len(r),1),dtype=torch.long)
+  for _ in range(5):tokens=torch.cat((tokens,dec(r,tokens)[:,-1].argmax(1,keepdim=True)),1)
+  return tokens[:,1:]
+ torch.manual_seed(1471901);random_encoder=VariableRelation().eval()
+ train_x=torch.cat([x for x,y in sets if x.shape[1]==3]);train_y=sets[1][1]
+ target=answers(train_y);inp=torch.cat((torch.zeros((len(target),1),dtype=torch.long),target[:,:-1]),1)
+ for tag,encoder in [('learned',m),('random',random_encoder)]:
+  torch.manual_seed(1471902);dec=Decoder();opt2=torch.optim.Adam(dec.parameters(),lr=.01)
+  with torch.no_grad():r=encoder.representation(train_x)
+  for _ in range(180):
+   opt2.zero_grad();loss=F.cross_entropy(dec(r,inp).reshape(-1,10),target.flatten());loss.backward();opt2.step()
+  dec.eval()
+  with torch.no_grad():
+   for n in (4,6,7):
+    x,y=build(n,(12,13,14,15),1,1471900+n,balanced=True);truth=answers(y);pred=generate(dec,encoder.representation(x))
+    print('CORE_V19_LANGUAGE '+json.dumps(dict(encoder=tag,entities=n,exact=int((pred==truth).all(1).sum()),n=len(y),semantic=int((pred[:,2]==truth[:,2]).sum()),example_tokens=pred[0].tolist())),flush=True)
 def train_triple(core,path):
  torch.manual_seed(14714);rng=random.Random(14714)
  def data(lengths,rep):
