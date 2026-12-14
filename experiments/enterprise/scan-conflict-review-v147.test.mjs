@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {auditedReview} from './scan-conflict-review-v146.test.mjs';
+export function replayReview(observed,commands){if(!Array.isArray(commands)||commands.length>16000)throw Error('commands');const r=auditedReview(observed);for(const c of commands){if(!c||!r.removeAt(c.index,c.revision,c.expected))throw Error('invalid review command')}return r.snapshot()}
+const rows=[{product:'P',serial:'001',location:'A'},{product:'P',serial:'001',location:'B'},{product:'P',serial:'002',location:'C'}];
+test('exact revision replay reconstructs remaining scans and audit history',()=>{const s=replayReview(rows,[{index:1,revision:0,expected:rows[1]},{index:1,revision:1,expected:rows[2]}]);assert.deepEqual(s.rows,[rows[0]]);assert.equal(s.removals.length,2);assert.equal(rows.length,3)});
+test('stale command is rejected without changing original scans',()=>{assert.throws(()=>replayReview(rows,[{index:1,revision:0,expected:rows[1]},{index:1,revision:0,expected:rows[2]}]));assert.equal(rows.length,3)});
