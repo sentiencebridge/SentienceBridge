@@ -1,0 +1,6 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {discrepancyReport} from './scan-report-v135.test.mjs';import {scanIdentity} from './scan-input-v104.mjs';
+export function scannerSession(session,expected){let observed=[],closed=false;return Object.freeze({scan(raw){if(closed||observed.length>=16000)return false;try{observed.push(scanIdentity(raw.product,raw.serial,raw.location));return true}catch{return false}},undo(){return !closed&&!!observed.pop()},report(){return discrepancyReport(session,expected,observed)},close(){closed=true;return discrepancyReport(session,expected,observed)}})}
+const row=(serial,location='A')=>({product:'P',serial,location});
+test('scan undo and report',()=>{const s=scannerSession('s',[row('1')]);assert(s.scan(row('1','B')));assert.equal(s.report().report.result.misplaced.length,1);assert(s.undo());assert.equal(s.report().report.result.missing.length,1)});
+test('closed session cannot mutate',()=>{const s=scannerSession('s',[]);const r=s.close();assert(!s.scan(row('1')));assert(!s.undo());assert.deepEqual(s.report(),r)});
+test('session reports remain read only',()=>{const s=scannerSession('s',[]);assert(s.scan(row('1')));assert.equal(s.report().report.adjustment_allowed,false)});
