@@ -45,3 +45,6 @@ cycle-v39.json records verified V23–V176 experiments and Workbench V37. paired
 
 ## V9 seven-cycle replay
 cycle-v40.json records V24–V177 verified runs and Workbench V38. The replay test checks 91 observations, 80 unique records, and the descriptive question-conditioned comparison. Ethos initial failed run 49209464537 remains in GitHub history; the snapshot points to the repaired run. Negative model results and abstentions are retained. No remote database or scheduler changes.
+
+## Neural Core V21 focused evidence
+neural-core-v21-reviewed.json contains only the twelve numeric summary rows from successful GitHub run 49210454637, commit 26def407023f377514ddf837e049d5d73daf61bb. The per-seed importer logs two separate MLflow runs with the experiment's protocol fingerprint and 42 metrics each. The fingerprint hashes the declared protocol, not all dataset or model bytes. The source run is recorded in the Git snapshot. Repeated scene/phrase evaluations are descriptive, not independent statistical trials. Test verifies database readback and deduplication. No scheduler, production or private data changes.

@@ -10,8 +10,16 @@ class QuestionMetricsTest(unittest.TestCase):
         with self.assertRaises(ValueError):records(rows,"b"*40)
     def test_verified_import(self):
         path=Path(__file__).parent/"neural-core-v21-reviewed.json"
-        if not path.exists():self.skipTest("verified V21 source not yet available")
+        self.assertTrue(path.exists())
         with tempfile.TemporaryDirectory() as tmp:
             ids=ingest(path,tmp)
             self.assertEqual(len(set(ids)),2)
             self.assertEqual(ingest(path,tmp),ids)
+            from mlflow.tracking import MlflowClient
+            client=MlflowClient(tracking_uri="sqlite:///"+(Path(tmp)/"mlflow.db").as_posix())
+            a,b=[client.get_run(r) for r in ids]
+            self.assertEqual(a.data.params["seed"],"1472101")
+            self.assertEqual(b.data.params["seed"],"1472102")
+            self.assertEqual(a.data.tags["sb.commit"],"26def407023f377514ddf837e049d5d73daf61bb")
+            self.assertEqual(sum(r.data.metrics[f"e{n}_held_exact"] for r in (a,b) for n in (4,6,7)),8605)
+            self.assertEqual(sum(r.data.metrics[f"e{n}_held_n"] for r in (a,b) for n in (4,6,7)),8640)
