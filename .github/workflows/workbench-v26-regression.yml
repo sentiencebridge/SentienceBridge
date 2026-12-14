@@ -70,7 +70,7 @@ jobs:
       - run: python3 -m py_compile omega/experiments/omega-v4/v34-reliability.py
       - uses: actions/checkout@v4
         with:
-          ref: 4c836b8f4f8a53a83d1d4b8163ca941f6290ff27
+          ref: 406d98770b0c8f0fe49a2d8daa1c0975eef0d78f
           path: atlas
           persist-credentials: false
       - run: python3 -m py_compile atlas/experiments/atlas/world-model-v23.py atlas/experiments/atlas/ethos-atlas-eden-omega-v17.py
