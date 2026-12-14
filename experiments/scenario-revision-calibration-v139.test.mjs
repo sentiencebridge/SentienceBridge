@@ -1,0 +1,6 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {fitGroups} from './scenario-revision-calibration-v138.test.mjs';
+export function evaluateGroups(calibration,held){if(!(held instanceof Map)||held.size!==calibration.size||[...calibration.keys()].some(k=>!held.has(k)))throw Error('groups');const threshold=fitGroups(calibration);return {threshold,groups:[...held].map(([group,rows])=>{if(!Array.isArray(rows)||rows.length>4096||rows.some(r=>typeof r.correct!=='boolean'||!Number.isFinite(r.confidence)||r.confidence<0||r.confidence>1))throw Error('held');const accepted=threshold===null?[]:rows.filter(r=>r.confidence>=threshold);return {group,n:rows.length,accepted:accepted.length,risk:accepted.length?accepted.filter(r=>!r.correct).length/accepted.length:null}})}}
+const good=Array.from({length:20},()=>({confidence:.9,correct:true})),c=new Map([['a',good],['b',good]]);
+test('held errors reported separately',()=>{const r=evaluateGroups(c,new Map([['a',good],['b',good.map(x=>({...x,correct:false}))]]));assert.equal(r.groups[1].risk,1)});
+test('held labels do not select threshold',()=>assert.equal(evaluateGroups(c,new Map([['a',good],['b',good]])).threshold,fitGroups(c)));
+test('missing group rejected',()=>assert.throws(()=>evaluateGroups(c,new Map([['a',good]]))));
