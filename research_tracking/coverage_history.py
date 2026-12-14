@@ -23,7 +23,7 @@ def summarize(paths):
             t=tracks[row["track"]]
             t["source_runs"].add(rid)
             t["latest"]={k:row[k] for k in ("version","source_run","commit","conclusion")}
-    return {"cycles":len(paths),"distinct_source_runs":len(runs),"tracks":{k:{"source_run_count":len(v["source_runs"]),"latest":v["latest"]} for k,v in tracks.items()},"scope":"reviewed CI evidence; not benchmark comparison or promotion"}
+    return {"cycles":len(paths),"distinct_source_runs":len(runs),"tracks":{k:{"source_run_count":len(v["source_runs"]),"latest":v["latest"]} for k,v in tracks.items() if v["latest"] is not None},"scope":"reviewed CI evidence; not benchmark comparison or promotion"}
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)

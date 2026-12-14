@@ -13,7 +13,7 @@ def sample():
 
 class TrackingTest(unittest.TestCase):
     def test_schema(self):
-        self.assertEqual(len(TRACKS), 13)
+        self.assertEqual(len(TRACKS), 14)
         for name in TRACKS:
             self.assertEqual(validate(dict(sample(), track=name))["track"], name)
         for record in (dict(sample(), private_text="blocked"),

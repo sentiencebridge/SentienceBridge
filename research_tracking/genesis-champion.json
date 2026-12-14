@@ -26,6 +26,24 @@
       "new_correct": 13,
       "retention_correct": 15,
       "temporal_correct": 10
+    },
+    {
+      "version": "V27",
+      "source_run": 49252669870,
+      "new_correct": 15,
+      "retention_correct": 14,
+      "temporal_correct": 10,
+      "fresh_candidate_correct": 11,
+      "fresh_champion_correct": 14
+    },
+    {
+      "version": "V28",
+      "source_run": 49257840115,
+      "new_correct": 12,
+      "retention_correct": 13,
+      "temporal_correct": 10,
+      "fresh_candidate_correct": 28,
+      "fresh_champion_correct": 14
     }
   ],
   "rule": "Version labels identify experiments, not automatic promotions. Keep frozen champion until a candidate improves at least one target metric without regression on the others, and independently validate fresh held-out cases and seeds before any promotion. Reused diagnostic splits are not independent evidence. CI success alone never implies promotion."

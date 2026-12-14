@@ -13,7 +13,7 @@ from pathlib import Path
 TRACKS = (
     "genesis-eden", "prometheus", "omega", "atlas", "integrated-reasoning",
     "cognitive-lab", "athena", "ethos", "neural-core", "enterprise-inventory",
-    "signal-garden", "ashgrove", "workbench",
+    "signal-garden", "ashgrove", "workbench", "kronos",
 )
 METRIC = re.compile(r"[a-z][a-z0-9_]{0,63}")
 VERSION = re.compile(r"V[0-9]{1,6}[a-z]?")
