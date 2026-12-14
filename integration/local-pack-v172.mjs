@@ -16,5 +16,5 @@ export function bindLocalPack({button,status,Recognition,authorized,visible,subs
  const after=await Recognition.available(args);if(id!==epoch||!active()){revoke();return;}
  status.textContent=ok===true&&after==='available'?'Local language pack ready':'Local language pack unavailable';
  }catch{if(!ownerActive())revoke();else if(id===epoch&&active())status.textContent='Local language pack unavailable'}finally{busy=false;if(id===epoch&&active())button.disabled=false}};
- let off;try{off=subscribeRevocation(revoke);if(typeof off!=='function')throw Error('missing unsubscribe')}catch{revoke();return()=>{disposed=true;revoke()}}button.disabled=!active();button.addEventListener('click',click);return()=>{disposed=true;revoke();button.removeEventListener('click',click);try{off()}catch{}};
+ let off;try{off=subscribeRevocation(revoke);if(typeof off!=='function')throw Error('missing unsubscribe')}catch{revoke();return()=>{disposed=true;revoke()}}button.disabled=!active();button.addEventListener('click',click);return()=>{if(disposed)return;disposed=true;revoke();button.removeEventListener('click',click);try{off()}catch{}};
 }
