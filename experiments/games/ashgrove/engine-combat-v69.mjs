@@ -104,10 +104,10 @@ function perform(s,area=false){
  if(!targets.length)return false;
  const c=state(s);p.cool=w.cool*(area?1.6:1);p.mana-=mana;p.arrows-=arrows;p.stamina-=stamina;
  c.pending=null;c.history.push(style);if(c.history.length>8)c.history.shift();
- const crit=random(c)<CRIT_CHANCE,hits=[];
+ const crit=random(c)<CRIT_CHANCE,hits=[];const baseDamage=w.damage+p.gear*3+(level(p.xp[style])-1)*2+Math.min(8,Math.floor((level(p.xp[weapon]??0)-1)/2))+2*(p.refinements[weapon]??0);
  for(const e of targets){
   const advantage=(style==='melee'&&e.kind==='spitter'||style==='range'&&e.kind==='walker'||style==='magic'&&e.kind==='brute')?1.3:1;
-  const dmg=Math.max(1,Math.round((w.damage+p.gear*3+(level(p.xp[style])-1)*2+Math.min(8,Math.floor((level(p.xp[weapon]??0)-1)/2))+2*(p.refinements[weapon]??0))*advantage*(area?.8:1)*(crit?CRIT_MULTIPLIER:1)));
+  const dmg=Math.max(1,Math.round(baseDamage*advantage*(area?.8:1)*(crit?CRIT_MULTIPLIER:1)));
   const actual=Math.min(e.hp,dmg);e.hp=Math.max(0,e.hp-dmg);e.flash=crit?.28:.18;hits.push({id:e.id,x:e.x,z:e.z,damage:actual,critical:crit});
   if(e.hp===0){if(e.kind==='rival')note(s,e.boss?'The Thorn Warden falls. Return to grove.':'Training rival defeated. Return to grove.');else{p.kills++;p.gold+=5;gain(p,style,24);if(weapon)gain(p,weapon,24);note(s,'Undead defeated +5 gold')}}
  }
