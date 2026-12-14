@@ -36,3 +36,6 @@ cycle-v36.json adds reviewed completed evidence for all 12 tracks, carrying forw
 
 ## V6 four-cycle replay and digest validation
 cycle-v37.json records the completed V21–V174 priority cycle and Workbench V35. Cognitive V146 initially failed because its one-group positive fixture violated the existing two-group calibration contract; the repaired run 49207123455 passed all 53 tests. Failed run 49207027367 remains available as provenance; snapshot records the repaired run. evidence_manifest.py computes a deterministic SHA-256 manifest and can verify it against an independently trusted digest map. Hashes alone do not authenticate evidence. CI checks four-cycle replay and tampering. No live ingestion or external storage.
+
+## V7 cross-cycle provenance coverage
+cycle-v38.json contains reviewed V22–V175 results and Workbench V36. coverage_history.py summarizes distinct source runs and latest reviewed evidence per track, refusing conflicting track/version/commit/conclusion labels for the same source run. Enrichment of a reviewed run's metrics remains permitted. A source identity is not a cryptographic proof or verification against GitHub. The five-cycle replay test expects 65 observations and 54 unique MLflow records. No live hourly ingestion, remote database or model promotion is enabled.
