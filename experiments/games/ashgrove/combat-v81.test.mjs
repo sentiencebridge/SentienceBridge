@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {pursueCrypt,walkable} from './crypt-v73.mjs';
+test('out-of-range target clears cached waypoint before reacquisition',()=>{const e={x:-10,z:-9,routeTargetKey:'-8,-9',routeWaypoint:{x:-9,z:-9}},p={x:-8,z:-9};assert.equal(pursueCrypt(e,p,.1,3,1),false);assert.equal(e.routeWaypoint,null);assert(pursueCrypt(e,p,.1,3,5));assert(walkable(e.x,e.z))});

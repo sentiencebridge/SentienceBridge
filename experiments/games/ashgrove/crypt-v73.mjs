@@ -29,7 +29,7 @@ export function pursueCrypt(e,p,dt,speed,maxDistance=28){
  if(!e||!p||!walkable(e.x,e.z)||!walkable(p.x,p.z)||!Number.isFinite(dt)||dt<=0||!Number.isFinite(speed)||speed<=0||!Number.isFinite(maxDistance)||maxDistance<0)return false;
  const x=Math.round(e.x),z=Math.round(e.z),map=flowField(p),n=map?.get(x+','+z),targetKey=Math.round(p.x)+','+Math.round(p.z);
  if(e.routeTargetKey!==targetKey){e.routeWaypoint=null;e.routeTargetKey=targetKey;}
- if(n===undefined||n===0||n>maxDistance)return false;
+ if(n===undefined||n===0||n>maxDistance){e.routeWaypoint=null;return false;}
  let waypoint=e.routeWaypoint;
  if(!waypoint||!Number.isInteger(waypoint.x)||!Number.isInteger(waypoint.z)||Math.abs(waypoint.x-x)+Math.abs(waypoint.z-z)>1||!walkable(waypoint.x,waypoint.z)||(map.get(waypoint.x+','+waypoint.z)??Infinity)>n||((waypoint.x!==x||waypoint.z!==z)&&(map.get(waypoint.x+','+waypoint.z)??Infinity)!==n-1)||Math.hypot(waypoint.x-e.x,waypoint.z-e.z)<.05){
   const next=dirs.map(([dx,dz])=>({x:x+dx,z:z+dz})).find(a=>map.get(a.x+','+a.z)===n-1);
