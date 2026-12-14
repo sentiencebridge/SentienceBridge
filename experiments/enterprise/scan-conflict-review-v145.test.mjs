@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {revisionReview} from './scan-conflict-review-v144.test.mjs';
+export function identityReview(observed){let rows=structuredClone(observed);const r=revisionReview(rows);return Object.freeze({snapshot:()=>({...r.snapshot(),rows:structuredClone(rows)}),removeAt(i,revision,expected){if(!Number.isInteger(i)||i<0||i>=rows.length||!expected||!['product','serial','location'].every(k=>typeof expected[k]==='string'&&expected[k]===rows[i][k]))return false;if(!r.removeAt(i,revision))return false;rows.splice(i,1);return true}})}
+const rows=[{product:'P',serial:'001',location:'A'},{product:'P',serial:'001',location:'B'},{product:'P',serial:'002',location:'C'}];
+test('mismatched observation cannot delete another pallet',()=>{const r=identityReview(rows),s=r.snapshot();assert(!r.removeAt(1,s.revision,s.rows[0]));assert(r.removeAt(1,s.revision,s.rows[1]));assert(r.snapshot().ready)});
+test('snapshot changes do not change stored identity',()=>{const r=identityReview(rows),s=r.snapshot();s.rows[0].serial='1';assert(!r.removeAt(0,s.revision,s.rows[0]));assert.equal(r.snapshot().rows[0].serial,'001')});

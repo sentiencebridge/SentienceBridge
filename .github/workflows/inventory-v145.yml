@@ -1,0 +1,16 @@
+name: inventory-v145 bounded experimental tests
+on:
+  push:
+    branches: ['experiment/inventory-v145-identity-review']
+    paths: ['.github/workflows/inventory-v145.yml','experiments/enterprise/scan-conflict-review-v145.test.mjs']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test experiments/enterprise/scan-conflict-review-v145.test.mjs
