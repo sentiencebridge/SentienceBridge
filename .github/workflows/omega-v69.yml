@@ -2,7 +2,7 @@ name: Omega V69 robust reliability ensemble replication
 on:
   push:
     branches: ['experiment/omega-v47-conservative-mixture']
-    paths: ['.github/workflows/omega-v69.yml']
+    paths: ['.github/workflows/omega-v69.yml','experiments/omega-v4/v69-reliability.py']
 permissions:
   contents: read
   actions: read
