@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import './route-plan-v96.test.mjs';import {planRoute} from './route-plan-v84.mjs';import {verifyBudgetedPlan,continueBudgetedPlan} from './route-plan-v96.mjs';
+test('expected route budget must be bounded integer',()=>{const a={x:-10,z:-9},b={x:10,z:9},p=planRoute(a,b,4);assert(verifyBudgetedPlan(a,b,p,4));for(const v of [0,129,4.5,'4',NaN]){assert(!verifyBudgetedPlan(a,b,p,v));assert.equal(continueBudgetedPlan(a,b,p,v).status,'invalid')}});

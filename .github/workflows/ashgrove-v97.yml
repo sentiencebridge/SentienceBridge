@@ -1,0 +1,16 @@
+name: ashgrove-v97 bounded regression
+on:
+  push:
+    branches: ['experiment/ashgrove-v78-route-field-audit']
+    paths: ['experiments/games/ashgrove/route-plan-v97.test.mjs','.github/workflows/ashgrove-v97.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test experiments/games/ashgrove/route-plan-v97.test.mjs
