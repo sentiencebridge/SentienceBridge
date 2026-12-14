@@ -1,0 +1,16 @@
+name: Inventory V133 monotonic review window
+on:
+  push:
+    branches: ['experiment/inventory-v108-count-export']
+    paths: ['.github/workflows/inventory-v133-monotonic.yml','experiments/enterprise/recount-review-monotonic-v133.test.mjs']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test experiments/enterprise/recount-review-monotonic-v133.test.mjs

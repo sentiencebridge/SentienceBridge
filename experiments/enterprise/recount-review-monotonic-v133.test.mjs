@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {generateKeyPairSync,sign} from 'node:crypto';import {sessionDigest} from './recount-session-binding-v125.test.mjs';import {boundReview} from './recount-review-window-binding-v132.test.mjs';
+export function monotonicReview(key,epoch,clock){let high=-Infinity;return boundReview(key,epoch,()=>{const n=clock();if(!Number.isFinite(n)||n<high)throw Error('clock');high=n;return n})}
+const k=generateKeyPairSync('ed25519'),e=[{scope:'A',sha256:'a'.repeat(64)}];const sig=sign(null,Buffer.from(JSON.stringify(['review-only-v2','e','s',sessionDigest('s',e),0,100])),k.privateKey).toString('base64');
+test('expired window cannot reopen on clock rollback',()=>{let now=110;const l=monotonicReview(k.publicKey,'e',()=>now);assert.equal(l.consume('s',e,0,100,sig),null);now=50;assert.equal(l.consume('s',e,0,100,sig),null)});
+test('review remains read only and single use',()=>{let now=30;const l=monotonicReview(k.publicKey,'e',()=>now);assert.deepEqual(l.consume('s',e,0,100,sig),{id:'s',adjustment_allowed:false});assert.equal(l.consume('s',e,0,100,sig),null)});
