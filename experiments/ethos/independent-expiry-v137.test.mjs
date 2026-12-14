@@ -1,0 +1,6 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {revocableQuorum} from './independent-revocation-v136.test.mjs';import {digest} from './independent-scoped-v133.test.mjs';
+export function expiringQuorum(hostPurpose,clock,ttl){if(!Number.isSafeInteger(ttl)||ttl<1||ttl>900000)throw Error('ttl');const start=clock();if(!Number.isFinite(start))throw Error('clock');let high=start;const q=revocableQuorum(hostPurpose);return Object.freeze({revoke:q.revoke,check(...args){try{const now=clock();if(!Number.isFinite(now)||now<high||now-start>=ttl){q.revoke();return false}high=now;return q.check(...args)}catch{q.revoke();return false}}})}
+const rows=[{scope:'lab',id:'a',parents:[]},{scope:'lab',id:'b',parents:[]}],a=new Map(rows.map(r=>[r.id,digest('lab',1,r)])),args=['lab',1,'review',rows,['a','b'],a,2];
+test('expiration cannot be reopened',()=>{let t=0;const q=expiringQuorum(()=>true,()=>t,10);assert(q.check(...args));t=10;assert(!q.check(...args));t=1;assert(!q.check(...args))});
+test('clock rollback revokes',()=>{let t=0;const q=expiringQuorum(()=>true,()=>t,10);t=5;assert(q.check(...args));t=4;assert(!q.check(...args));t=6;assert(!q.check(...args))});
+test('host authorization remains required',()=>{const q=expiringQuorum(()=>false,()=>0,10);assert(!q.check(...args))});
