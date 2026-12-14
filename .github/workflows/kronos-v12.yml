@@ -1,0 +1,59 @@
+name: Kronos V12 familiar-vocabulary scope and Genesis bridge
+on:
+  push:
+    branches: ['Kronos']
+    paths: ['experiments/atlas/kronos-v12.py','experiments/atlas/kronos-hestia-v12.mjs','.github/workflows/kronos-v12.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 779da76aab92a1aca16f22d518b7be832928d78d
+          path: hestia-source
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: kronos-v9-report
+          run-id: 49319796117
+          github-token: ${{ github.token }}
+          path: /tmp/kronos-v9
+      - uses: actions/download-artifact@v4
+        with:
+          name: kronos-v10-report
+          run-id: 49321943882
+          github-token: ${{ github.token }}
+          path: /tmp/kronos-v10
+      - uses: actions/checkout@v4
+        with:
+          ref: d814eca53cf3a6aed52db5fc1feee1012c761e25
+          path: genesis-bridge
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-v39-bridge
+          run-id: 49329639234
+          github-token: ${{ github.token }}
+          path: /tmp/v39
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: node --test hestia-source/experiments/hestia/experience-v8.test.mjs
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          set -o pipefail
+          python experiments/atlas/kronos-v12.py hestia-source /tmp/kronos-v12-models /tmp/kronos-v9 /tmp/kronos-v10 genesis-bridge/experiments/genesis-eden-v39.py /tmp/v39 | tee /tmp/kronos-v12.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kronos-v12-report
+          path: |
+            /tmp/kronos-v12.jsonl
+            /tmp/kronos-v12-models
+          retention-days: 30
