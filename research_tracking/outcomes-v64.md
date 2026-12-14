@@ -1,0 +1,3 @@
+# Cycle V64
+
+Genesis V46 matched 500-step selector arms: 188/384 related-distractor answers vs 10/384 control, 365/384 unrelated vs 366/384 control. Same V45 held audit, no new independent test; no promotion. Kronos V19 local convolution and learned role attention vs absolute-position control: 864/960 relational answers, 432/480 reversed pairs, but only 48/480 singleton answers. Same V18 episode split; deterministic grammar guard, correlated observations; no broad reliability claim. Hestia V15 checks exact reference and target evidence roles. Atlas correction worsens Brier in all seeds. Integrated V47 passes confirmation but held risk 8.75% exceeds 7.5% target. No production, private-memory or authority changes.
