@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {boundedAssessment} from './scenario-revision-runtime-v156.test.mjs';import {createHash} from 'node:crypto';
+const make=(p,t)=>['a','b'].flatMap(g=>Array.from({length:300},(_,i)=>{const id=p+g+i;return {group:g,sampleId:id,streamId:id,originId:id,evidenceSha256:createHash('sha256').update(id).digest('hex'),confidence:.9,correct:true,observedAt:t}}));
+test('shared origin between calibration and confirmation cannot establish independent evidence',()=>{const c=make('c',1),h=make('h',2);assert.equal(boundedAssessment(c,h,3).action,'review-supported');h[0].originId=c[0].originId;assert.equal(boundedAssessment(c,h,3).action,'abstain')});
