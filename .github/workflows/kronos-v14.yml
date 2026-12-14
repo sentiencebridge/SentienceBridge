@@ -1,0 +1,59 @@
+name: Kronos V14 operator roles and independent answer verification
+on:
+  push:
+    branches: ['Kronos']
+    paths: ['experiments/atlas/kronos-v14.py','experiments/atlas/kronos-hestia-v14.mjs','.github/workflows/kronos-v14.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 73e2957bde96a5d55bc22744d58ada5c16dbe105
+          path: hestia-source
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: kronos-v9-report
+          run-id: 49319796117
+          github-token: ${{ github.token }}
+          path: /tmp/kronos-v9
+      - uses: actions/download-artifact@v4
+        with:
+          name: kronos-v10-report
+          run-id: 49321943882
+          github-token: ${{ github.token }}
+          path: /tmp/kronos-v10
+      - uses: actions/checkout@v4
+        with:
+          ref: d814eca53cf3a6aed52db5fc1feee1012c761e25
+          path: genesis-bridge
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-v39-bridge
+          run-id: 49329639234
+          github-token: ${{ github.token }}
+          path: /tmp/v39
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: node --test hestia-source/experiments/hestia/experience-v10.test.mjs
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          set -o pipefail
+          python experiments/atlas/kronos-v14.py hestia-source /tmp/kronos-v14-models /tmp/kronos-v9 /tmp/kronos-v10 genesis-bridge/experiments/genesis-eden-v39.py /tmp/v39 | tee /tmp/kronos-v14.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kronos-v14-report
+          path: |
+            /tmp/kronos-v14.jsonl
+            /tmp/kronos-v14-models
+          retention-days: 30
