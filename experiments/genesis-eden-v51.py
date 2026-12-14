@@ -1,4 +1,4 @@
-"""Genesis V50: independent decoder curriculum versus equal-update replay control.
+"""Genesis V51: independent decoder curriculum versus equal-update replay control.
 Frozen V50 input; broaden four semantic families while retaining V50 examples."""
 import sys,pathlib,torch,random,json,hashlib
 from torch.nn import functional as F
@@ -31,7 +31,7 @@ for seed in (11503,11504):
      ('movement',[(f'from the {prev} to the {p}, {n} moved. where are they now?',f'they are now at the {p}.'),(f'{n} moved from the {prev} to the {p}. tell me where they are now.',f'they are now at the {p}.'),(f'where are they now? {n} moved from the {prev} to the {p}.',f'they are now at the {p}.')])]
     for family,rows in blocks:
      # Location and movement do not depend on object: hold by entity/place.
-     hs=(i+2*j)%5==0 if family in ('location','movement') else split
+     hs=(i+2*j)%5==0 if family in ('location','movement') else (i+3*k)%5==0 if family=='transfer' else split
      for z,row in enumerate(rows):
       if eligible(row) and row[0] not in known:
        if z<2:(held if hs else train).append(row)
@@ -39,7 +39,7 @@ for seed in (11503,11504):
        families[row[0]]=family
  replay=list(dict.fromkeys(replay+old_curriculum));train=list(dict.fromkeys(train));held=list(dict.fromkeys(held));fresh=list(dict.fromkeys(fresh))
  assert train and held and fresh,(len(train),len(held),len(fresh))
- assert not {q for q,a in train}&{q for q,a in held+fresh}
+ assert not {q for q,a in train+replay}&{q for q,a in held+fresh}
  for rows in (held,fresh):
   random.Random(5101).shuffle(rows);rows[:]=[r for family in sorted(set(families.values())) for r in [v for v in rows if families[v[0]]==family][:32]]
  assert len(set(families[q] for q,a in held))>=3

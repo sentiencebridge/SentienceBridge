@@ -351,6 +351,7 @@ for seed in (11503,11504):
  after=audit(heldq);after_mix=mixed_audit(True,True,51029)
  print(json.dumps(dict(protocol='genesis-eden-v51-integration',seed=seed,baseline_memory=before,curriculum_memory=after,baseline_mixed=before_mix,curriculum_mixed=after_mix,checkpoint=pin2,promotion=False)),flush=True)
  assert pin2==hashlib.sha256(path2.read_bytes()).hexdigest()
- report=dict(protocol='genesis-eden-v49',seed=seed,arms=reports,query=audit(heldq),broad=audit(broad_test),extra_broad=audit(extra_broad),retention=audit(old_held),baseline_sha256=pin,memory_sha256=mpin,promotion=False,authority=False,scope='equal optimizer updates and matched hard-negative batches; contextual BCE versus contextual BCE plus within-prompt ranking; reserved corpus slice when available, not globally novel prompts')
+ base.load_state_dict(ck['state']);base.eval()
+ report=dict(protocol='genesis-eden-v51-selector-control',seed=seed,arms=reports,query=audit(heldq),broad=audit(broad_test),extra_broad=audit(extra_broad),retention=audit(old_held),baseline_sha256=pin,memory_sha256=mpin,promotion=False,authority=False,scope='equal optimizer updates and matched hard-negative batches; contextual BCE versus contextual BCE plus within-prompt ranking; reserved corpus slice when available, not globally novel prompts')
  print(json.dumps(report),flush=True);assert pin==hashlib.sha256(path.read_bytes()).hexdigest() and mpin==hashlib.sha256(mempath.read_bytes()).hexdigest()
  torch.save(dict(state=ranked.state_dict(),context_control=candidate.state_dict(),control=control.state_dict(),router=route.state_dict(),vocab=vocab,prior_pins=[pin,mpin]),out/f'hard-negative-{seed}.pt')
