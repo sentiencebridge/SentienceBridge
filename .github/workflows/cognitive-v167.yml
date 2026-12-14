@@ -1,0 +1,16 @@
+name: cognitive-v167 bounded regression
+on:
+  push:
+    branches: ['experiment/cognitive-v149-content-audit']
+    paths: ['experiments/scenario-revision-runtime-v167.test.mjs','.github/workflows/cognitive-v167.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test experiments/scenario-revision-runtime-v167.test.mjs
