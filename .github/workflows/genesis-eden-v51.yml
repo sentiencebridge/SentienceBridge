@@ -1,0 +1,51 @@
+name: Genesis V51 multifamily curriculum and Eden integration
+on:
+  push:
+    branches: ['experiment/genesis-eden-v32-interleaved-memory']
+    paths: ['.github/workflows/genesis-eden-v51.yml','experiments/genesis-eden-v51.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0056447941e65df225634c8c3122712bad1db810
+          path: genesis-source
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-eden-v41-candidate
+          run-id: 49333306406
+          github-token: ${{ github.token }}
+          path: /tmp/v41
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-eden-v50-curriculum
+          run-id: 49403163243
+          github-token: ${{ github.token }}
+          path: /tmp/v50
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-eden-v38-memory
+          run-id: 49323909575
+          github-token: ${{ github.token }}
+          path: /tmp/v38
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m py_compile experiments/genesis-eden-v51.py
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python experiments/genesis-eden-v51.py /tmp/v50 /tmp/v51
+      - run: python experiments/genesis-eden-v51-integration.py /tmp/v41 /tmp/v51-integration /tmp/v38 /tmp/v51
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-eden-v51-curriculum
+          path: /tmp/v51
+          retention-days: 30
