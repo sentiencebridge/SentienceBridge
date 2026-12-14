@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {purposeSession} from './independent-purpose-session-v139.test.mjs';import {digest} from './independent-scoped-v133.test.mjs';
+export function boundedReview(scope,epoch,purpose,host,clock,ttl,limit){if(!Number.isSafeInteger(limit)||limit<1||limit>128)throw Error('limit');const q=purposeSession(scope,epoch,purpose,host,clock,ttl);let uses=0;return Object.freeze({revoke:q.revoke,check(...args){if(uses>=limit||!q.check(...args))return false;uses++;return true}})}
+const rows=[{scope:'lab',id:'a',parents:[]},{scope:'lab',id:'b',parents:[]}],a=new Map(rows.map(r=>[r.id,digest('lab',1,r)])),args=['lab',1,'review',rows,['a','b'],a,2];
+test('bounded review cannot exceed authorized usage',()=>{const q=boundedReview('lab',1,'review',()=>true,()=>0,10,2);assert(q.check(...args));assert(q.check(...args));assert(!q.check(...args))});
+test('denied review does not consume a valid review',()=>{const q=boundedReview('lab',1,'review',()=>true,()=>0,10,1);assert(!q.check('lab',1,'export',...args.slice(3)));assert(q.check(...args))});
