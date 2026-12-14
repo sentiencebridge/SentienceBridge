@@ -1,0 +1,16 @@
+name: Signal Garden V121 detached progress snapshots
+on:
+  push:
+    branches: ['experiment/signal-garden-v114-round-history-replay']
+    paths: ['experiments/games/signal-garden/progression-v121.test.mjs','.github/workflows/signal-garden-v121.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test experiments/games/signal-garden/progression-v121.test.mjs

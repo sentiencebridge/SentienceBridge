@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {atomicProgress} from './progression-v120.test.mjs';import {solve} from './solver-v2.mjs';
+export function snapshotProgress(...args){const c=atomicProgress(...args);return Object.freeze({choose:c.choose,play:c.play,stats:()=>structuredClone(c.stats()),renderFailures:c.renderFailures})}
+test('external stat mutation cannot rewrite completed round history',()=>{let v,t=0;const c=snapshotProgress({seed:42,tier:'medium',feedback:[],adaptive:false},x=>{v=x},()=>t);c.choose(0,'just_right');t=100;for(const a of solve(v.game))c.play(a);const old=c.stats();old.lifetimeCompleted=999;assert.equal(c.stats().lifetimeCompleted,1)});
