@@ -1,0 +1,7 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+import {createHestia} from './runtime.mjs';import {boundedLanguageEpisode} from './experience-v7.mjs';
+const c=JSON.parse(readFileSync(new URL('./concepts.json',import.meta.url))),w=JSON.parse(readFileSync(new URL('./world.json',import.meta.url)));
+function fixture(){const h=createHestia(c,w);h.act({type:'move',target:'lab'});for(const [lightA,lightB] of [[20,80],[40,60],[80,20]])h.act({type:'experiment',lightA,lightB});return h.exportJournal()}
+test('scope is unassessed even for unsupported language',()=>{const p=boundedLanguageEpisode(c,w,fixture(),{text:'Why did plant C grow?'});assert.equal(p.scopeAssessment,'unassessed');assert.deepEqual(p.availableSequences,[2,3,4]);assert.equal(p.authority,false);assert(!('answer' in p))});
+test('availability respects temporal cutoff and memory window',()=>{const j=fixture();assert.deepEqual(boundedLanguageEpisode(c,w,j,{text:'compare',asOf:3}).availableSequences,[2,3]);assert.deepEqual(boundedLanguageEpisode(c,w,j,{text:'compare',limit:2}).availableSequences,[3,4]);assert.equal(boundedLanguageEpisode(c,w,j,{text:'compare',asOf:2}).status,'insufficient-evidence')});
+test('injected scope or answer rejected at input',()=>{const j=fixture();for(const p of [{text:'compare',authority:true},{text:'compare',answer:'increase'},{text:'compare',scopeAssessment:'supported'}])assert.throws(()=>boundedLanguageEpisode(c,w,j,p))});
