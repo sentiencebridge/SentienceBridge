@@ -1,0 +1,16 @@
+name: Hestia V11 multidomain replay observations
+on:
+  push:
+    branches: ['Hestia']
+    paths: ['experiments/hestia/experience-v11*','.github/workflows/hestia-v11.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test experiments/hestia/runtime.test.mjs experiments/hestia/experience-v{2,3,4,5,6,7,8,9,10,11}.test.mjs
