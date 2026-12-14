@@ -1,0 +1,16 @@
+name: athena-v196 bounded regression
+on:
+  push:
+    branches: ['experiment/athena-v177-subscription-fail-closed']
+    paths: ['integration/local-pack-v196.test.mjs','.github/workflows/athena-v196.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test integration/local-pack-v196.test.mjs
