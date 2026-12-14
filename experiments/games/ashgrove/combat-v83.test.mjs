@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {pursueCrypt,walkable} from './crypt-v83.mjs';
+test('invalid target clears stale cached pursuit and valid target reacquires',()=>{const e={x:-10,z:-9};assert(pursueCrypt(e,{x:-8,z:-9},.1,2));assert(e.routeWaypoint);assert(!pursueCrypt(e,{x:NaN,z:-9},.1,2));assert.equal(e.routeWaypoint,null);assert.equal(e.routeTargetKey,null);assert(pursueCrypt(e,{x:-8,z:-9},.1,2));assert(walkable(e.x,e.z))});
