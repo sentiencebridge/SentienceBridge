@@ -1,0 +1,6 @@
+# Kronos V1
+Independent integration experiment, no merges to existing tracks or production. The frozen V30 chain is exercised on fresh synthetic streams and extended with the actual Genesis–Eden V23 decoder, receiving a predicted symbol through an explicit fixed location mapping. Compare end-to-end exact accuracy, oracle language, constant-prediction ablation, faithful rendering and strict confirmed selective risk. A successful CI run is not a successful intelligence result. The independent application contract tests are not full-system integration. See pins.json for scope and deferred modules.
+
+Research: Lake & Baroni (2018), systematic compositional generalization, https://proceedings.mlr.press/v80/lake18a.html; Lake & Baroni (2023), https://www.nature.com/articles/s41586-023-06668-3. MLflow guidance: https://mlflow.org/docs/latest/tracking/.
+
+No external LLM, secrets, production memory, writes to application state, paid hardware, or checkpoint modifications. Strict confirmation failures yield abstention. Report negative results; do not promote candidates without independent validation. The workflow is push-only on Kronos, uses bounded CPU and read-only repository permissions. Existing tracks remain separately maintained.

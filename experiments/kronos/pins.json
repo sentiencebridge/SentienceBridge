@@ -1,0 +1,81 @@
+{
+  "name": "Kronos",
+  "version": "V1",
+  "mode": "read-only synthetic integration",
+  "pins": {
+    "genesis_eden": {
+      "version": "V23",
+      "run": 49208331230,
+      "artifact": "genesis-eden-v23-vocabulary",
+      "role": "language decoder"
+    },
+    "neural_core": {
+      "version": "V1",
+      "run": 49155673728,
+      "role": "compatible frozen Omega and Eden core; not V23 text decoder"
+    },
+    "atlas": {
+      "version": "V4",
+      "run": 49163245803,
+      "role": "compatible frozen Atlas predictor"
+    },
+    "integrated_reasoning": {
+      "version": "V30",
+      "commit": "aede3757ee3ebfe319d3b602ba72b7613fab8616"
+    },
+    "ethos": {
+      "version": "V117",
+      "commit": "25f15adb8e2f8216a0a5fc54051c86798301887c",
+      "role": "signed feedback verification"
+    },
+    "prometheus": {
+      "version": "V26",
+      "commit": "a4d41592e87e75301fdfb7c55ebb778f23cb95f6",
+      "role": "pending data interface; not in chain"
+    },
+    "workbench": {
+      "version": "V39",
+      "commit": "152b333be02d3435cf8251e4ded71d8cd444a40a",
+      "role": "pending MLflow import"
+    },
+    "contracts": [
+      {
+        "name": "Cognitive Lab",
+        "commit": "30fccbcf7f0949b21af96188e7ec062007f032aa",
+        "test": "experiments/scenario-revision-calibration-v149.test.mjs"
+      },
+      {
+        "name": "Ethos",
+        "commit": "df8bcbbceaf1436c4bec65748e5544fa7bcf7a73",
+        "test": "experiments/ethos/independent-clock-v146.test.mjs"
+      },
+      {
+        "name": "Athena",
+        "commit": "d4f071144a71ddd7156390057f11f9a4aac7ff1c",
+        "test": "integration/local-pack-v177.test.mjs"
+      },
+      {
+        "name": "Ashgrove",
+        "commit": "44396f3bf1161ad47153c1ca4fe541f3fa2e5b89",
+        "test": "experiments/games/ashgrove/combat-v78.test.mjs"
+      },
+      {
+        "name": "Inventory",
+        "commit": "c396128e208d1bdad99433baf8eb1560140c67bf",
+        "test": "experiments/enterprise/scan-conflict-review-v148.test.mjs"
+      },
+      {
+        "name": "Signal Garden",
+        "commit": "ceaf9a2f5fccfd571c90c8d2c87755dbbab1a300",
+        "test": "experiments/games/signal-garden/progression-v114.test.mjs"
+      }
+    ]
+  },
+  "limitations": [
+    "Only compatible frozen neural checkpoints integrated, not newest versions of each track",
+    "Synthetic symbol-to-word adapter is deterministic, not learned",
+    "Application and Cognitive Lab checks are independent regressions, not end-to-end integration",
+    "Prometheus and Workbench ingestion not executed in this pilot",
+    "No automatic promotion or deployment"
+  ]
+}
