@@ -193,10 +193,11 @@ for seed in (11503,11504):
  # Same punctuation eligibility for positives and hard negatives.
  # Four history clauses followed by a general-language question.
  def mix(history,row):
-  return ('. '.join(history[0].split('. ')[:4])+'. '+row[0],row[1])
+  need=5-len(row[0].split('. '));prefix=history[0].split('. ')[:need]
+  return ('. '.join(prefix)+'. '+row[0],row[1])
  rng=random.Random(seed+43000)
  pos=[r for r in train if pack_prompt(r[0]) is not None]
- neg=[mix(rng.choice(pos),r) for r in broad_train if len(r[0].split('. '))==1]
+ neg=[mix(rng.choice(pos),r) for r in broad_train if 1<=len(r[0].split('. '))<=3]
  neg=[r for r in neg if pack_prompt(r[0]) is not None and eligible(r)]
  assert pos and neg
  # Train question-only classifier so context length and punctuation cannot be shortcuts.
@@ -224,9 +225,9 @@ for seed in (11503,11504):
    use=usable and probs[i]>=.5;lm+=int(l);hybrid+=int(mo if use else l);rule+=int(mo if usable else l);routed+=int(use)
   return dict(n=len(rows),lm_exact=lm,hybrid_exact=hybrid,punctuation_exact=rule,routed=routed)
  heldq=[r for p in query_audit for r in p]
- testneg=[mix(heldq[i%len(heldq)],r) for i,r in enumerate(broad_test+extra_broad) if len(r[0].split('. '))==1]
+ testneg=[mix(heldq[i%len(heldq)],r) for i,r in enumerate(broad_test+extra_broad) if 1<=len(r[0].split('. '))<=3]
  testneg=[r for r in testneg if pack_prompt(r[0]) is not None and eligible(r)]
- assert testneg and not set(testneg)&set(neg)
+ assert testneg and not set(testneg)&set(neg),(len(testneg),len(neg))
  report=dict(protocol='genesis-eden-v43',seed=seed,query=audit(heldq),mixed_general=audit(testneg),broad=audit(broad_test),extra_broad=audit(extra_broad),interleaved=audit([r for p in held_pairs for r in p]),retention=audit(old_held),baseline_sha256=pin,memory_sha256=mpin,promotion=False,authority=False,scope='question-only learned routing versus punctuation-only, frozen specialists; mixed general prompts have irrelevant history; no unified decoder')
  print(json.dumps(report),flush=True);assert pin==hashlib.sha256(path.read_bytes()).hexdigest() and mpin==hashlib.sha256(mempath.read_bytes()).hexdigest()
  torch.save(dict(state=route.state_dict(),vocab=vocab,prior_pins=[pin,mpin]),out/f'route-{seed}.pt')
