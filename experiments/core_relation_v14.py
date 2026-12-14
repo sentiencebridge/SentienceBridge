@@ -22,9 +22,13 @@ class VariableRelation(nn.Module):
 def cardinality_probe(core):
  # Train only on 2 and 3 entities; independently evaluate 4 and 5.
  torch.manual_seed(14716)
- def build(n,lengths,rep,seed):
+ def build(n,lengths,rep,seed,balanced=False):
   rng=random.Random(seed);x=[];y=[]
-  for loc in itertools.product(range(3),repeat=n):
+  locations=list(itertools.product(range(3),repeat=n))
+  if balanced:
+   groups=[[loc for loc in locations if len(set(loc))==k] for k in (1,2,3)]
+   locations=[rng.choice(group) for group in groups for _ in range(60)]
+  for loc in locations:
    for _ in range(rep):
     row=[]
     for v in loc:
@@ -44,6 +48,12 @@ def cardinality_probe(core):
    per=[int(((pred==y)&(y==i)).sum()) for i in range(3)]
    counts=[int((y==i).sum()) for i in range(3)]
    print('CORE_V17_CARDINALITY '+json.dumps(dict(entities=n,held=int((pred==y).sum()),held_n=len(y),per=per,counts=counts)),flush=True)
+  for n in (6,7):
+   x,y=build(n,(12,13,14,15),1,1471800+n,balanced=True);pred=m(x).argmax(1)
+   per=[int(((pred==y)&(y==i)).sum()) for i in range(3)]
+   perm=torch.tensor(list(reversed(range(n))))
+   agree=int((m(x[:,perm]).argmax(1)==pred).sum())
+   print('CORE_V18_LARGER_SET '+json.dumps(dict(entities=n,held=int((pred==y).sum()),held_n=len(y),per=per,counts=[int((y==i).sum()) for i in range(3)],reverse_agreement=agree)),flush=True)
 def train_triple(core,path):
  torch.manual_seed(14714);rng=random.Random(14714)
  def data(lengths,rep):
