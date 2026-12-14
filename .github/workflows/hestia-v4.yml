@@ -1,0 +1,16 @@
+name: Hestia V4 structured temporal relations and library recall
+on:
+  push:
+    branches: ['Hestia']
+    paths: ['experiments/hestia/experience-v4*','.github/workflows/hestia-v4.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test experiments/hestia/runtime.test.mjs experiments/hestia/experience-v2.test.mjs experiments/hestia/experience-v3.test.mjs experiments/hestia/experience-v4.test.mjs
