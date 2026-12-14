@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {conflictReview} from './scan-conflict-review-v143.test.mjs';
+export function revisionReview(observed){const r=conflictReview(observed);let revision=0;return Object.freeze({snapshot:()=>({...r.snapshot(),revision}),removeAt(i,expected){if(!Number.isSafeInteger(expected)||expected!==revision||!r.removeAt(i))return false;revision++;return true}})}
+const rows=[{product:'P',serial:'001',location:'A'},{product:'P',serial:'001',location:'B'},{product:'P',serial:'002',location:'C'}];
+test('stale snapshot cannot delete shifted row',()=>{const r=revisionReview(rows),old=r.snapshot();assert(r.removeAt(0,old.revision));assert(!r.removeAt(1,old.revision));assert.equal(r.snapshot().scanCount,2);assert(r.removeAt(1,r.snapshot().revision));assert.equal(r.snapshot().scanCount,1)});
+test('bad removal does not consume revision',()=>{const r=revisionReview(rows);assert(!r.removeAt(-1,0));assert.equal(r.snapshot().revision,0);assert(r.removeAt(1,0));assert(r.snapshot().ready)});
