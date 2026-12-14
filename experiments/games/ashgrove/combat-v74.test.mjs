@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {FLOOR,flowField,pursueCrypt,walkable,routeDistance} from './crypt-v73.mjs';
+test('cached route field is read-only to callers',()=>{const p={x:-11,z:-9},f=flowField(p);assert.equal(f.size,FLOOR.length);assert.equal(f.set,undefined);assert.throws(()=>{f.size=0});assert.equal(flowField(p).get('-11,-9'),0)});
+test('invalid time and speed cannot change position',()=>{const e={x:-11,z:-9},p={x:10,z:9};for(const [dt,s] of [[NaN,2],[-1,2],[1,NaN],[1,-2]])assert(!pursueCrypt(e,p,dt,s,100));assert.deepEqual(e,{x:-11,z:-9})});
+test('target change invalidates stale waypoint',()=>{const e={x:-11,z:-9,routeTargetKey:'old',routeWaypoint:{x:-12,z:-9}},p={x:-9,z:-9};const n=routeDistance(e,p);assert(pursueCrypt(e,p,.2,2.8));assert.equal(e.routeTargetKey,'-9,-9');assert(walkable(e.x,e.z));assert(routeDistance(e,p)<n)});

@@ -21,11 +21,13 @@ export function flowField(target){
  if(key===fieldKey)return field;
  const map=new Map([[key,0]]),queue=[[tx,tz]];
  for(let i=0;i<queue.length;i++){const [x,z]=queue[i],n=map.get(x+','+z);for(const [dx,dz] of dirs){const a=x+dx,b=z+dz,k=a+','+b;if(tiles.has(k)&&!map.has(k)){map.set(k,n+1);queue.push([a,b])}}}
- fieldKey=key;field=map;return map;
+ fieldKey=key;field=Object.freeze({size:map.size,get:k=>map.get(k),has:k=>map.has(k),entries:()=>map.entries(),[Symbol.iterator]:()=>map[Symbol.iterator]()});return field;
 }
 export function routeDistance(a,b){return flowField(b)?.get(Math.round(a.x)+','+Math.round(a.z))??Infinity}
 export function pursueCrypt(e,p,dt,speed,maxDistance=28){
- const x=Math.round(e.x),z=Math.round(e.z),map=flowField(p),n=map?.get(x+','+z);
+ if(!Number.isFinite(dt)||dt<=0||!Number.isFinite(speed)||speed<=0||!Number.isFinite(maxDistance)||maxDistance<0)return false;
+ const x=Math.round(e.x),z=Math.round(e.z),map=flowField(p),n=map?.get(x+','+z),targetKey=Math.round(p.x)+','+Math.round(p.z);
+ if(e.routeTargetKey!==targetKey){e.routeWaypoint=null;e.routeTargetKey=targetKey;}
  if(n===undefined||n===0||n>maxDistance)return false;
  let waypoint=e.routeWaypoint;
  if(!waypoint||!walkable(waypoint.x,waypoint.z)||(map.get(waypoint.x+','+waypoint.z)??Infinity)>n||Math.hypot(waypoint.x-e.x,waypoint.z-e.z)<.05){

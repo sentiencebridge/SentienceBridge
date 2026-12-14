@@ -1,0 +1,16 @@
+name: Ashgrove V74 safe route cache and target invalidation
+on:
+  push:
+    branches: ['experiment/ashgrove-v74-route-safety-pilot']
+    paths: ['.github/workflows/ashgrove-v74.yml','experiments/games/ashgrove/crypt-v73.mjs','experiments/games/ashgrove/combat-v74.test.mjs']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test experiments/games/ashgrove/combat-v73.test.mjs experiments/games/ashgrove/combat-v74.test.mjs
