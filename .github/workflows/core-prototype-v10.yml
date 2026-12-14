@@ -1,0 +1,65 @@
+name: Core prototype V10 multi-entity UI and expiration
+on:
+  push:
+    branches: ['experiment/eden-v110-paired-seeds']
+    paths: ['.github/workflows/core-prototype-v10.yml', 'experiments/core-ui-test-v10.mjs', 'experiments/core-ui-v10.py', 'experiments/core-ui-v10.js', 'experiments/core-ui-v10.html']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-prototype-v1
+          run-id: 49155673728
+          github-token: ${{ github.token }}
+          path: /tmp/core
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          cp experiments/{core-ui-v10.py,core-ui-v10.html,core-ui-v10.js} /tmp/core/
+          printf '%s\n' 'Run python core-ui-v10.py and open http://127.0.0.1:8766. Loopback only. Synthetic demo; no owner credentials.' >> /tmp/core/README.txt
+          mkdir -p /tmp/browser-test
+          cp experiments/core-ui-test-v10.mjs /tmp/browser-test/
+          cd /tmp/browser-test
+          npm install --no-audit --no-fund playwright@1.51.1
+          npx playwright install chromium
+          python /tmp/core/core-ui-v10.py >/tmp/core.log 2>&1 &
+          for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:8766/ >/dev/null; then break; fi; sleep 1; done
+          node core-ui-test-v10.mjs
+      - run: |
+          cp experiments/core-expiry-test-v10.mjs /tmp/
+          # Separate port process via same loopback port after stopping prior test server.
+          pkill -f '^python /tmp/core/core-ui-v10.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-prototype-v10
+          path: /tmp/core/
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-prototype-v10-browser
+          path: /tmp/core-ui.png
+          retention-days: 30
+ || true
+          CORE_SESSION_TTL=1 python /tmp/core/core-ui-v10.py >/tmp/core-expiry.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8766/ >/dev/null && break; sleep 1; done
+          node /tmp/core-expiry-test-v10.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-prototype-v10
+          path: /tmp/core/
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-prototype-v10-browser
+          path: /tmp/core-ui.png
+          retention-days: 30
