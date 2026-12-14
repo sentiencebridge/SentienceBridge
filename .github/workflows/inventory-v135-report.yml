@@ -1,0 +1,16 @@
+name: Inventory V135 bound discrepancy report
+on:
+  push:
+    branches: ['experiment/inventory-v108-count-export']
+    paths: ['.github/workflows/inventory-v135-report.yml','experiments/enterprise/scan-report-v135.test.mjs']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test experiments/enterprise/scan-report-v135.test.mjs

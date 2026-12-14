@@ -1,0 +1,7 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {reviewScans} from './scan-discrepancy-v134.test.mjs';import {createHash} from 'node:crypto';
+export function discrepancyReport(session,expected,observed){if(typeof session!=='string'||!session||session.length>128)throw Error('session');const result=reviewScans(expected,observed);const report={version:1,session,result,adjustment_allowed:false};return {report,digest:createHash('sha256').update(JSON.stringify(report)).digest('hex')}}
+export function verifyReport(candidate,session,expected,observed){try{const truth=discrepancyReport(session,expected,observed);return candidate.digest===truth.digest&&JSON.stringify(candidate.report)===JSON.stringify(truth.report)}catch{return false}}
+const row=(serial,location='A')=>({product:'P',serial,location}),expected=[row('1')],observed=[row('1','B')];
+test('verified report is read only',()=>{const r=discrepancyReport('shift',expected,observed);assert(verifyReport(r,'shift',expected,observed));assert.equal(r.report.adjustment_allowed,false)});
+test('modified report or foreign session rejected',()=>{const r=discrepancyReport('shift',expected,observed);assert(!verifyReport(r,'next',expected,observed));r.report.result.misplaced=[];assert(!verifyReport(r,'shift',expected,observed))});
+test('fresh observed location invalidates old report',()=>assert(!verifyReport(discrepancyReport('shift',expected,observed),'shift',expected,expected)));
