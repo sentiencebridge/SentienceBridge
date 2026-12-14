@@ -22,3 +22,8 @@ Reviewed source formats: genesis/train_v46.py per-suite correct/total JSON (shor
 
 Backup: python research_tracking/import_report.py backup --directory /private/local/research-tracking --destination /private/backup/mlflow-001.db
 Backup contains only the database, not artifacts. Destination must not exist. Store outside the repo; use restricted permissions and durable disk. Identical normalized records are deduplicated for cooperating local writers; changed records create new runs. Failed runs are not reused. No cross-machine persistence is deployed.
+
+## V3 all-track evidence bridge
+cycle-v34.json preserves reviewed numerical excerpts and run IDs from the 13 completed workflows. This is a durable Git snapshot of already reported synthetic benchmark aggregates and CI counts; no raw conversations, checkpoints or data are added. Do not interpret CI status as capability accuracy. The Core V14 log labels its numerical outputs V13; the snapshot preserves that distinction. The snapshot is partial, not a full export of every metric. Source links: https://github.com/sentiencebridge/SentienceBridge/actions/runs/{source_run}.
+Import: python research_tracking/cycle_evidence.py research_tracking/cycle-v34.json --directory /private/local/research-tracking
+The separate ci-evidence namespace deliberately avoids fabricating a seed or benchmark fingerprint. compare() requires explicitly normalized, same-track, same-benchmark, same-seed records and declared tolerances; it is not a significance test and never promotes models automatically. No live scheduler or external store is changed.
