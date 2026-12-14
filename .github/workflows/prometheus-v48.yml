@@ -1,0 +1,16 @@
+name: Prometheus V48 higher-corruption posterior replication
+on:
+  push:
+    branches: ['experiment/prometheus-v26-independent-portfolio']
+    paths: ['.github/workflows/prometheus-v48.yml','experiments/prometheus/runtime-v48-audit.py']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python experiments/prometheus/runtime-v48-audit.py
