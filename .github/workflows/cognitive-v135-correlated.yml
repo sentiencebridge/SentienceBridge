@@ -1,0 +1,16 @@
+name: Cognitive V135 correlated evidence
+on:
+  push:
+    branches: ['experiment/cognitive-v109-delayed-calibration']
+    paths: ['.github/workflows/cognitive-v135-correlated.yml','experiments/scenario-revision-correlated-v135.test.mjs']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test experiments/scenario-revision-correlated-v135.test.mjs
