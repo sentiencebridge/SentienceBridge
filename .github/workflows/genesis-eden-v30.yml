@@ -1,0 +1,38 @@
+name: Genesis Eden V30 frozen novel composition audit
+on:
+  push:
+    branches: ['experiment/genesis-eden-v24-semantic-weight']
+    paths: ['.github/workflows/genesis-eden-v30.yml','experiments/genesis-eden-v30.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0056447941e65df225634c8c3122712bad1db810
+          path: genesis-source
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-eden-v29-candidate
+          run-id: 49261874414
+          github-token: ${{ github.token }}
+          path: /tmp/v29
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-eden-v23-vocabulary
+          run-id: 49208331230
+          github-token: ${{ github.token }}
+          path: /tmp/v23
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python experiments/genesis-eden-v30.py /tmp/v23 /tmp/v29
