@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {snapshotReplay} from './scan-conflict-review-v150.test.mjs';import {scanDigest} from './scan-conflict-review-v148.test.mjs';import {commandDigest} from './scan-conflict-review-v149.test.mjs';
+export function reviewReceipt(rows,commands,sourcePin,reviewPin){const result=snapshotReplay(rows,commands,sourcePin,reviewPin);return Object.freeze({sourcePin,reviewPin,remainingPin:scanDigest(result.rows),remainingCount:result.rows.length,removedCount:result.removals.length})}
+const rows=[{product:'P',serial:'001',location:'A'},{product:'P',serial:'001',location:'B'}],cmd=[{index:1,revision:0,expected:rows[1]}];
+test('review receipt independently binds remaining inventory and removal count',()=>{const r=reviewReceipt(rows,cmd,scanDigest(rows),commandDigest(cmd));assert.equal(r.remainingPin,scanDigest([rows[0]]));assert.equal(r.remainingCount,1);assert.equal(r.removedCount,1);assert(Object.isFrozen(r))});
+test('wrong review pin cannot create receipt',()=>assert.throws(()=>reviewReceipt(rows,cmd,scanDigest(rows),'0'.repeat(64))));
