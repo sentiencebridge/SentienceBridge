@@ -52,13 +52,13 @@ jobs:
       - run: node --test ashgrove/experiments/games/ashgrove/expedition-choice-v62.test.mjs ashgrove/experiments/games/ashgrove/relationship-v57.test.mjs ashgrove/experiments/games/ashgrove/campaign-v56.test.mjs
       - uses: actions/checkout@v4
         with:
-          ref: 83bc9d935b6e49cac1fce1c3b6250d14685540c8
+          ref: 6c49b87eca3bf27c72c33e0327ca4a193a7745eb
           path: memory
           persist-credentials: false
       - run: python3 -m py_compile memory/experiments/genesis-eden-v8.py memory/experiments/core-ui-v5.py
       - uses: actions/checkout@v4
         with:
-          ref: 44702edeb3fde93233c7992f5c68778cced1f013
+          ref: 24d905a756ee1e244e54cdb04f9c9d974a09faa9
           path: search
           persist-credentials: false
       - run: python3 -m py_compile search/experiments/prometheus/hierarchy-v10.py
