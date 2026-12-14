@@ -1,0 +1,6 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {chronologicalAssessment} from './scenario-revision-runtime-v152.test.mjs';import {createHash} from 'node:crypto';
+// Snapshot all fields before chronological and statistical checks.
+export function snapshotAssessment(cal,confirm,time){try{const copy=rows=>{if(!Array.isArray(rows)||rows.length>4096)throw Error('budget');return rows.map(r=>Object.freeze(Object.fromEntries(['group','sampleId','streamId','originId','evidenceSha256','confidence','correct','observedAt'].map(k=>[k,r[k]]))))};return chronologicalAssessment(copy(cal),copy(confirm),time)}catch{return {action:'abstain',eligible:false,guarantee:false}}}
+const make=(p,t)=>['a','b'].flatMap(g=>Array.from({length:300},(_,i)=>{let id=p+g+i;return {group:g,sampleId:id,streamId:id,originId:id,evidenceSha256:createHash('sha256').update(id).digest('hex'),confidence:.9,correct:true,observedAt:t}}));
+test('historical evidence is read exactly once before checks',()=>{let n=0;const c=make('c',1);Object.defineProperty(c[0],'observedAt',{get(){return ++n===1?1:99}});assert.equal(snapshotAssessment(c,make('h',2),3).action,'review-supported');assert.equal(n,1)});
+test('invalid snapshot fails closed',()=>assert.equal(snapshotAssessment([null],[],3).action,'abstain'));
