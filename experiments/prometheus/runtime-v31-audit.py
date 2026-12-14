@@ -1,0 +1,27 @@
+"""Test noise-tolerant symbolic consensus with missing evidence and repeated corruption.
+No held labels are passed to the search. Evaluate zero/one-error policies."""
+import importlib,random,json
+v1=importlib.import_module("concept-induction-v1")
+runtime=importlib.import_module("runtime-v28")
+for seed in v1.SEEDS:
+ rows=v1.traces(seed);lib=[c["ops"] for c in v1.discover(rows)]
+ candidates=[t for t,_,_ in v1.candidates(lib,seed+399)]
+ for family,tasks in v1.tasks(seed+31001,rows):
+  rng=random.Random(seed+31002)
+  result=dict(seed=seed,family=family,n=0,strict_correct=0,strict_accepted=0,robust_correct=0,robust_accepted=0,agreement_correct=0,agreement_accepted=0,two_error_correct=0,two_error_accepted=0)
+  for i,(target,fit,verify) in enumerate(tasks):
+   index=rng.choice([k for k in range(125) if k not in fit and k not in verify])
+   obs={k:target[k] for k in fit+verify[:4]}
+   for k in rng.sample(list(obs),2):del obs[k]
+   for k in rng.sample(list(obs),i%3):obs[k]=(obs[k]+1)%125
+   result["n"]+=1
+   strict=runtime.consensus(candidates,obs,index,max_errors=0);robust=runtime.consensus(candidates,obs,index,max_errors=1)
+   # Test independent evidence subsets, not a minimum duplicate-table count.
+   # A disjoint corroboration must predict the same target; it is not proof.
+   keys=list(obs);rng.shuffle(keys);a={k:obs[k] for k in keys[:5]};b={k:obs[k] for k in keys[5:]}
+   x=runtime.consensus(candidates,a,index,max_errors=1);y=runtime.consensus(candidates,b,index,max_errors=1)
+   agree=robust["value"] if robust["value"] is not None and x["value"]==y["value"]==robust["value"] else None
+   two=runtime.consensus(candidates,obs,index,max_errors=2)
+   for name,v in (("strict",strict["value"]),("robust",robust["value"]),("agreement",agree),("two_error",two["value"])):
+    result[name+"_accepted"]+=int(v is not None);result[name+"_correct"]+=int(v==target[index])
+  print(json.dumps(result),flush=True)
