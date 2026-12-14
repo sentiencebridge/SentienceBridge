@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {nonreentrantReview} from './independent-clock-v150.test.mjs';import {digest} from './independent-scoped-v133.test.mjs';
+const rows=[{scope:'lab',id:'a',parents:[]},{scope:'lab',id:'b',parents:[]}],a=new Map(rows.map(r=>[r.id,digest('lab',1,r)])),args=['lab',1,'review',rows,['a','b'],a,2];
+test('throwing authorization callback latches denial even if later restored',()=>{let fail=false;const q=nonreentrantReview('lab',1,'review',()=>{if(fail)throw Error('unavailable');return true},()=>1,()=>1,10,3);assert(q.check('r1',...args));fail=true;assert(!q.check('r2',...args));fail=false;assert(!q.check('r3',...args))});
+test('explicit revocation cannot be reversed',()=>{const q=nonreentrantReview('lab',1,'review',()=>true,()=>1,()=>1,10,3);q.revoke();assert(!q.check('r1',...args));q.revoke();assert(!q.check('r2',...args))});
