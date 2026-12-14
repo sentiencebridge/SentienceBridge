@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {snapshotProgress} from './progression-v121.test.mjs';import './progression-v127.test.mjs';import {solve} from './solver-v2.mjs';
+test('detached statistics remain stable across independent seeds',()=>{let v,t=0;const c=snapshotProgress({seed:44,tier:'medium',feedback:[],adaptive:false},x=>{v=x},()=>t);c.choose(0,'just_right');const before=c.stats();t=100;for(const a of solve(v.game))c.play(a);assert.equal(c.stats().lifetimeCompleted,1);assert.equal(before.lifetimeCompleted,0)});
