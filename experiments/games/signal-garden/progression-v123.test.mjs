@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {snapshotProgress} from './progression-v121.test.mjs';import './progression-v122.test.mjs';import {solve} from './solver-v2.mjs';
+test('repeated presentation reads do not increment completion counters',()=>{let v,t=0;const c=snapshotProgress({seed:42,tier:'medium',feedback:[],adaptive:false},x=>{v=x},()=>t);c.choose(0,'just_right');t=100;for(const a of solve(v.game))c.play(a);for(let i=0;i<20;i++)assert.equal(c.stats().lifetimeCompleted,1)});
