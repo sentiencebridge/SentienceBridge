@@ -1,0 +1,33 @@
+name: Kronos V8 learned experiential relational memory
+on:
+  push:
+    branches: ['Kronos']
+    paths: ['experiments/atlas/kronos-v8.py','experiments/atlas/kronos-hestia-v8.mjs','.github/workflows/kronos-v8.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 576cf71a70e5f716996a542f509cd2101a2f2b0f
+          path: hestia-source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: node --test hestia-source/experiments/hestia/experience-v4.test.mjs
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          set -o pipefail
+          python experiments/atlas/kronos-v8.py hestia-source | tee /tmp/kronos-v8.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kronos-v8-report
+          path: /tmp/kronos-v8.jsonl
+          retention-days: 30
