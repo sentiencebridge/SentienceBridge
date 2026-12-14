@@ -208,7 +208,7 @@ for seed in (61002,61003):
     estimates['calibrated_sparse']={}
     for j in pool0:
      n0=int(features[j][1]*32);mass,center=sparse_fit[n0]
-     estimates['calibrated_sparse','robust_blend'][j]=(n0*estimates['calibrated_recency'][j]+mass*center)/(n0+mass)
+     estimates['calibrated_sparse'][j]=(n0*estimates['calibrated_recency'][j]+mass*center)/(n0+mass)
     # Prespecified convex ensemble of prior strongest reliability estimators.
     estimates['robust_blend']={j:.5*estimates['recency_affine_quarter'][j]+.25*estimates['adaptive_sparse_prior'][j]+.25*estimates['robust_recency'][j] for j in pool0}
     estimates['recency_affine_mean']={j:.5*(estimates['calibrated_recency'][j]+estimates['affine_recency'][j]) for j in pool0}
