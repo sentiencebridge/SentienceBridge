@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {nonreentrantReview} from './independent-clock-v150.test.mjs';import './independent-clock-v151.test.mjs';import {digest} from './independent-scoped-v133.test.mjs';
+const rows=[{scope:'lab',id:'a',parents:[]},{scope:'lab',id:'b',parents:[]}],a=new Map(rows.map(r=>[r.id,digest('lab',1,r)]));
+test('valid review does not authorize another scope or altered digest',()=>{const q=nonreentrantReview('lab',1,'review',()=>true,()=>1,()=>1,10,3);assert(q.check('r1','lab',1,'review',rows,['a','b'],a,2));assert(!q.check('r2','library',1,'review',rows,['a','b'],a,2));const altered=new Map(a);altered.set('a','0'.repeat(64));assert(!q.check('r3','lab',1,'review',rows,['a','b'],altered,2))});
