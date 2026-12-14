@@ -1,0 +1,104 @@
+name: Kronos V4 independent held streams and candidate language shadow audit
+on:
+  push:
+    branches: ['Kronos']
+    paths: ['.github/workflows/kronos-v4.yml','experiments/atlas/kronos-v4.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 25f15adb8e2f8216a0a5fc54051c86798301887c
+          path: ethos-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0056447941e65df225634c8c3122712bad1db810
+          path: genesis-source
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-eden-v23-vocabulary
+          run-id: 49208331230
+          github-token: ${{ github.token }}
+          path: /tmp/genesis
+      - uses: actions/checkout@v4
+        with:
+          ref: 0b2644ba40ea67dd792a552d305a5603ac824e57
+          path: prometheus-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 1aaacfd3c906165544b0463f39e2494375c61cbe
+          path: cognitive-source
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-eden-v29-candidate
+          run-id: 49261874414
+          github-token: ${{ github.token }}
+          path: /tmp/candidate
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-prototype-v1
+          run-id: 49155673728
+          github-token: ${{ github.token }}
+          path: /tmp/core
+      - uses: actions/download-artifact@v4
+        with:
+          name: atlas-v4-checkpoints
+          run-id: 49163245803
+          github-token: ${{ github.token }}
+          path: /tmp/atlas
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          cp /tmp/core/core-prototype-v1.py /tmp/core/core_prototype_loader.py
+          set -o pipefail
+          python experiments/atlas/kronos-v4.py /tmp/core /tmp/atlas "$PWD/ethos-source/experiments/ethos/request-binding-v117.test.mjs" "$PWD/genesis-source" /tmp/genesis "$PWD/prometheus-source" "$PWD/experiments/atlas/kronos-cognitive-v3.mjs" "$PWD/cognitive-source" /tmp/candidate | tee /tmp/chain.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kronos-v4-report
+          path: /tmp/chain.jsonl
+          retention-days: 30
+  contract-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - component: 'Cognitive Lab'
+            ref: 30fccbcf7f0949b21af96188e7ec062007f032aa
+            test: experiments/scenario-revision-calibration-v149.test.mjs
+          - component: 'Ethos'
+            ref: df8bcbbceaf1436c4bec65748e5544fa7bcf7a73
+            test: experiments/ethos/independent-clock-v146.test.mjs
+          - component: 'Athena'
+            ref: d4f071144a71ddd7156390057f11f9a4aac7ff1c
+            test: integration/local-pack-v177.test.mjs
+          - component: 'Ashgrove'
+            ref: 44396f3bf1161ad47153c1ca4fe541f3fa2e5b89
+            test: experiments/games/ashgrove/combat-v78.test.mjs
+          - component: 'Inventory'
+            ref: c396128e208d1bdad99433baf8eb1560140c67bf
+            test: experiments/enterprise/scan-conflict-review-v148.test.mjs
+          - component: 'Signal Garden'
+            ref: ceaf9a2f5fccfd571c90c8d2c87755dbbab1a300
+            test: experiments/games/signal-garden/progression-v114.test.mjs
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - run: node --test "${{ matrix.test }}"

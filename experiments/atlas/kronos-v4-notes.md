@@ -1,0 +1,1 @@
+Fresh synthetic streams, disjoint held stream groups. V29 is a shadow candidate only. V23 strict decision path, Cognitive Lab historical assessment and Ethos risk gate unchanged. Application modules remain separate regressions. No promotion or deployment.
