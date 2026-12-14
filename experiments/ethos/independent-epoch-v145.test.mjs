@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {raceSafeReview} from './independent-host-race-v144.test.mjs';import {digest} from './independent-scoped-v133.test.mjs';
+export function epochReview(scope,epoch,purpose,host,readEpoch,clock,ttl,limit){const guarded=()=>host()===true&&readEpoch()===epoch;return raceSafeReview(scope,epoch,purpose,guarded,clock,ttl,limit)}
+const rows=[{scope:'lab',id:'a',parents:[]},{scope:'lab',id:'b',parents:[]}],a=new Map(rows.map(r=>[r.id,digest('lab',1,r)])),args=['lab',1,'review',rows,['a','b'],a,2];
+test('changed host epoch closes previous review even if owner remains authorized',()=>{let epoch=1;const q=epochReview('lab',1,'review',()=>true,()=>epoch,()=>0,10,2);assert(q.check('r1',...args));epoch=2;assert(!q.check('r2',...args));epoch=1;assert(!q.check('r2',...args))});
+test('epoch lookup exception fails closed',()=>{const q=epochReview('lab',1,'review',()=>true,()=>{throw Error('epoch')},()=>0,10,2);assert(!q.check('r1',...args))});
