@@ -16,6 +16,7 @@ export function chamber(p){return ROOMS.find(r=>Math.abs(p.x-r.x)<r.w/2&&Math.ab
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
 let fieldKey=null,field=null;
 export function flowField(target){
+ if(!target||!Number.isFinite(target.x)||!Number.isFinite(target.z))return null;
  const tx=Math.round(target.x),tz=Math.round(target.z),key=tx+','+tz;
  if(!walkable(tx,tz))return null;
  if(key===fieldKey)return field;
@@ -25,7 +26,7 @@ export function flowField(target){
 }
 export function routeDistance(a,b){return flowField(b)?.get(Math.round(a.x)+','+Math.round(a.z))??Infinity}
 export function pursueCrypt(e,p,dt,speed,maxDistance=28){
- if(!Number.isFinite(dt)||dt<=0||!Number.isFinite(speed)||speed<=0||!Number.isFinite(maxDistance)||maxDistance<0)return false;
+ if(!e||!p||!walkable(e.x,e.z)||!walkable(p.x,p.z)||!Number.isFinite(dt)||dt<=0||!Number.isFinite(speed)||speed<=0||!Number.isFinite(maxDistance)||maxDistance<0)return false;
  const x=Math.round(e.x),z=Math.round(e.z),map=flowField(p),n=map?.get(x+','+z),targetKey=Math.round(p.x)+','+Math.round(p.z);
  if(e.routeTargetKey!==targetKey){e.routeWaypoint=null;e.routeTargetKey=targetKey;}
  if(n===undefined||n===0||n>maxDistance)return false;

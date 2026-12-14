@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {flowField,pursueCrypt,walkable} from './crypt-v73.mjs';
+test('invalid targets cannot mutate cached enemy waypoint',()=>{const e={x:-11,z:-9,routeTargetKey:'old',routeWaypoint:{x:-10,z:-9}},before=structuredClone(e);for(const p of [null,{}, {x:NaN,z:0},{x:999,z:999}]){assert(!pursueCrypt(e,p,.1,3));assert.deepEqual(e,before);assert.equal(flowField(p),null)}});
+test('invalid enemy coordinates fail closed and valid route still advances',()=>{assert(!pursueCrypt({x:999,z:999},{x:-9,z:-9},.1,3));const e={x:-11,z:-9};assert(pursueCrypt(e,{x:-9,z:-9},.2,3));assert(walkable(e.x,e.z))});
