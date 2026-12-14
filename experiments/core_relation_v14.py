@@ -20,7 +20,7 @@ class VariableRelation(nn.Module):
   pooled=torch.stack(pairs).mean(0)
   return torch.cat((pooled,self.entity(x).amax(1)),1)
  def forward(self,x):return self.head(self.representation(x))
-def cardinality_probe(core):
+def cardinality_probe(core,output_path):
  # Train only on 2 and 3 entities; independently evaluate 4 and 5.
  torch.manual_seed(14716)
  def build(n,lengths,rep,seed,balanced=False):
@@ -119,6 +119,9 @@ def cardinality_probe(core):
     x,y=build(n,(12,13,14,15),1,1472000+n,balanced=True);x,y,q=two_questions(x,y)
     pred=gen20(dec,m.representation(x),torch.zeros_like(q) if blind else q);exact=(pred==target20(y,q)).all(1)
     print('CORE_V20_QUESTION '+json.dumps(dict(model=tag,entities=n,exact=int(exact.sum()),n=len(y),count_exact=int(exact[q==0].sum()),same_exact=int(exact[q==1].sum()),per_intent=len(y)//2)),flush=True)
+ # V21: actual token sequences, no inference-time intent IDs.
+ from core_question_v21 import question_probe
+ question_probe(m,sets[1],build,target20,vocab,output_path)
 def train_triple(core,path):
  torch.manual_seed(14714);rng=random.Random(14714)
  def data(lengths,rep):
@@ -148,5 +151,5 @@ def train_triple(core,path):
   invariant=sum(int((m(fresh[:,list(order)]).argmax(1)==ref.argmax(1)).sum()) for order in permutations)
   print('CORE_V15_INDEPENDENT '+json.dumps(dict(held=correct,held_n=len(labels),permutation_agreement=invariant,permutation_n=len(labels)*len(permutations),max_logit_delta=max_delta)),flush=True)
   assert max_delta<1e-4
- cardinality_probe(core)
+ cardinality_probe(core,path)
  torch.save(m.state_dict(),path);assert core.pins==[hashlib.sha256(p.read_bytes()).hexdigest() for p in core.paths];return m
