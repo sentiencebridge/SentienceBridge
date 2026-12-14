@@ -1,0 +1,76 @@
+name: Workbench V32 all-track pinned regression
+on:
+  push:
+    branches: ['experiment/core-product-boundary-v1']
+    paths: ['.github/workflows/workbench-v32-regression.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node experiments/prototype-workbench/check-wiring.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: d222fcb720bd28898183ed177bc846207691d4c2
+          path: cognitive
+          persist-credentials: false
+      - run: node --test cognitive/experiments/scenario-revision-calibration-v142.test.mjs cognitive/experiments/scenario-revision-verified-restore-v130.test.mjs cognitive/experiments/scenario-revision-log-v128.test.mjs cognitive/experiments/scenario-noisy-v124.test.mjs cognitive/experiments/scenario-information-v123.test.mjs cognitive/experiments/scenario-repair-v122.test.mjs cognitive/experiments/scenario-sequence-v121.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 6e9c799376de4ccc859e2dc44599ff3505fc1219
+          path: ethos
+          persist-credentials: false
+      - run: node --test ethos/experiments/ethos/independent-purpose-session-v139.test.mjs ethos/experiments/ethos/independent-approved-v132.test.mjs ethos/experiments/ethos/audit-quorum-safe-clock-v131.test.mjs ethos/experiments/ethos/audit-quorum-positive-v127.test.mjs ethos/experiments/ethos/approval-ledger-v118.test.mjs ethos/experiments/ethos/replay-boundary-v116.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 3b53ad3ca52b7fe6154dcc932392498dc23e6b4a
+          path: inventory
+          persist-credentials: false
+      - run: node --test inventory/experiments/enterprise/scan-finalize-v141.test.mjs inventory/experiments/enterprise/scan-export-v137.test.mjs inventory/experiments/enterprise/recount-review-monotonic-v133.test.mjs inventory/experiments/enterprise/recount-review-expiry-v131.test.mjs inventory/experiments/enterprise/recount-digest-ledger-v127.test.mjs inventory/experiments/enterprise/recount-session-replay-v124.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 7ff9faba4ec7476e0754b0db3300ff9cdad268b5
+          path: signal
+          persist-credentials: false
+      - run: node --test signal/experiments/games/signal-garden/progression-v107.test.mjs signal/experiments/games/signal-garden/progression-v104.test.mjs signal/experiments/games/signal-garden/recovery-monotonic-v99.test.mjs signal/experiments/games/signal-garden/checkpoint-replay-v89.test.mjs signal/experiments/games/signal-garden/session-disposal-v86.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: df169f425301bdad1314e6f742b2fd5cdbc564dc
+          path: athena
+          persist-credentials: false
+      - run: node --test athena/integration/owner-transport-v168.test.mjs athena/integration/voice-controls-v166.test.mjs athena/integration/conversational-voice-v165.test.mjs athena/integration/local-speech-v164.test.mjs athena/integration/owner-voice-v163.test.mjs athena/integration/owner-voice-v162.test.mjs athena/integration/owner-voice-v161.test.mjs athena/integration/owner-voice-v160.test.mjs athena/integration/voice-*.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 50086f638ce78447709a3f3d931ffafe85eba862
+          path: ashgrove
+          persist-credentials: false
+      - run: node --test ashgrove/experiments/games/ashgrove/expedition-choice-v68.test.mjs ashgrove/experiments/games/ashgrove/combat-v69.test.mjs ashgrove/experiments/games/ashgrove/combat-v70.test.mjs ashgrove/experiments/games/ashgrove/combat-v71.test.mjs ashgrove/experiments/games/ashgrove/relationship-v57.test.mjs ashgrove/experiments/games/ashgrove/campaign-v56.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 3a59163f9d9e6c12991701964ad4736d723a06c4
+          path: memory
+          persist-credentials: false
+      - run: python3 -m py_compile memory/experiments/genesis-eden-v15.py memory/experiments/core-ui-v12.py
+      - uses: actions/checkout@v4
+        with:
+          ref: 30ccc552c0c76aadcdb368aa033ec8d4ae19722c
+          path: search
+          persist-credentials: false
+      - run: python3 -m py_compile search/experiments/prometheus/hierarchy-v17.py
+      - uses: actions/checkout@v4
+        with:
+          ref: e20e2e7028e6bacb5259650b8b7a34902e68dd78
+          path: omega
+          persist-credentials: false
+      - run: python3 -m py_compile omega/experiments/omega-v4/v40-reliability.py
+      - uses: actions/checkout@v4
+        with:
+          ref: 5e0ad2f6018df461f4f5061833804581be5225ac
+          path: atlas
+          persist-credentials: false
+      - run: python3 -m py_compile atlas/experiments/atlas/world-model-v29.py atlas/experiments/atlas/ethos-atlas-eden-omega-v23.py
