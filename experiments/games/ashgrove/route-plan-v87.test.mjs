@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import './route-plan-v86.test.mjs';import {planRoute} from './route-plan-v84.mjs';import {verifyPlan,continuePlan} from './route-plan-v85.mjs';
+test('route verified for original goal cannot be resumed toward a changed goal',()=>{const a={x:-10,z:-9},b={x:10,z:9},r=planRoute(a,b,3),changed={x:-8,z:-9};assert(verifyPlan(a,b,r));assert(!verifyPlan(a,changed,r));assert.equal(continuePlan(a,changed,r,3).status,'invalid')});
