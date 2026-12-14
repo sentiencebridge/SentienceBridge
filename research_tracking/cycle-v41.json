@@ -1,0 +1,171 @@
+[
+  {
+    "track": "genesis-eden",
+    "version": "V25",
+    "source_run": 49211889597,
+    "commit": "03e23ea3f02b519e60baa0c506da3234259f890a",
+    "metrics": {
+      "new_correct": 13,
+      "new_total": 22,
+      "retention_correct": 10,
+      "retention_total": 16,
+      "temporal_correct": 10,
+      "temporal_total": 10
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "prometheus",
+    "version": "V26",
+    "source_run": 49209338706,
+    "commit": "a4d41592e87e75301fdfb7c55ebb778f23cb95f6",
+    "metrics": {
+      "portfolio_hierarchy_correct": 113,
+      "portfolio_hierarchy_n": 113,
+      "portfolio_long_correct": 144,
+      "portfolio_long_n": 144,
+      "portfolio_random_correct": 12,
+      "portfolio_random_n": 144,
+      "portfolio_unfamiliar_correct": 6,
+      "portfolio_unfamiliar_n": 144,
+      "portfolio_false_accepted": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "omega",
+    "version": "V47",
+    "source_run": 49209336018,
+    "commit": "8cb0f1aa5408a0e55520783841381ada7fc265dc",
+    "metrics": {
+      "n": 4096,
+      "fixed_correct": 2983,
+      "quarter_correct": 3258,
+      "mean_correct": 3247,
+      "calibrated_recency_correct": 3271,
+      "quarter_brier": 0.30246575613393745,
+      "calibrated_recency_brier": 0.30206396214000364
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "atlas",
+    "version": "V36",
+    "source_run": 49209365326,
+    "commit": "aede3757ee3ebfe319d3b602ba72b7613fab8616",
+    "metrics": {
+      "audits_per_seed": 1464,
+      "seed_31_replay32_brier": 0.2356490194797516,
+      "seed_47_replay32_brier": 0.23735584318637848,
+      "seed_59_replay32_brier": 0.23586510121822357
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "integrated-reasoning",
+    "version": "V30",
+    "source_run": 49209365372,
+    "commit": "aede3757ee3ebfe319d3b602ba72b7613fab8616",
+    "metrics": {
+      "memory_feedback_correct": 3072,
+      "memory_feedback_n": 3072,
+      "confirmed": 0,
+      "held_accepted": 0,
+      "held_n": 1536,
+      "replay32_brier": 0.2397281378507614
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "cognitive-lab",
+    "version": "V149",
+    "source_run": 49209461950,
+    "commit": "30fccbcf7f0949b21af96188e7ec062007f032aa",
+    "metrics": {
+      "tests_passed": 62,
+      "tests_failed": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "athena",
+    "version": "V177",
+    "source_run": 49209390546,
+    "commit": "d4f071144a71ddd7156390057f11f9a4aac7ff1c",
+    "metrics": {
+      "tests_passed": 348,
+      "tests_failed": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "ethos",
+    "version": "V146",
+    "source_run": 49209557487,
+    "commit": "df8bcbbceaf1436c4bec65748e5544fa7bcf7a73",
+    "metrics": {
+      "tests_passed": 34,
+      "tests_failed": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "neural-core",
+    "version": "V21",
+    "source_run": 49210454637,
+    "commit": "26def407023f377514ddf837e049d5d73daf61bb",
+    "metrics": {
+      "held_exact": 8605,
+      "held_n": 8640,
+      "masked_exact": 3024,
+      "seen_exact": 10774,
+      "seen_n": 10800
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "enterprise-inventory",
+    "version": "V148",
+    "source_run": 49209466263,
+    "commit": "c396128e208d1bdad99433baf8eb1560140c67bf",
+    "metrics": {
+      "tests_passed": 23,
+      "tests_failed": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "signal-garden",
+    "version": "V114",
+    "source_run": 49209575373,
+    "commit": "ceaf9a2f5fccfd571c90c8d2c87755dbbab1a300",
+    "metrics": {
+      "tests_passed": 30,
+      "tests_failed": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "ashgrove",
+    "version": "V78",
+    "source_run": 49209509978,
+    "commit": "44396f3bf1161ad47153c1ca4fe541f3fa2e5b89",
+    "metrics": {
+      "tests_passed": 15,
+      "tests_failed": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "workbench",
+    "version": "V39",
+    "source_run": 49209736736,
+    "commit": "152b333be02d3435cf8251e4ded71d8cd444a40a",
+    "metrics": {
+      "snapshots": 7,
+      "observations": 91,
+      "unique_records": 80
+    },
+    "conclusion": "success"
+  }
+]

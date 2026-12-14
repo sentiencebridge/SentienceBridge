@@ -48,3 +48,6 @@ cycle-v40.json records V24–V177 verified runs and Workbench V38. The replay te
 
 ## Neural Core V21 focused evidence
 neural-core-v21-reviewed.json contains only the twelve numeric summary rows from successful GitHub run 49210454637, commit 26def407023f377514ddf837e049d5d73daf61bb. The per-seed importer logs two separate MLflow runs with the experiment's protocol fingerprint and 42 metrics each. The fingerprint hashes the declared protocol, not all dataset or model bytes. The source run is recorded in the Git snapshot. Repeated scene/phrase evaluations are descriptive, not independent statistical trials. Test verifies database readback and deduplication. No scheduler, production or private data changes.
+
+## Overnight handoff
+cycle-v41.json records verified Genesis V25 (negative result; preserve V23), Neural Core V21 and Workbench V39. Ten unchanged track rows are carried forward, not new experiments. V22 audit run 49211966303 was pending when this snapshot was prepared. Genesis V25 is a metric-only run; it does not publish a new checkpoint. No remote tracking service or production change.
