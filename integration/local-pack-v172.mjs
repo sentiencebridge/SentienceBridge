@@ -12,6 +12,7 @@ export function bindLocalPack({button,status,Recognition,authorized,visible,subs
  if(a==='available'){status.textContent='Local language pack ready';return}
  if(a!=='downloadable'){status.textContent='Local language pack unavailable';return}
  status.textContent='Installing local language pack';
+ if(id!==epoch||!active()){revoke();return;}
  const ok=await Recognition.install(args);if(id!==epoch||!active()){revoke();return;}
  const after=await Recognition.available(args);if(id!==epoch||!active()){revoke();return;}
  status.textContent=ok===true&&after==='available'?'Local language pack ready':'Local language pack unavailable';
