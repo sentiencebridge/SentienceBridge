@@ -225,7 +225,7 @@ with torch.no_grad():
   history_rows=[]
   for stream in range(start,stop):
    k=stream*T+T-1;d=symbolic(k);value=d["value"] if d["value"] is not None and d["confidence"]==1. else pred[k]
-   ident=f"stream{stream}";digest=hashlib.sha256(x[stream*T:(stream+1)*T].numpy().tobytes()).hexdigest()
+   ident=f"stream{stream}";digest=hashlib.sha256(bytes(x[stream*T:(stream+1)*T].flatten().to(torch.uint8).tolist())).hexdigest()
    history_rows.append(dict(group="a" if stream%2==0 else "b",sampleId=ident,streamId=ident,originId=ident,evidenceSha256=digest,confidence=float(risk[k]),correct=value==truth[k]))
   return history_rows
  payload=dict(cal=history(0,16),confirmation=history(16,32))
