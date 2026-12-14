@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {monotonicReview} from './independent-clock-v146.test.mjs';import {digest} from './independent-scoped-v133.test.mjs';
+export function boundedClockReview(scope,epoch,purpose,host,readEpoch,clock,ttl,limit){const read=()=>{const t=clock();if(!Number.isSafeInteger(t)||t<0)throw Error('invalid clock');return t};if(!Number.isSafeInteger(ttl)||ttl<=0||ttl>86400000)throw Error('ttl');const start=read();if(!Number.isSafeInteger(start+ttl))throw Error('overflow');return monotonicReview(scope,epoch,purpose,host,readEpoch,read,ttl,limit)}
+const rows=[{scope:'lab',id:'a',parents:[]},{scope:'lab',id:'b',parents:[]}],a=new Map(rows.map(r=>[r.id,digest('lab',1,r)])),args=['lab',1,'review',rows,['a','b'],a,2];
+test('unsafe clock arithmetic rejected',()=>assert.throws(()=>boundedClockReview('lab',1,'review',()=>true,()=>1,()=>Number.MAX_SAFE_INTEGER,10,2)));
+test('fractional clock closes prior capability',()=>{let now=1;const q=boundedClockReview('lab',1,'review',()=>true,()=>1,()=>now,10,2);assert(q.check('r1',...args));now=1.5;assert(!q.check('r2',...args));now=2;assert(!q.check('r3',...args))});
