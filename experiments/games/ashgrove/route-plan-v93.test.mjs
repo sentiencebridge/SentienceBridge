@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import './route-plan-v92.test.mjs';import {planRoute} from './route-plan-v84.mjs';import {verifyPlan,continuePlan} from './route-plan-v85.mjs';
+test('valid preview cannot be reused from a different start cell',()=>{const a={x:-10,z:-9},b={x:10,z:9},p=planRoute(a,b,4),other={x:-9,z:-9};assert(verifyPlan(a,b,p));assert(!verifyPlan(other,b,p));assert.equal(continuePlan(other,b,p,4).status,'invalid')});
