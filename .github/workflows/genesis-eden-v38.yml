@@ -1,0 +1,44 @@
+name: Genesis Eden V38 memory-conditioned token decoder
+on:
+  push:
+    branches: ['experiment/genesis-eden-v32-interleaved-memory']
+    paths: ['.github/workflows/genesis-eden-v38.yml','experiments/genesis-eden-v38.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0056447941e65df225634c8c3122712bad1db810
+          path: genesis-source
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-eden-v36-candidate
+          run-id: 49319577851
+          github-token: ${{ github.token }}
+          path: /tmp/v36
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-eden-v37-memory
+          run-id: 49322083672
+          github-token: ${{ github.token }}
+          path: /tmp/v37
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m py_compile experiments/genesis-eden-v38.py
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python experiments/genesis-eden-v38.py /tmp/v36 /tmp/v38 /tmp/v37
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-eden-v38-memory
+          path: /tmp/v38
+          retention-days: 30
