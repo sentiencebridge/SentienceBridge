@@ -1,0 +1,31 @@
+name: Kronos V21 isolated singleton learning and relational retention
+on:
+  push:
+    branches: ['Kronos']
+    paths: ['experiments/atlas/kronos-v21.py','experiments/atlas/kronos-hestia-v21.mjs','.github/workflows/kronos-v21.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: cf49f5b2bbc6d2e871622723acfc9a763b7a7f45
+          path: hestia-source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: node --test hestia-source/experiments/hestia/experience-v12.test.mjs hestia-source/experiments/hestia/experience-v15.test.mjs hestia-source/experiments/hestia/experience-v16.test.mjs hestia-source/experiments/hestia/experience-v17.test.mjs
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python experiments/atlas/kronos-v21.py hestia-source /tmp/kronos-v21
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kronos-v21-report
+          path: /tmp/kronos-v21
+          retention-days: 30
