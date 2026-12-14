@@ -1,0 +1,31 @@
+name: Kronos V20 intent gated singleton and relational attention
+on:
+  push:
+    branches: ['Kronos']
+    paths: ['experiments/atlas/kronos-v20.py','experiments/atlas/kronos-hestia-v20.mjs','.github/workflows/kronos-v20.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 8471622bfcb18c6ae1634a66b0d916adabb7cc2e
+          path: hestia-source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: node --test hestia-source/experiments/hestia/experience-v12.test.mjs hestia-source/experiments/hestia/experience-v15.test.mjs hestia-source/experiments/hestia/experience-v16.test.mjs
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python experiments/atlas/kronos-v20.py hestia-source /tmp/kronos-v20
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kronos-v20-report
+          path: /tmp/kronos-v20
+          retention-days: 30
