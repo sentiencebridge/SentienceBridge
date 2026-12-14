@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {liveRecovery} from './recovery-expiry-v98.test.mjs';
+export function monotonicRecovery(scope,epoch,generation,clock){let high=-Infinity;const l=liveRecovery(scope,epoch,generation,()=>{let n;try{n=clock()}catch{return NaN}if(!Number.isFinite(n)||n<high)return NaN;high=n;return n});return l}
+const s={version:1,id:'a',remainingMs:100,completed:false,paused:true};
+test('failed lookup cannot be followed by time rollback',()=>{let now=0;const l=monotonicRecovery('p','e',1,()=>now);assert(l.issue(s,100));now=60;assert.equal(l.recover('unknown'),null);now=30;assert.equal(l.recover('a'),null);now=70;assert.equal(l.recover('a').remainingMs,30)});
+test('throwing clock rejects rather than losing save',()=>{let fail=false;const l=monotonicRecovery('p','e',1,()=>{if(fail)throw Error('clock');return 0});assert(l.issue(s,100));fail=true;assert.equal(l.recover('a'),null);fail=false;assert.equal(l.recover('a').remainingMs,100)});
