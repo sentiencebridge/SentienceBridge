@@ -46,5 +46,18 @@
       "fresh_champion_correct": 14
     }
   ],
-  "rule": "Version labels identify experiments, not automatic promotions. Keep frozen champion until a candidate improves at least one target metric without regression on the others, and independently validate fresh held-out cases and seeds before any promotion. Reused diagnostic splits are not independent evidence. CI success alone never implies promotion."
+  "rule": "Version labels identify experiments, not automatic promotions. Keep frozen champion until a candidate improves at least one target metric without regression on the others, and independently validate fresh held-out cases and seeds before any promotion. Reused diagnostic splits are not independent evidence. CI success alone never implies promotion.",
+  "candidates": [
+    {
+      "version": "V29",
+      "source_run": 49261874414,
+      "commit": "4fafd2b873106c8dd8f59aa2a49d4b6212b9575d",
+      "new_correct": 15,
+      "retention_correct": 16,
+      "temporal_correct": 10,
+      "fresh_candidate_correct": 30,
+      "fresh_champion_correct": 14,
+      "status": "independent-validation-required"
+    }
+  ]
 }

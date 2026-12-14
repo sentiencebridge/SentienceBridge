@@ -1,0 +1,15 @@
+{
+  "mlflow": {
+    "failed_run": 49258535471,
+    "repair_run": 49261814007,
+    "failed_tests": 1,
+    "tests_after_repair": 24,
+    "reason": "historical V26 assertion used last rejected entry instead of version-specific lookup"
+  },
+  "kronos": {
+    "failed_run": 49262228527,
+    "repair_run": 49262620537,
+    "reason": "optional NumPy unavailable; binary tensor fingerprint computed without it"
+  },
+  "scope": "reviewed CI evidence; different test suites and synthetic environments are not capability-comparable; Workbench V41 pending"
+}
