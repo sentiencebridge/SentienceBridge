@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {planRoute} from './route-plan-v84.mjs';import {routeDistance,walkable} from './crypt-v83.mjs';
+test('full crypt navigation path is shortest, walkable and read-only',()=>{const a={x:-10,z:-9},b={x:10,z:9};const r=planRoute(a,b,128);assert.equal(r.status,'complete');assert.equal(r.steps.length,routeDistance(a,b));assert(r.steps.every(p=>walkable(p.x,p.z)));assert.deepEqual(r.steps.at(-1),b);assert.deepEqual(a,{x:-10,z:-9});assert.equal(r.authority,false)});
+test('limited plan reports incomplete destination and rejects invalid target',()=>{assert.equal(planRoute({x:-10,z:-9},{x:10,z:9},2).status,'budget');assert.equal(planRoute({x:-10,z:-9},{x:999,z:999}).status,'invalid')});
