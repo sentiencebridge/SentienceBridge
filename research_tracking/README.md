@@ -39,3 +39,6 @@ cycle-v37.json records the completed V21–V174 priority cycle and Workbench V35
 
 ## V7 cross-cycle provenance coverage
 cycle-v38.json contains reviewed V22–V175 results and Workbench V36. coverage_history.py summarizes distinct source runs and latest reviewed evidence per track, refusing conflicting track/version/commit/conclusion labels for the same source run. Enrichment of a reviewed run's metrics remains permitted. A source identity is not a cryptographic proof or verification against GitHub. The five-cycle replay test expects 65 observations and 54 unique MLflow records. No live hourly ingestion, remote database or model promotion is enabled.
+
+## V8 descriptive comparison and six-cycle replay
+cycle-v39.json records verified V23–V176 experiments and Workbench V37. paired_metrics.py validates counts from a single reviewed observation and computes a descriptive percentage-point difference. It does not establish case-level pairing, statistical significance, or automatic promotion. Six-cycle replay expects 78 observations and 67 unique MLflow records. No remote database, scheduler change or private data.
