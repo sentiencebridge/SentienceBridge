@@ -52,7 +52,7 @@ jobs:
       - run: node --test ashgrove/experiments/games/ashgrove/expedition-choice-v67.test.mjs ashgrove/experiments/games/ashgrove/relationship-v57.test.mjs ashgrove/experiments/games/ashgrove/campaign-v56.test.mjs
       - uses: actions/checkout@v4
         with:
-          ref: 9ec46de0534f15f561c678a11766af43c8ee5802
+          ref: 51423e9d2d523914239b7b0c55c791b5b4cbebbe
           path: memory
           persist-credentials: false
       - run: python3 -m py_compile memory/experiments/genesis-eden-v13.py memory/experiments/core-ui-v10.py
