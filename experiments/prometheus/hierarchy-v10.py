@@ -115,7 +115,9 @@ def evaluate(root,out):
     target=v1.table(p)
     if target in seen:continue
     seen.add(target);fit=r.sample(range(125),8);verify=r.sample([k for k in range(125) if k not in fit],16);tasks.append((target,fit,verify))
-   assert len(tasks)==48
+   # Finite-domain semantic deduplication may exhaust a family. Report actual sample size.
+   assert tasks, family
+   assert len(tasks)<=48
    results={}
    for name,seq,dedup in [('primitive',a,False),('hierarchy',b,False),('mixed',mixed,False),('mixed_cache',mixed,True),('hierarchy_first',hierarchy_first,True),('primitive_first',primitive_first,True),('adaptive',None,True),('grammar_first',grammar_first,True),('learned_first',learned_first,True)]:
     vals=[solve(adaptive(t) if seq is None else seq,t,dedup) for t in tasks];results[name]=dict(n=len(vals),solved=sum(v[0] for v in vals),false_accepted=sum(v[1] for v in vals),generated=sum(v[2] for v in vals),fit_checks=sum(v[3] for v in vals))
@@ -127,7 +129,7 @@ def evaluate(root,out):
    results['staged_online']=dict(n=len(vals),solved=sum(v[0] for v in vals),false_accepted=sum(v[1] for v in vals),generated=sum(v[2] for v in vals),fit_checks=sum(v[3] for v in vals))
    assert all(v[2]<=2400 and v[3]<=v[2] for v in vals)
    assert results['mixed']['solved']==results['mixed_cache']['solved']
-   report=dict(seed=seed,family=family,results=results,scope='equal generated candidate budget; 400 probe examinations charged within allocation; adaptive fit-score heuristic; semantic cache skips repeated checks; V6 probe statistics overhead not timed; staged_online computes fit score once per unique candidate and charges all generated candidates; synthetic finite domain; fresh task RNG; fixed grammar matches structured family; learned shape frequencies from supplied synthetic traces; unfamiliar PPH PH shape held out')
+   report=dict(seed=seed,family=family,requested=48,available=len(tasks),results=results,scope='equal generated candidate budget; 400 probe examinations charged within allocation; adaptive fit-score heuristic; semantic cache skips repeated checks; V6 probe statistics overhead not timed; staged_online computes fit score once per unique candidate and charges all generated candidates; synthetic finite domain; fresh task RNG; fixed grammar matches structured family; learned shape frequencies from supplied synthetic traces; unfamiliar PPH PH shape held out')
    print(json.dumps(report),flush=True);reports.append(report)
  (out/'report.json').write_text(json.dumps(reports,indent=2))
 if __name__=='__main__':
