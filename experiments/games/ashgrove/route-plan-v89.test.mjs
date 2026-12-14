@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import './route-plan-v88.test.mjs';import {planRoute} from './route-plan-v84.mjs';import {verifyPlan,continuePlan} from './route-plan-v85.mjs';
+test('completed route is verified and resuming it does not add movement',()=>{const a={x:-10,z:-9},b={x:10,z:9};let p=planRoute(a,b,128);assert.equal(p.status,'complete');assert(verifyPlan(a,b,p));const next=continuePlan(a,b,p,3);assert.equal(next.status,'complete');assert.equal(next.steps.length,0);assert.equal(next.authority,false)});
