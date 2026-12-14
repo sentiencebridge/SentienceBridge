@@ -52,10 +52,10 @@ jobs:
       - run: node --test ashgrove/experiments/games/ashgrove/expedition-choice-v65.test.mjs ashgrove/experiments/games/ashgrove/relationship-v57.test.mjs ashgrove/experiments/games/ashgrove/campaign-v56.test.mjs
       - uses: actions/checkout@v4
         with:
-          ref: 3dfa98581816d9d014c3d17e2a15cfa1d672497f
+          ref: ad59de7eb75458a16b468ff2d409729720e6a1b0
           path: memory
           persist-credentials: false
-      - run: python3 -m py_compile memory/experiments/genesis-eden-v11.py memory/experiments/core-ui-v8.py
+      - run: python3 -m py_compile memory/experiments/genesis-eden-v11.py memory/experiments/genesis-eden-v11b.py memory/experiments/core-ui-v8.py
       - uses: actions/checkout@v4
         with:
           ref: 1d90fa0d55e9dd04dce5968a45cc44c95750eb86
@@ -70,7 +70,7 @@ jobs:
       - run: python3 -m py_compile omega/experiments/omega-v4/v36-reliability.py
       - uses: actions/checkout@v4
         with:
-          ref: ee37c803bae3edb9724007177103a340b52481c9
+          ref: 2e18a3d05ab209a588a11298367698da1df73ba9
           path: atlas
           persist-credentials: false
       - run: python3 -m py_compile atlas/experiments/atlas/world-model-v25.py atlas/experiments/atlas/ethos-atlas-eden-omega-v19.py
