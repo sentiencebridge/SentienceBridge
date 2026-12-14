@@ -1,0 +1,16 @@
+name: Hestia V5 question separated episodic evidence
+on:
+  push:
+    branches: ['Hestia']
+    paths: ['experiments/hestia/experience-v5*','.github/workflows/hestia-v5.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test experiments/hestia/runtime.test.mjs experiments/hestia/experience-v2.test.mjs experiments/hestia/experience-v3.test.mjs experiments/hestia/experience-v4.test.mjs experiments/hestia/experience-v5.test.mjs
