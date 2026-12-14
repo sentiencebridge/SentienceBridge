@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 import os
+import time
 from pathlib import Path
 from track import TRACKS as LEGACY_TRACKS, VERSION, SHA, METRIC, validate
 # CI evidence now includes Hestia; preserve all historical snapshot schemas.
@@ -40,6 +41,7 @@ def import_snapshot(rows,directory):
     validate_snapshot(rows)
     os.environ.setdefault("MLFLOW_ENABLE_TELEMETRY","false")
     from mlflow.tracking import MlflowClient
+    from mlflow.entities import Metric
     root=Path(directory).resolve()
     root.mkdir(mode=0o700,parents=True,exist_ok=True)
     client=MlflowClient(tracking_uri="sqlite:///"+(root/"mlflow.db").as_posix())
@@ -57,8 +59,9 @@ def import_snapshot(rows,directory):
                 continue
             rid=client.create_run(eid,tags={"sb.record_sha256":digest,"sb.version":row["version"],"sb.commit":row["commit"],"sb.source_run":str(row["source_run"]),"sb.conclusion":row["conclusion"],"sb.evidence_kind":"ci_review_not_comparable_benchmark"}).info.run_id
             try:
-                client.log_metric(rid,"ci_success",int(row["conclusion"]=="success"))
-                for k,v in row["metrics"].items():client.log_metric(rid,k,v)
+                stamp=int(time.time()*1000)
+                values={"ci_success":int(row["conclusion"]=="success"),**row["metrics"]}
+                client.log_batch(rid,metrics=[Metric(k,float(v),stamp,0) for k,v in values.items()])
             except Exception:
                 client.set_terminated(rid,status="FAILED")
                 raise

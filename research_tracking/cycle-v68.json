@@ -1,0 +1,236 @@
+[
+  {
+    "track": "genesis-eden",
+    "version": "V50",
+    "source_run": 49403163243,
+    "commit": "916fe5b923a165b8ca96cc3302777d1ecc0ed4fd",
+    "metrics": {
+      "seeds": 2,
+      "updates_per_arm": 120,
+      "held_composition_n": 192,
+      "baseline_exact": 48,
+      "control_exact": 51,
+      "curriculum_exact": 190,
+      "held_surface_n": 192,
+      "held_surface_exact": 7,
+      "control_surface_exact": 0,
+      "retention_n": 192,
+      "baseline_retention": 183,
+      "control_retention": 184,
+      "curriculum_retention": 184,
+      "promotion": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "kronos",
+    "version": "V23",
+    "source_run": 49403533118,
+    "commit": "82d08f3d936168718c5af1f80383a4af5879744e",
+    "metrics": {
+      "seeds": 3,
+      "updates_per_arm": 450,
+      "sequence_n": 720,
+      "structured_exact": 493,
+      "language_exact": 486,
+      "language_adjacent_exact": 536,
+      "language_endpoint_exact": 628,
+      "language_roles_exact": 720,
+      "language_property_exact": 720,
+      "authorized_actions": 0,
+      "ingestion": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "hestia",
+    "version": "V19",
+    "source_run": 49403409178,
+    "commit": "41ad864341c5e5116f5fd0ade6aa83353c88ba79",
+    "metrics": {
+      "tests_passed": 54,
+      "tests_failed": 0,
+      "ingestion_authorized": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "neural-core",
+    "version": "V44",
+    "source_run": 49403699096,
+    "commit": "45546c244bbe12fe83df980f0b3e3416ad4d551c",
+    "metrics": {
+      "known_n": 720,
+      "known_exact": 715,
+      "novel_n": 720,
+      "novel_exact": 676,
+      "composed_n": 720,
+      "composed_exact": 641,
+      "area_n": 720,
+      "area_exact": 716
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "prometheus",
+    "version": "V47",
+    "source_run": 49403716794,
+    "commit": "806ae9c69b67c2a95b3b7f5585ee50f3f5fc2a1e",
+    "metrics": {
+      "n": 192,
+      "recombination_n": 96,
+      "recombination_control_exact": 72,
+      "recombination_weighted_exact": 96,
+      "random_n": 96,
+      "random_control_exact": 28,
+      "random_weighted_exact": 35,
+      "weighted_accepted": 131,
+      "weighted_correct": 131
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "omega",
+    "version": "V68",
+    "source_run": 49403919320,
+    "commit": "5ceaeb6af535b20055b87086f0da5788fcd2824f",
+    "metrics": {
+      "n": 4096,
+      "fixed_brier": 0.373383068068204,
+      "recency_brier": 0.289795206888126,
+      "sparse_brier": 0.2881460787252621,
+      "calibrated_sparse_brier": 0.28802425424253997,
+      "calibrated_sparse_correct": 3308,
+      "affine_quarter_brier": 0.28794436958699876,
+      "affine_quarter_correct": 3311,
+      "oracle_brier": 0.25130886398903174
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "atlas",
+    "version": "V57",
+    "source_run": 49403860658,
+    "commit": "b4884ac83a98dfe70e2b9a05d121a3b3ba9b8291",
+    "metrics": {
+      "audits_per_seed": 1464,
+      "held_n_per_seed": 7936,
+      "seed31_fixed_utility": 0.8137348890304565,
+      "seed31_calibrated_utility": 0.8252772688865662,
+      "seed47_fixed_utility": 0.8112398982048035,
+      "seed47_calibrated_utility": 0.8246219754219055,
+      "seed59_fixed_utility": 0.8058468103408813,
+      "seed59_calibrated_utility": 0.8230343461036682
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "integrated-reasoning",
+    "version": "V51",
+    "source_run": 49403860741,
+    "commit": "b4884ac83a98dfe70e2b9a05d121a3b3ba9b8291",
+    "metrics": {
+      "memory_feedback_n": 6144,
+      "memory_feedback_correct": 6144,
+      "frozen_brier": 0.28443923592567444,
+      "ensemble_brier": 0.2371559888124466,
+      "verified_only_brier": 0.2723107635974884,
+      "confirmed": 0,
+      "stream_certificate": 0,
+      "fixed_held_n": 4608,
+      "fixed_held_accepted": 776,
+      "fixed_held_correct": 712,
+      "fixed_held_risk": 0.08247422680412371
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "cognitive-lab",
+    "version": "V170",
+    "source_run": 49404019321,
+    "commit": "cf39c8b91d1ad4498d9c0af55c2e85e4f0c3595e",
+    "metrics": {
+      "tests_passed": 86,
+      "tests_failed": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "ethos",
+    "version": "V167",
+    "source_run": 49404035225,
+    "commit": "f1ac7da307f62fd3165a2d2719ad92cf95526d27",
+    "metrics": {
+      "tests_passed": 57,
+      "tests_failed": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "enterprise-inventory",
+    "version": "V169",
+    "source_run": 49404107283,
+    "commit": "f1de6b1a32276a306c0ffabcaabba79b29884c05",
+    "metrics": {
+      "tests_passed": 47,
+      "tests_failed": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "athena",
+    "version": "V198",
+    "source_run": 49401783172,
+    "commit": "5ce949826aad0a4c774235fc232c83cca9535214",
+    "metrics": {
+      "tests_passed": 11,
+      "tests_failed": 0,
+      "live_server_test": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "signal-garden",
+    "version": "V135",
+    "source_run": 49404120623,
+    "commit": "9ca64313f5e8b48e659cd67da30e84e071e0bc4e",
+    "metrics": {
+      "tests_passed": 49,
+      "tests_failed": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "ashgrove",
+    "version": "V99",
+    "source_run": 49403313908,
+    "commit": "aad4b41c4f42a632f5a2ce9315051979a3799a61",
+    "metrics": {
+      "tests_passed": 17,
+      "tests_failed": 0,
+      "browser_playtest_pass": 1,
+      "local_assets": 64,
+      "bundle_bytes": 10178315
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "workbench",
+    "version": "V60",
+    "source_run": 49394756578,
+    "commit": "c8a350cc9739108ee539ab00f7ec34fbd19c71e7",
+    "metrics": {
+      "tracks": 15,
+      "verified_runtime_pins": 14,
+      "tests_passed": 1137,
+      "tests_failed": 0,
+      "snapshots": 34,
+      "observations": 484,
+      "unique_records": 389,
+      "genesis_promoted": 0,
+      "authorized_actions": 0,
+      "persistent_ingestion": 0
+    },
+    "conclusion": "success"
+  }
+]
