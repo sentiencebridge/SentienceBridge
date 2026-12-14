@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {snapshotProgress} from './progression-v121.test.mjs';import './progression-v132.test.mjs';import {solve} from './solver-v2.mjs';
+test('repeated completion attempts cannot increase independent session counter',()=>{let v,t=0;const c=snapshotProgress({seed:49,tier:'medium',feedback:[],adaptive:false},x=>{v=x},()=>t);c.choose(0,'just_right');const moves=solve(v.game);t=100;for(const m of moves)c.play(m);for(const m of moves)c.play(m);assert.equal(c.stats().lifetimeCompleted,1)});
