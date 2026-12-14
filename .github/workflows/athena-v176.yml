@@ -1,0 +1,25 @@
+name: Athena V176 trusted gesture guard
+on:
+  push:
+    branches: ['experiment/athena-v176-gesture-guard']
+    paths: ['.github/workflows/athena-v176.yml','integration/owner-transport-v168.mjs','integration/owner-transport-v168.test.mjs','integration/voice-browser-v167.mjs','integration/voice-browser-fixture-v169.mjs','integration/voice-browser-v169.html','integration/voice-browser-test-v169.mjs','integration/voice-browser-fixture-v170.mjs','integration/voice-browser-v170.html','integration/voice-browser-test-v170.mjs','integration/voice-browser-fixture-v171.mjs','integration/voice-browser-v171.html','integration/voice-browser-test-v171.mjs','integration/local-pack-v172.mjs','integration/voice-browser-fixture-v172.mjs','integration/voice-browser-v172.html','integration/voice-browser-test-v172.mjs']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test integration/owner-transport-v168.test.mjs integration/owner-voice-v160.test.mjs integration/voice-controls-v166.test.mjs integration/conversational-voice-v165.test.mjs integration/local-speech-v164.test.mjs integration/owner-voice-v163.test.mjs integration/voice-*.test.mjs integration/local-pack-v176.test.mjs
+      - run: |
+          npm install --no-audit --no-fund --no-save playwright@1.51.1
+          npx playwright install chromium
+          python3 -m http.server 8767 --bind 127.0.0.1 >/tmp/athena-http.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8767/integration/voice-browser-v169.html >/dev/null && break; sleep 1; done
+          node integration/voice-browser-test-v169.mjs
+          node integration/voice-browser-test-v170.mjs
+          node integration/voice-browser-test-v171.mjs
+          node integration/voice-browser-test-v172.mjs
