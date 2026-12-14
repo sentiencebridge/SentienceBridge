@@ -72,7 +72,7 @@ for seed in (31,47,59):
       stack=torch.stack(bs,1)
       if mode in ('utility_replay_adaptive','utility_replay_normalized','utility_replay_drift','utility_replay_global'):
        if k>=0 and k<len(past):losses=.95*losses+.05*chosen[:,k,None].float()*(past[k]-y[:,k,None]).square()
-       if mode in ('utility_replay_normalized','utility_replay_drift','utility_replay_global'):
+       if mode in ('utility_replay_normalized','utility_replay_drift'):
         if k>=0:mass=.95*mass+.05*chosen[:,k,None].float()
         weights=(-8*losses/mass.clamp_min(.05)).softmax(1)
         if mode=='utility_replay_drift':
