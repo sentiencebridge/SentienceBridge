@@ -31,7 +31,7 @@ export function pursueCrypt(e,p,dt,speed,maxDistance=28){
  if(e.routeTargetKey!==targetKey){e.routeWaypoint=null;e.routeTargetKey=targetKey;}
  if(n===undefined||n===0||n>maxDistance)return false;
  let waypoint=e.routeWaypoint;
- if(!waypoint||!Number.isInteger(waypoint.x)||!Number.isInteger(waypoint.z)||!walkable(waypoint.x,waypoint.z)||(map.get(waypoint.x+','+waypoint.z)??Infinity)>n||Math.hypot(waypoint.x-e.x,waypoint.z-e.z)<.05){
+ if(!waypoint||!Number.isInteger(waypoint.x)||!Number.isInteger(waypoint.z)||Math.abs(waypoint.x-x)+Math.abs(waypoint.z-z)>1||!walkable(waypoint.x,waypoint.z)||(map.get(waypoint.x+','+waypoint.z)??Infinity)>n||Math.hypot(waypoint.x-e.x,waypoint.z-e.z)<.05){
   const next=dirs.map(([dx,dz])=>({x:x+dx,z:z+dz})).find(a=>map.get(a.x+','+a.z)===n-1);
   if(!next)return false;waypoint=e.routeWaypoint=next;
  }
