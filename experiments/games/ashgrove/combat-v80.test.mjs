@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {pursueCrypt,walkable,routeDistance} from './crypt-v73.mjs';
+test('many pursuit steps remain walkable and reduce route distance',()=>{const target={x:0,z:0},e={x:-10,z:-9};const initial=routeDistance(e,target);let prior=initial;for(let i=0;i<200&&routeDistance(e,target)>0;i++){assert(pursueCrypt(e,target,.08,3,100));assert(walkable(e.x,e.z));const d=routeDistance(e,target);assert(d<=prior);prior=d}assert.equal(routeDistance(e,target),0)});
