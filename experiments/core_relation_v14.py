@@ -8,6 +8,41 @@ class Triple(nn.Module):
  def forward(self,x):
   pairs=[(self.pair(torch.cat((x[:,a],x[:,b]),1))+self.pair(torch.cat((x[:,b],x[:,a]),1)))/2 for a,b in ((0,1),(0,2),(1,2))]
   return self.head(torch.stack(pairs).sum(0))
+class VariableRelation(nn.Module):
+ def __init__(self):
+  super().__init__()
+  self.pair=nn.Sequential(nn.Linear(6,24),nn.Tanh(),nn.Linear(24,16))
+  self.head=nn.Sequential(nn.Linear(17,24),nn.Tanh(),nn.Linear(24,3))
+ def forward(self,x):
+  n=x.size(1)
+  pairs=[(self.pair(torch.cat((x[:,a],x[:,b]),1))+self.pair(torch.cat((x[:,b],x[:,a]),1)))/2 for a,b in itertools.combinations(range(n),2)]
+  pooled=torch.stack(pairs).mean(0)
+  return self.head(torch.cat((pooled,torch.full_like(pooled[:,:1],n/5)),1))
+def cardinality_probe(core):
+ # Train only on 2 and 3 entities; independently evaluate 4 and 5.
+ torch.manual_seed(14716)
+ def build(n,lengths,rep,seed):
+  rng=random.Random(seed);x=[];y=[]
+  for loc in itertools.product(range(3),repeat=n):
+   for _ in range(rep):
+    row=[]
+    for v in loc:
+     k=rng.choice(lengths);row.append(features(core,rng.randrange(3),[rng.randrange(3) for _ in range(k-1)]+[v]))
+    x.append(torch.stack(row));y.append(len(set(loc))-1)
+  return torch.stack(x),torch.tensor(y)
+ sets=[build(n,(1,2,3),8,1471600+n) for n in (2,3)]
+ m=VariableRelation();opt=torch.optim.Adam(m.parameters(),lr=.01)
+ for step in range(240):
+  opt.zero_grad()
+  loss=sum(F.cross_entropy(m(x),y) for x,y in sets)/2
+  loss.backward();opt.step()
+ m.eval()
+ with torch.no_grad():
+  for n in (4,5):
+   x,y=build(n,(8,9,10),1,1471690+n);pred=m(x).argmax(1)
+   per=[int(((pred==y)&(y==i)).sum()) for i in range(3)]
+   counts=[int((y==i).sum()) for i in range(3)]
+   print('CORE_V16_CARDINALITY '+json.dumps(dict(entities=n,held=int((pred==y).sum()),held_n=len(y),per=per,counts=counts)),flush=True)
 def train_triple(core,path):
  torch.manual_seed(14714);rng=random.Random(14714)
  def data(lengths,rep):
@@ -37,4 +72,5 @@ def train_triple(core,path):
   invariant=sum(int((m(fresh[:,list(order)]).argmax(1)==ref.argmax(1)).sum()) for order in permutations)
   print('CORE_V15_INDEPENDENT '+json.dumps(dict(held=correct,held_n=len(labels),permutation_agreement=invariant,permutation_n=len(labels)*len(permutations),max_logit_delta=max_delta)),flush=True)
   assert max_delta<1e-4
+ cardinality_probe(core)
  torch.save(m.state_dict(),path);assert core.pins==[hashlib.sha256(p.read_bytes()).hexdigest() for p in core.paths];return m
