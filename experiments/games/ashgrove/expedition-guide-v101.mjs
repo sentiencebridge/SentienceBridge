@@ -1,0 +1,2 @@
+import {expeditionGuide} from './route-hint-v100.mjs';import {ROOMS} from './crypt-v83.mjs';
+export function guideTo(player,room){const dest=ROOMS.find(r=>r.name===room);if(!dest)return Object.freeze({status:'unavailable',authority:false});const r=expeditionGuide(player,{x:dest.x,z:dest.z});if(r.status!=='available')return r;return Object.freeze({...r,destination:room,text:r.distance===0?room+' reached.':r.distance+' tiles to '+room+'. From '+r.room+', take the next step '+r.direction+'.',authority:false})}
