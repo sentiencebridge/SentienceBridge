@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {boundedAssessment} from './scenario-revision-runtime-v156.test.mjs';import './scenario-revision-runtime-v165.test.mjs';import {createHash} from 'node:crypto';
+const make=(p,t)=>['a','b'].flatMap(g=>Array.from({length:300},(_,i)=>{const id=p+g+i;return {group:g,sampleId:id,streamId:id,originId:id,evidenceSha256:createHash('sha256').update(id).digest('hex'),confidence:.9,correct:true,observedAt:t}}));
+test('string confidence cannot enter numeric calibration',()=>{const c=make('c',1),h=make('h',2);assert.equal(boundedAssessment(c,h,3).action,'review-supported');h[0].confidence='0.9';assert.equal(boundedAssessment(c,h,3).action,'abstain')});
