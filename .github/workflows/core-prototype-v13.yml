@@ -35,6 +35,7 @@ jobs:
           python /tmp/core/core-ui-v13.py >/tmp/core.log 2>&1 &
           for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:8766/ >/dev/null; then break; fi; sleep 1; done
           node core-ui-test-v13.mjs
+          grep '^CORE_V13_RELATION_TRAIN ' /tmp/core.log
       - run: |
           cp experiments/core-expiry-test-v13.mjs /tmp/
           pkill -f '^python /tmp/core/core-ui-v13.py' || true
