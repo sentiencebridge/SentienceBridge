@@ -1,0 +1,3 @@
+# Cycle V56
+
+Genesis V38 frozen retrieval and decoder cross-attention/copy ablation: improved full answers on closed-vocabulary benchmarks; no promotion. Kronos V11 rejects generated unsupported examples with combined lexical guard and learned scope, but rejects all unfamiliar supported templates; one seed confirmed, the other diagnostic threshold only. Negative variants share episodes; no independent-binomial claim. Hestia V7 explicit available memories and unassessed scope. Integrated V39 passed confirmation but failed held target; do not promote. Atlas mixed with worse regret. All app regressions passed. No production changes or external authority.
