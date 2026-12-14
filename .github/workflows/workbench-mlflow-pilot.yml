@@ -18,5 +18,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install 'mlflow>=3.7,<4'
+      - run: python -m pip install 'mlflow==3.18.1'
       - run: python -m unittest discover -s research_tracking -v

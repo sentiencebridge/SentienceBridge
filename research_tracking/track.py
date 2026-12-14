@@ -2,6 +2,9 @@
 No training, network server, artifact uploads, or private text ingestion.
 """
 import argparse
+import hashlib
+import os
+import fcntl
 import json
 import math
 import re
@@ -36,13 +39,24 @@ def validate(record):
     for name, value in metrics.items():
         if not isinstance(name, str) or not METRIC.fullmatch(name):
             raise ValueError("Invalid metric name")
-        if type(value) not in (int, float) or not math.isfinite(value):
+        if type(value) not in (int, float) or abs(value) > 1e100 or not math.isfinite(value):
             raise ValueError("Nonfinite or nonnumeric metric")
     return record
 
 
 def track(record, directory):
     record = validate(record)
+    root = Path(directory).resolve()
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # Serialize cooperating local writers; no shared network filesystem support.
+    with (root / '.writer.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return _track(record, root)
+
+
+def _track(record, directory):
+    record = validate(record)
+    os.environ.setdefault('MLFLOW_ENABLE_TELEMETRY', 'false')
     import mlflow
     from mlflow.tracking import MlflowClient
     root = Path(directory).resolve()
@@ -54,7 +68,12 @@ def track(record, directory):
     experiment_id = experiment.experiment_id if experiment else client.create_experiment(
         name, artifact_location=(root / "artifacts").as_uri()
     )
+    fingerprint = hashlib.sha256(json.dumps(record, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()).hexdigest()
+    existing = client.search_runs([experiment_id], filter_string=f"tags.`sb.record_sha256` = '{fingerprint}' AND attributes.status = 'FINISHED'", max_results=1)
+    if existing:
+        return existing[0].info.run_id
     run = client.create_run(experiment_id, tags={
+        "sb.record_sha256": fingerprint,
         "sb.version": record["version"],
         "sb.commit": record["commit"],
         "sb.benchmark_sha256": record["benchmark_sha256"],
