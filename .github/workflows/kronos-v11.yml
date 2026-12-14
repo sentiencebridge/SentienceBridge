@@ -1,0 +1,48 @@
+name: Kronos V11 learned question scope and abstention
+on:
+  push:
+    branches: ['Kronos']
+    paths: ['experiments/atlas/kronos-v11.py','experiments/atlas/kronos-hestia-v11.mjs','.github/workflows/kronos-v11.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b914d59ff1919b83a49abae89d26ec42ee185af9
+          path: hestia-source
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: kronos-v9-report
+          run-id: 49319796117
+          github-token: ${{ github.token }}
+          path: /tmp/kronos-v9
+      - uses: actions/download-artifact@v4
+        with:
+          name: kronos-v10-report
+          run-id: 49321943882
+          github-token: ${{ github.token }}
+          path: /tmp/kronos-v10
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: node --test hestia-source/experiments/hestia/experience-v7.test.mjs
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          set -o pipefail
+          python experiments/atlas/kronos-v11.py hestia-source /tmp/kronos-v11-models /tmp/kronos-v9 /tmp/kronos-v10 | tee /tmp/kronos-v11.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kronos-v11-report
+          path: |
+            /tmp/kronos-v11.jsonl
+            /tmp/kronos-v11-models
+          retention-days: 30
