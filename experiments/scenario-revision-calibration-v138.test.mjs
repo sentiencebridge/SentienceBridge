@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {fitThreshold,decision} from './scenario-revision-calibration-v137.test.mjs';
+export function fitGroups(groups){if(!(groups instanceof Map)||groups.size<2||groups.size>32)throw Error('groups');const values=[...groups.values()].map(fitThreshold);return values.some(x=>x===null)?null:Math.max(...values)}
+test('weak group controls threshold',()=>{const good=Array.from({length:20},()=>({confidence:.9,correct:true}));const weak=[...Array.from({length:10},()=>({confidence:.8,correct:false})),...Array.from({length:10},()=>({confidence:.95,correct:true}))];assert.equal(fitGroups(new Map([['a',good],['b',weak]])),.9)});
+test('unsupported group forces abstention',()=>{const good=Array.from({length:20},()=>({confidence:.9,correct:true}));const bad=good.map(x=>({...x,correct:false}));assert.equal(fitGroups(new Map([['a',good],['b',bad]])),null)});
+test('no pooled single group',()=>assert.throws(()=>fitGroups(new Map([['a',[]]]))));
