@@ -1,0 +1,2 @@
+import {planRoute} from './route-plan-v84.mjs';import {verifyBudgetedPlan} from './route-plan-v96.mjs';
+export function routeHint(player){const goal={x:10,z:9},plan=planRoute(player,goal,128);if(!verifyBudgetedPlan(player,goal,plan,128))return Object.freeze({status:'unavailable',authority:false});return Object.freeze({status:'available',distance:plan.distance,text:plan.distance===0?'Sanctum reached.':plan.distance+' tiles to Warden Sanctum. Follow the open passage.',authority:false});}

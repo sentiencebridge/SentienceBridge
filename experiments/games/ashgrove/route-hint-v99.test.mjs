@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {routeHint} from './route-hint-v99.mjs';import './route-plan-v98.test.mjs';
+test('read-only verified hint from hall to sanctum',()=>{const p=Object.freeze({x:-10,z:-9}),r=routeHint(p);assert.equal(r.status,'available');assert(r.distance>0);assert.equal(r.authority,false);assert.equal(routeHint({x:10,z:9}).distance,0);assert.equal(routeHint({x:999,z:999}).status,'unavailable')});
