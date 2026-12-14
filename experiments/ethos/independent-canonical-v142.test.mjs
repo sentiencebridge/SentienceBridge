@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {onceReview} from './independent-once-v141.test.mjs';import {digest} from './independent-scoped-v133.test.mjs';
+export function canonicalReview(...opts){const q=onceReview(...opts);return Object.freeze({revoke:q.revoke,check(id,...args){if(typeof id!=='string'||!/^[a-z0-9][a-z0-9_-]{0,127}$/.test(id))return false;return q.check(id,...args)}})}
+const rows=[{scope:'lab',id:'a',parents:[]},{scope:'lab',id:'b',parents:[]}],a=new Map(rows.map(r=>[r.id,digest('lab',1,r)])),args=['lab',1,'review',rows,['a','b'],a,2];
+test('noncanonical request identifiers cannot spend authorization',()=>{const q=canonicalReview('lab',1,'review',()=>true,()=>0,10,1);for(const id of ['r1 ','R1','r１',' r1','',null])assert(!q.check(id,...args));assert(q.check('r1',...args));assert(!q.check('r2',...args))});
+test('canonical requests remain one-use and bounded',()=>{const q=canonicalReview('lab',1,'review',()=>true,()=>0,10,2);assert(q.check('r1',...args));assert(!q.check('r1',...args));q.revoke();assert(!q.check('r2',...args))});
