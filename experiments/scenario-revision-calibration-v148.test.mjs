@@ -1,0 +1,6 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {canonicalAssessment} from './scenario-revision-calibration-v147.test.mjs';
+export function originAssessment(cal,held){const fail=()=>({action:'abstain',eligible:false,guarantee:false});if(!(cal instanceof Map)||!(held instanceof Map)||cal.size>32||held.size>32)return fail();const origins=new Set();for(const m of [cal,held])for(const rows of m.values()){if(!Array.isArray(rows)||rows.length>4096)return fail();for(const r of rows){const id=r?.originId;if(typeof id!=='string'||!/^[a-z0-9][a-z0-9_-]{0,127}$/.test(id)||origins.has(id))return fail();origins.add(id)}}return canonicalAssessment(cal,held)}
+const rows=(p,n)=>Array.from({length:n},(_,i)=>({sampleId:p+'s'+i,streamId:p+'t'+i,originId:p+'o'+i,confidence:.9,correct:true}));const make=p=>new Map([['g',rows(p+'a',300)],['h',rows(p+'b',300)]]);
+test('unique origin units retain advisory status',()=>assert.equal(originAssessment(make('c'),make('h')).action,'review-supported'));
+test('distinct streams from same source cluster fail closed',()=>{const c=make('c'),h=make('h');h.get('g')[0].originId=c.get('g')[0].originId;assert.equal(originAssessment(c,h).action,'abstain')});
+test('missing origin ID fails closed',()=>{const c=make('c'),h=make('h');delete h.get('g')[0].originId;assert.equal(originAssessment(c,h).action,'abstain')});

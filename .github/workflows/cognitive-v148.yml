@@ -1,0 +1,16 @@
+name: cognitive-v148 bounded experimental tests
+on:
+  push:
+    branches: ['experiment/cognitive-v148-origin-audit']
+    paths: ['.github/workflows/cognitive-v148.yml','experiments/scenario-revision-calibration-v148.test.mjs']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test experiments/scenario-revision-calibration-v148.test.mjs
