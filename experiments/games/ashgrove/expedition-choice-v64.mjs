@@ -1,0 +1,10 @@
+import {dist} from './engine-v41.mjs';import {relationship} from './relationship-v57.mjs';
+// Bounded in-world choice: accept a scout objective or conserve supplies for defense.
+const records=new WeakMap();
+export function expeditionJournal(s){const q=expeditionStatus(s);if(!q.id)return 'Mira awaits your choice.';if(q.claimed)return q.id==='scout'?'Mira: Your discovery gives the grove hope.':'Mira: The grove is safer because of you.';return q.ready?'Mira: Return to camp; your reward awaits.':q.advice;}
+export function expeditionChoice(s){return records.get(s)??null}
+export function chooseExpedition(s,id){if(id==='defend'&&s?.enemies?.every(e=>e.hp<=0))return false;if(!s?.player||s.ended||s.arena||dist(s.player,s.npc)>=3||relationship(s).trust<1||records.has(s)||!['scout','defend'].includes(id))return false;records.set(s,Object.freeze({id,start:s.discoveries.length,claimed:false,startingEnemies:s.enemies.filter(e=>e.hp>0).length,reward:id==='scout'?5:8}));return true}
+export function expeditionStatus(s){const q=records.get(s);if(!q)return {text:'Earn Mira’s trust to choose an expedition.'};const ready=q.id==='scout'?s.discoveries.length>q.start:q.startingEnemies>0&&s.enemies.every(e=>e.hp<=0);return {...q,ready,advice:q.id==='scout'?'Mira: Discover a new landmark, then return safely.':'Mira: Protect the grove, then return to me.',text:q.claimed?'Expedition complete':ready?'Return to Mira to claim your reward':q.id==='scout'?'Scout a new landmark':`Defeat remaining undead (${s.enemies.filter(e=>e.hp>0).length} left)`}}
+export function claimExpedition(s){const q=expeditionStatus(s);if(!q.id||!q.ready||q.claimed||s.ended||s.arena||dist(s.player,s.npc)>=3)return false;s.player.gold+=q.reward;records.set(s,Object.freeze({...records.get(s),claimed:true}));return true}
+
+export function expeditionEpilogue(s){const q=expeditionStatus(s);if(!q.claimed)return null;return q.id==='scout'?{title:'Beyond the grove',text:'Mira marks your discovery in the journal. Explore the remaining landmarks.'}:{title:'A safer grove',text:'Mira thanks you for defending the camp. Gather supplies before your next battle.'}}
