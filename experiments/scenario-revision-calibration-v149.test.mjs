@@ -1,0 +1,7 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {originAssessment} from './scenario-revision-calibration-v148.test.mjs';
+import {createHash} from 'node:crypto';
+export function fingerprintAssessment(cal,held){const fail=()=>({action:'abstain',eligible:false,guarantee:false});if(!(cal instanceof Map)||!(held instanceof Map)||cal.size>32||held.size>32)return fail();const seen=new Set();for(const m of [cal,held])for(const rows of m.values()){if(!Array.isArray(rows)||rows.length>4096)return fail();for(const r of rows){const hash=r?.evidenceSha256;if(typeof hash!=='string'||!/^[a-f0-9]{64}$/.test(hash)||seen.has(hash))return fail();seen.add(hash)}}return originAssessment(cal,held)}
+const rows=p=>Array.from({length:300},(_,i)=>({sampleId:p+'s'+i,streamId:p+'t'+i,originId:p+'o'+i,evidenceSha256:createHash('sha256').update(p+':'+i).digest('hex'),confidence:.9,correct:true}));const make=p=>new Map([['g',rows(p+'a')],['h',rows(p+'b')]]);
+test('distinct fingerprints retain advisory evaluation',()=>assert.equal(fingerprintAssessment(make('c'),make('h')).action,'review-supported'));
+test('identical fingerprint with distinct IDs fails closed',()=>{let c=make('c'),h=make('h');h.get('g')[0].evidenceSha256=c.get('g')[0].evidenceSha256;assert.equal(fingerprintAssessment(c,h).action,'abstain')});
+test('invalid digest fails closed',()=>{let c=make('c'),h=make('h');h.get('g')[0].evidenceSha256='invalid';assert.equal(fingerprintAssessment(c,h).action,'abstain')});
