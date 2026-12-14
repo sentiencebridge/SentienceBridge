@@ -1,0 +1,37 @@
+name: Genesis Eden V16 explicit parameter displacement
+on:
+  push:
+    branches: ['experiment/eden-v110-paired-seeds']
+    paths: ['.github/workflows/genesis-eden-v16.yml','experiments/genesis-eden-v16.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0056447941e65df225634c8c3122712bad1db810
+          path: genesis-source
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-eden-v10-consolidation
+          run-id: 49189424651
+          github-token: ${{ github.token }}
+          path: /tmp/v10
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python experiments/genesis-eden-v16.py /tmp/v10 /tmp/v11
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-eden-v16-vocabulary
+          path: /tmp/v11
+          retention-days: 30
