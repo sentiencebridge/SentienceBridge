@@ -1,0 +1,43 @@
+name: Genesis Eden V27 contrastive location discrimination
+on:
+  push:
+    branches: ['experiment/genesis-eden-v24-semantic-weight']
+    paths: ['.github/workflows/genesis-eden-v27.yml','experiments/genesis-eden-v27.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0056447941e65df225634c8c3122712bad1db810
+          path: genesis-source
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-eden-v10-consolidation
+          run-id: 49189424651
+          github-token: ${{ github.token }}
+          path: /tmp/v10
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-eden-v23-vocabulary
+          run-id: 49208331230
+          github-token: ${{ github.token }}
+          path: /tmp/v23
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python experiments/genesis-eden-v27.py /tmp/v10 /tmp/v27
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-eden-v27-candidate
+          path: /tmp/v27
+          retention-days: 30
