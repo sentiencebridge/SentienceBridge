@@ -1,0 +1,16 @@
+name: ashgrove-v76 bounded experimental tests
+on:
+  push:
+    branches: ['experiment/ashgrove-v76-swept-collision']
+    paths: ['.github/workflows/ashgrove-v76.yml','experiments/games/ashgrove/combat-v76.test.mjs','experiments/games/ashgrove/crypt-v73.mjs']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test experiments/games/ashgrove/combat-v76.test.mjs experiments/games/ashgrove/combat-v73.test.mjs experiments/games/ashgrove/combat-v74.test.mjs experiments/games/ashgrove/combat-v75.test.mjs
