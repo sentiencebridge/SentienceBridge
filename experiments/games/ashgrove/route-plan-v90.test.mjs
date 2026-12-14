@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import './route-plan-v89.test.mjs';import {planRoute} from './route-plan-v84.mjs';import {verifyPlan,continuePlan} from './route-plan-v85.mjs';
+test('route with duplicated intermediate cell is rejected before continuation',()=>{const a={x:-10,z:-9},b={x:10,z:9},p=planRoute(a,b,3);assert(verifyPlan(a,b,p));const bad={...p,steps:[p.steps[0],p.steps[0],...p.steps.slice(1)]};assert(!verifyPlan(a,b,bad));assert.equal(continuePlan(a,b,bad,3).status,'invalid')});
