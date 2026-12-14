@@ -1,0 +1,3 @@
+# Cycle V61
+
+Genesis V43 question-only router distinguishes punctuation-matched negatives, but neither frozen expert answers mixed-general prompts correctly. Initial fixture excluded multi-clause prompts and failed; corrected fixture and successful rerun preserved. Kronos V16 new held word order: both seeds pass calibration on other wording but one fails held retrieval, accepts 20 wrong supported and 88 unsupported cases. Independent property verification is not independent question interpretation. Neither candidate promoted. Hestia V12 read-only property verification. Integrated V44 confirmation fails. Atlas improves Brier but worsens regret. No production or private memory changes, no authority or ingestion.
