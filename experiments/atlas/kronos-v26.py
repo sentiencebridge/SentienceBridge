@@ -1,0 +1,42 @@
+"""Variable-length text-guided experience comparisons. Labels from bounded Hestia replay."""
+import sys,json,subprocess,torch
+from pathlib import Path
+from torch import nn
+from torch.nn import functional as F
+torch.set_num_threads(2)
+data=json.loads(subprocess.check_output(['node',str(Path(__file__).with_name('kronos-hestia-v26.mjs')),sys.argv[1]],text=True,timeout=120))
+ord=['first','second','third','fourth','fifth','sixth'];props=['color','shape','daylight']
+def rows(split,augment=False):
+ out=[]
+ for i,r in enumerate(data[split]):
+  names=' '.join(ord[j] for j in r['indices']);prop=props[r['property']]
+  q=f'observations {names} compare {prop} across' if split=='held' else (f'compare observations {names} across {prop}' if augment and i%3==0 else f'compare {prop} across {names} observations' if i%2 else f'across {names} observations compare {prop}')
+  out.append((q,r))
+ return out
+train=rows('train');vocab={w:i+2 for i,w in enumerate(sorted({w for q,r in train for w in q.split()}))}
+def pack(rs):
+ t=torch.tensor([[vocab.get(w,1) for w in q.split()]+[0]*(14-len(q.split())) for q,r in rs])
+ x=torch.tensor([r['events'] for q,r in rs]);v=torch.cat([F.one_hot(x[:,:,0],2),F.one_hot(x[:,:,1],6),F.one_hot(x[:,:,2],3),F.one_hot(x[:,:,3],5)],-1).float()
+ lens=torch.tensor([len(r['indices']) for q,r in rs]);idx=torch.tensor([r['indices']+[6]*(5-len(r['indices'])) for q,r in rs]);p=torch.tensor([r['property'] for q,r in rs]);y=torch.tensor([r['relations']+[-100]*(4-len(r['relations']))+[r['endpoint']] for q,r in rs]);return t,v,idx,p,y,lens
+class Net(nn.Module):
+ def __init__(self,pair):
+  super().__init__();self.pair=pair;self.emb=nn.Embedding(len(vocab)+2,32,padding_idx=0);self.text=nn.GRU(32,48,batch_first=True);self.roles=nn.Linear(48,35);self.prop=nn.Linear(48,3);self.length=nn.Linear(48,3);self.events=nn.Sequential(nn.Linear(16,32),nn.Tanh());self.rnn=nn.GRU(35,48,batch_first=True);self.out=nn.Linear(48,5);self.endpoint=nn.Linear(48,5);self.relate=nn.Sequential(nn.Linear(99,48),nn.Tanh(),nn.Linear(48,5))
+ def forward(self,t,x):
+  h=self.text(self.emb(t))[0][torch.arange(len(t)),t.ne(0).sum(1)-1];r=self.roles(h).reshape(-1,5,7);p=self.prop(h);l=self.length(h);a=r.softmax(-1)[:,:,:6];b=p.softmax(-1);u=a@self.events(x);z=self.rnn(torch.cat((u,b[:,None].expand(-1,5,-1)),-1))[0];last=l.argmax(-1)+2
+  if self.pair:
+   def rel(a,c):return self.relate(torch.cat((a,c,c-a,b),1))
+   y=torch.stack([rel(u[:,i],u[:,i+1]) for i in range(4)]+[rel(u[:,0],u[torch.arange(len(t)),last])],1)
+  else:y=torch.cat((self.out(z[:,1:]),self.endpoint(z[torch.arange(len(t)),last])[:,None]),1)
+  return r,p,l,y
+out=Path(sys.argv[2]);out.mkdir(parents=True,exist_ok=True);t,x,ix,p,y,l=pack(train)
+for seed in (25101,25102,25103):
+ for arm in ('pairwise_control','augmented_pairwise'):
+  torch.manual_seed(seed);m=Net(True);t,x,ix,p,y,l=pack(rows('train',arm=='augmented_pairwise'));opt=torch.optim.AdamW(m.parameters(),lr=.003);g=torch.Generator().manual_seed(seed+1)
+  for _ in range(500):
+   ids=torch.randint(len(t),(48,),generator=g);a,b,c,d=m(t[ids],x[ids]);loss=F.cross_entropy(d.reshape(-1,5),y[ids].flatten())+F.cross_entropy(a.reshape(-1,7),ix[ids].flatten())+F.cross_entropy(b,p[ids])+F.cross_entropy(c,l[ids]-3);opt.zero_grad();loss.backward();opt.step()
+  m.eval()
+  with torch.no_grad():
+   for split in ('confirm','held'):
+    a,b,c,d,e,f=pack(rows(split));r,pr,ll,z=m(a,b);ok=(z.argmax(-1)==e)|(e==-100);exact=ok.all(1)&(ll.argmax(-1)==f-3)
+    print(json.dumps(dict(protocol='kronos-v26',seed=seed,arm=arm,split=split,n=len(e),sequence_exact=int(exact.sum()),length_exact=int((ll.argmax(-1)==f-3).sum()),role_exact=int((r.argmax(-1)==c).all(1).sum()),endpoint_exact=int(ok[:,-1].sum()),by_length={str(k):dict(n=int((f==k).sum()),exact=int((exact&(f==k)).sum())) for k in (3,4,5)},updates=500,augmentation=arm=='augmented_pairwise',authority=False,ingestion=False)),flush=True)
+  torch.save(dict(state=m.state_dict(),vocab=vocab),out/f'variable-{seed}-{arm}.pt')
