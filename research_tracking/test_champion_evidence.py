@@ -10,7 +10,7 @@ class ChampionEvidenceTest(unittest.TestCase):
         p=json.loads((here/"genesis-champion.json").read_text())
         champion=p["champion"]
         row=next(r for r in json.loads((here/"cycle-v43.json").read_text()) if r["track"]=="genesis-eden")
-        self.assertEqual(row["source_run"],p["rejected"][-1]["source_run"])
+        self.assertEqual(row["source_run"],next(r["source_run"] for r in p["rejected"] if r["version"]=="V26"))
         self.assertLess(row["metrics"]["new_correct"],champion["new_correct"])
         self.assertEqual(row["metrics"]["retention_correct"],champion["retention_correct"])
         with tempfile.TemporaryDirectory() as tmp:
