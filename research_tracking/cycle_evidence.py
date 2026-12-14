@@ -6,10 +6,12 @@ import json
 import math
 import os
 from pathlib import Path
-from track import TRACKS, VERSION, SHA, METRIC, validate
+from track import TRACKS as LEGACY_TRACKS, VERSION, SHA, METRIC, validate
+# CI evidence now includes Hestia; preserve all historical snapshot schemas.
+TRACKS = LEGACY_TRACKS + ('hestia',)
 
 def validate_snapshot(rows):
-    if not isinstance(rows,list) or len(rows) not in (len(TRACKS)-1,len(TRACKS)):
+    if not isinstance(rows,list) or len(rows) not in (len(LEGACY_TRACKS)-1,len(LEGACY_TRACKS),len(TRACKS)):
         raise ValueError("Expected one reviewed result for each track")
     seen=set()
     for row in rows:
@@ -30,7 +32,7 @@ def validate_snapshot(rows):
         for k,v in row["metrics"].items():
             if not METRIC.fullmatch(k) or k=="ci_success" or type(v) not in (int,float) or abs(v)>1e100 or not math.isfinite(v):
                 raise ValueError("Invalid CI metric")
-    if seen not in (set(TRACKS),set(TRACKS)-{"kronos"}):
+    if seen not in (set(TRACKS),set(LEGACY_TRACKS),set(LEGACY_TRACKS)-{"kronos"}):
         raise ValueError("Incomplete track snapshot")
     return rows
 
