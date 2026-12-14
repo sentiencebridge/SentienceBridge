@@ -1,0 +1,3 @@
+# Cycle V55
+
+Kronos V10 supervised text query encoder with frozen V9 memory reader: perfect joint accuracy on two synthetic template sets shared across seeds; no open-domain or unsupported-question guarantee. Genesis V37 separate narrow clause-memory prototype: retrieval high, generation worse than V36; no promotion. Hestia V6 unparsed question packets. Core V31 initial workflow stale invocation repaired. Atlas Brier improved slightly on all three seeds but regret worsened. Omega accuracy and Brier winners differ. Integrated V38 confirmation failed. App changes are experimental regression coverage and narrow boundaries. No private memory ingestion or authority.
