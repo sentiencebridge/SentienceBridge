@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import './route-plan-v87.test.mjs';import {planRoute} from './route-plan-v84.mjs';import {verifyPlan,continuePlan} from './route-plan-v85.mjs';
+test('route distance and intermediate coordinates cannot be forged',()=>{const a={x:-10,z:-9},b={x:10,z:9},r=planRoute(a,b,3);assert(verifyPlan(a,b,r));assert(!verifyPlan(a,b,{...r,distance:r.distance+1}));assert.equal(continuePlan(a,b,{...r,steps:[{x:999,z:999},...r.steps]},3).status,'invalid')});
