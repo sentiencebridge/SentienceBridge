@@ -1,0 +1,3 @@
+# Cycle V60
+
+Genesis V42 combines frozen V41 balanced LM and V38 copy expert with learned prompt routing; punctuation eligibility alone separates tested classes, so routing benefit not isolated. No unified decoder or promotion. Kronos V15 new studio/garden retrieval, held color-shape compositions, two seeds share episodes; held wording seen at calibration, no unsupported-question audit or full-sentence generation in this track. Seed 2 low property interpretation, zero accepted errors on narrow held split. Hestia V11 replay-verified multidomain records. Integrated V43 failed calibration replication. No production changes, private memory ingestion or authority.
