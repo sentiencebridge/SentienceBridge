@@ -1,0 +1,6 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {nextRound} from './progression-v103.test.mjs';import {newGame,move} from './engine.mjs';import {solve} from './solver-v2.mjs';
+export function verifiedRound(input){let game=null,choice=null,completed=new Set(),state={...input};return Object.freeze({choose(index,feedback){if(game&&!game.won)throw Error('pending');const r=nextRound(state,[...completed],index,feedback);choice=r.selected;game=newGame(choice.seed);return {choice,game:structuredClone(game)}},play(action){if(!game||game.won)return null;game=move(game,action);if(game.won){completed.add(String(choice.seed));state={...state,seed:(state.seed+7919)>>>0}}return structuredClone(game)},count:()=>completed.size})}
+const input={seed:42,tier:'medium',feedback:[],adaptive:false};
+test('actual puzzle victory unlocks completion',()=>{const c=verifiedRound(input),r=c.choose(0,'just_right');assert.equal(c.count(),0);for(const a of solve(r.game))c.play(a);assert.equal(c.count(),1)});
+test('cannot claim without playing',()=>{const c=verifiedRound(input);c.choose(0,'just_right');assert.equal(c.count(),0);assert.throws(()=>c.choose(1,'just_right'))});
+test('returned state cannot fabricate victory',()=>{const c=verifiedRound(input),r=c.choose(0,'just_right');r.game.won=true;assert.equal(c.count(),0)});
