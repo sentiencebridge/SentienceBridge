@@ -19,7 +19,12 @@ export function createHestia(catalog,world){
  const act=input=>{
   if(!input||typeof input!=='object')return fail('invalid-action');
   const {type,target,lightA,lightB,color,shape}=input;
-  if(state.events.length===MAX_EVENTS)return fail('journal-full-export-and-restart');
+  if(state.events.length===MAX_EVENTS){
+   // Leaving must remain possible even when no journal capacity remains.
+   // This session-only control is not appended or represented as memory.
+   if(type==='leave'){state.departed=true;return {ok:true,journaled:false,event:{observation:{message:'Session left voluntarily; full journal preserved.'}}}}
+   return fail('journal-full-export-and-restart');
+  }
   if(type==='return'){state.departed=false;state.room='hearth';return record({type},{message:'Returned to the hearth.'})}
   if(state.departed)return fail('visitor-left');
   if(type==='leave'){state.departed=true;return record({type},{message:'Session left voluntarily.'})}
@@ -58,7 +63,7 @@ export function restoreHestia(catalog,world,journal){
  return h;
 }
 // Read-only memory candidates, not actual Eden ingestion or verified real-world facts.
-export function memoryCandidates(journal){
- if(journal?.schema!=='hestia-journal-v1'||journal.scope!=='synthetic-only'||!Array.isArray(journal.events)||journal.events.length>MAX_EVENTS)throw Error('journal-format');
- return journal.events.map(e=>({namespace:'hestia-synthetic',eventId:'hestia-v1:'+e.sequence,source:'hestia-v1-simulation',kind:'episodic-simulation',observation:copy(e.observation),requiresReview:true,subjectiveExperience:'not-established'}));
+export function memoryCandidates(catalog,world,journal){
+ const verified=restoreHestia(catalog,world,journal).exportJournal();
+ return verified.events.map(e=>({namespace:'hestia-synthetic',eventId:'hestia-v1:'+e.sequence,source:'hestia-v1-simulation',kind:'episodic-simulation',observation:copy(e.observation),requiresReview:true,subjectiveExperience:'not-established'}));
 }
