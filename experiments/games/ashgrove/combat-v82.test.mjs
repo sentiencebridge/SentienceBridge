@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {pursueCrypt,walkable,routeDistance} from './crypt-v73.mjs';
+test('pursuit clears stale waypoint at arrival and reacquires moving target',()=>{const e={x:-10,z:-9},a={x:-9,z:-9};for(let i=0;i<20&&routeDistance(e,a)>0;i++)pursueCrypt(e,a,.1,2);assert.equal(routeDistance(e,a),0);assert.equal(pursueCrypt(e,a,.1,2),false);assert.equal(e.routeWaypoint,null);const b={x:-8,z:-9};assert(pursueCrypt(e,b,.1,2));assert(walkable(e.x,e.z))});
+test('negligible movement invalidates cached route rather than retaining it',()=>{const e={x:-10,z:-9};assert.equal(pursueCrypt(e,{x:-8,z:-9},1e-12,1),false);assert.equal(e.routeWaypoint,null)});

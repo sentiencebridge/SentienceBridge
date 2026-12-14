@@ -37,5 +37,5 @@ export function pursueCrypt(e,p,dt,speed,maxDistance=28){
  }
  const dx=waypoint.x-e.x,dz=waypoint.z-e.z,l=Math.hypot(dx,dz),step=Math.min(l,speed*dt);
  if(!l)return false;const ox=e.x,oz=e.z;moveCrypt(e,e.x+dx/l*step,e.z+dz/l*step);
- return Math.hypot(e.x-ox,e.z-oz)>1e-6;
+ const moved=Math.hypot(e.x-ox,e.z-oz)>1e-6;if(!moved)e.routeWaypoint=null;return moved;
 }
