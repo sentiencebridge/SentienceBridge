@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {boundedReview} from './independent-use-v140.test.mjs';import {digest} from './independent-scoped-v133.test.mjs';
+export function onceReview(scope,epoch,purpose,host,clock,ttl,limit){const q=boundedReview(scope,epoch,purpose,host,clock,ttl,limit),used=new Set();return Object.freeze({revoke:q.revoke,check(id,...args){if(typeof id!=='string'||!id.length||id.length>128||used.has(id))return false;if(!q.check(...args))return false;used.add(id);return true}})}
+const rows=[{scope:'lab',id:'a',parents:[]},{scope:'lab',id:'b',parents:[]}],a=new Map(rows.map(r=>[r.id,digest('lab',1,r)])),args=['lab',1,'review',rows,['a','b'],a,2];
+test('duplicate request ID cannot reuse approval',()=>{const q=onceReview('lab',1,'review',()=>true,()=>0,10,2);assert(q.check('r1',...args));assert(!q.check('r1',...args));assert(q.check('r2',...args));assert(!q.check('r3',...args))});
+test('revocation and wrong purpose remain enforced',()=>{const q=onceReview('lab',1,'review',()=>true,()=>0,10,2);assert(!q.check('r1','lab',1,'export',...args.slice(3)));q.revoke();assert(!q.check('r1',...args))});
