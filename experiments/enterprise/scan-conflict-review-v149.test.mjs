@@ -1,0 +1,6 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';import {scanDigest,boundReplay} from './scan-conflict-review-v148.test.mjs';
+export function commandDigest(commands){if(!Array.isArray(commands)||commands.length>16000)throw Error('commands');return createHash('sha256').update(JSON.stringify(commands.map(c=>{if(!c||!Number.isSafeInteger(c.index)||c.index<0||!Number.isSafeInteger(c.revision)||c.revision<0)throw Error('command');return [c.index,c.revision,scanDigest([c.expected])]}))).digest('hex')}
+export function verifiedReplay(rows,commands,sourcePin,reviewPin){if(commandDigest(commands)!==reviewPin)throw Error('review changed');return boundReplay(rows,commands,sourcePin)}
+const rows=[{product:'P',serial:'001',location:'A'},{product:'P',serial:'001',location:'B'}],cmd=[{index:1,revision:0,expected:rows[1]}];
+test('pinned commands replay',()=>assert.deepEqual(verifiedReplay(rows,cmd,scanDigest(rows),commandDigest(cmd)).rows,[rows[0]]));
+test('different valid removal is rejected by original command pin',()=>assert.throws(()=>verifiedReplay(rows,[{index:0,revision:0,expected:rows[0]}],scanDigest(rows),commandDigest(cmd)),/review changed/));
