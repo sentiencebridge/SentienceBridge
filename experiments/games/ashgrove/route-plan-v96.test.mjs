@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import './route-plan-v95.test.mjs';import {planRoute} from './route-plan-v84.mjs';import {verifyPlan,continuePlan} from './route-plan-v85.mjs';
+test('truncated intermediate route cannot retain original distance proof',()=>{const a={x:-10,z:-9},b={x:10,z:9},p=planRoute(a,b,4);assert(verifyPlan(a,b,p));const bad={...p,steps:p.steps.slice(0,1)};assert(!verifyPlan(a,b,bad));assert.equal(continuePlan(a,b,bad,4).status,'invalid')});
