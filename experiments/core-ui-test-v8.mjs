@@ -22,6 +22,7 @@ try {
  assert.equal(conditioned.language.answer,'alder is now at the tower .');assert.equal(counter.language.answer,'alder is now at the river .');
  await p.fill('#updates',previous);
  const dialogue=await submit('dialogue','dialogue-out');assert.equal(dialogue.answers.length,2);assert.equal(dialogue.answers[0].language.answer,'alder is now at the river .');assert.equal(dialogue.answers[1].language.answer,'alder is now at the tower .');
+ const token=await p.locator('meta[name="local-token"]').getAttribute('content');
  const sessionRequest=async data=>await p.request.post(origin+'/infer',{headers:{Origin:origin,'X-Local-Token':token},data});
  const openA=await sessionRequest({operation:'session_open',subject:'alder',initial:0});const sa=(await openA.json()).session;
  const openB=await sessionRequest({operation:'session_open',subject:'alder',initial:0});const sb=(await openB.json()).session;assert.notEqual(sa,sb);
@@ -37,7 +38,7 @@ try {
  await p.fill('#target',original);assert.deepEqual(await submit('reason','reason-out'),r);
  const forbidden=await p.request.post(origin+'/infer',{headers:{Origin:origin},data:{operation:'eden',initial:0,updates:[]}});
  assert.equal(forbidden.status(),403);
- const token=await p.locator('meta[name="local-token"]').getAttribute('content');
+
  const request={operation:'eden',initial:0,updates:[]};
  for(const headers of [{Origin:'http://example.invalid','X-Local-Token':token},{Origin:origin,'X-Local-Token':'wrong'},{'X-Local-Token':token}]){
   assert.equal((await p.request.post(origin+'/infer',{headers,data:request})).status(),403);
