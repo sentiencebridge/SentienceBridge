@@ -1,0 +1,3 @@
+# Cycle V81
+
+Verified workflow evidence; not comparable benchmarks. G45 harder repeated-update benchmark. V64 initial diagnostic tensor mismatch fixed, attention regressed in aggregate and no promotion. V140 log age bias fixed and linear baseline same fixtures; soft mixing regressed (29,608/38,506). V8 bounded periodic affine discovery. V6 corrects V5 final predictive mixture code, change point nearly tied with fixed discount. V35 actual weight schedule. V117 graphics and gameplay regression pass, physical device untested. V209 simulated missing identity browser test passed. Workbench V73 retained in snapshot until V74 audit. No production or private memory changes.
