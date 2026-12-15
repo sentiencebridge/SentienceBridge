@@ -1,0 +1,29 @@
+name: core-prototype-v70 independent held evaluation
+on:
+  push:
+    branches: ['experiment/neural-core-v21-learned-question-text']
+    paths: ['.github/workflows/core-prototype-v70.yml','experiments/core_question_audit_v70.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-prototype-v21
+          run-id: 49210454637
+          github-token: ${{ github.token }}
+          path: /tmp/core
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          cp experiments/core_question_audit_v70.py /tmp/core/
+          python /tmp/core/core_question_audit_v70.py /tmp/core
