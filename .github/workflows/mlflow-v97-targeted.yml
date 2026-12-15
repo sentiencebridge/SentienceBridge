@@ -1,0 +1,23 @@
+name: MLflow V97 targeted evidence validation
+on:
+  push:
+    branches: ['experiment/workbench-mlflow-v1']
+    paths: ['.github/workflows/mlflow-v97-targeted.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      MLFLOW_ENABLE_TELEMETRY: 'false'
+      PYTHONPATH: research_tracking
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install mlflow==3.18.1
+      - run: python research_tracking/check_cycle_v97.py

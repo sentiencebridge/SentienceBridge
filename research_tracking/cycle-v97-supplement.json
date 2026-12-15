@@ -1,0 +1,252 @@
+{
+  "supplemental_results": [
+    {
+      "track": "genesis-eden",
+      "version": "V82",
+      "source_run": 49635059346,
+      "commit": "a2c9ec4be41fc0afb1643cdf46b0e9440110aac3",
+      "conclusion": "success",
+      "metrics": {
+        "n": 2292,
+        "strong_write_language_to_eden": 1525,
+        "strong_write_eden_to_language": 2292,
+        "strong_write_write_brier": 0.5119482393963278,
+        "strong_write_calibrated_write_brier": 0.41706842049488224,
+        "strong_write_read_brier": 0.0000026893866073016977,
+        "mixed_keys_language_to_eden": 1933,
+        "mixed_keys_eden_to_language": 2292,
+        "mixed_keys_write_brier": 0.18300062244966053,
+        "mixed_keys_calibrated_write_brier": 0.15339331511539211,
+        "mixed_keys_read_brier": 0.0000026756205774374843,
+        "lexical_keys_language_to_eden": 2221,
+        "lexical_keys_eden_to_language": 2292,
+        "lexical_keys_write_brier": 0.030334521163130904,
+        "lexical_keys_calibrated_write_brier": 0.02484101729839049,
+        "lexical_keys_read_brier": 0.0000026286056688235696
+      }
+    },
+    {
+      "track": "genesis-eden",
+      "version": "V82b",
+      "source_run": 49636205948,
+      "commit": "ddfb2a0ac1013fcda3302081fe5d02ba694b4561",
+      "conclusion": "success",
+      "metrics": {
+        "query_n": 576,
+        "query_correct": 274,
+        "query_both": 10,
+        "query_brier": 0.8983745376269022,
+        "explicit_subject_n": 576,
+        "explicit_subject_correct": 552,
+        "explicit_subject_both": 264,
+        "explicit_subject_brier": 0.06489308011562873
+      }
+    },
+    {
+      "track": "genesis-eden",
+      "version": "V82c",
+      "source_run": 49636583673,
+      "commit": "0fece9993d9ce9669146723070e0986c2086d20c",
+      "conclusion": "success",
+      "metrics": {
+        "paired_n": 576,
+        "paired_correct": 552,
+        "paired_both": 264,
+        "paired_brier": 0.064918160943004,
+        "paired_selected": 576,
+        "paired_base_correct": 274,
+        "paired_base_brier": 0.8983745376269022,
+        "extra_n": 576,
+        "extra_correct": 552,
+        "extra_both": 264,
+        "extra_brier": 0.0648655918193981,
+        "extra_selected": 576,
+        "extra_base_correct": 215,
+        "extra_base_brier": 1.1754400134086609
+      }
+    }
+  ],
+  "provenance": {
+    "genesis": {
+      "source_run": 49634849609,
+      "commit": "d1d17a06b021cd12d3050b3d9804621c0115dbbe",
+      "conclusion": "success",
+      "workflow": ".github/workflows/genesis-g64.yml",
+      "branch": "experiment/genesis-g41-independent"
+    },
+    "eden": {
+      "source_run": 49635056023,
+      "commit": "93198143bfe2f297844aeefcbd19be92df6827d9",
+      "conclusion": "success",
+      "workflow": ".github/workflows/eden-v158.yml",
+      "branch": "experiment/eden-v135-independent"
+    },
+    "ge": {
+      "source_run": 49635059346,
+      "commit": "a2c9ec4be41fc0afb1643cdf46b0e9440110aac3",
+      "conclusion": "success",
+      "workflow": ".github/workflows/genesis-eden-v82.yml",
+      "branch": "experiment/genesis-eden-v32-interleaved-memory"
+    },
+    "geb": {
+      "source_run": 49636205948,
+      "commit": "ddfb2a0ac1013fcda3302081fe5d02ba694b4561",
+      "conclusion": "success",
+      "workflow": ".github/workflows/genesis-eden-v82b.yml",
+      "branch": "experiment/genesis-eden-v32-interleaved-memory"
+    },
+    "gec": {
+      "source_run": 49636583673,
+      "commit": "0fece9993d9ce9669146723070e0986c2086d20c",
+      "conclusion": "success",
+      "workflow": ".github/workflows/genesis-eden-v82c.yml",
+      "branch": "experiment/genesis-eden-v32-interleaved-memory"
+    },
+    "ged": {
+      "source_run": 49637234548,
+      "commit": "84352877c37ad5440b54a6cca72c62c73c35f218",
+      "conclusion": "success",
+      "workflow": ".github/workflows/genesis-eden-v82d.yml",
+      "branch": "experiment/genesis-eden-v32-interleaved-memory"
+    },
+    "phi": {
+      "source_run": 49635281807,
+      "commit": "62813f56b1f50af6f7b1027afb794f6564446618",
+      "conclusion": "success",
+      "workflow": ".github/workflows/phi-v26-families.yml",
+      "branch": "experiment/phi-v1-fibonacci"
+    },
+    "omega": {
+      "source_run": 49635441905,
+      "commit": "7d34ba201716c7e9999722f9ec1d55ecff8bd7a6",
+      "conclusion": "success",
+      "workflow": ".github/workflows/omega-v96.yml",
+      "branch": "experiment/omega-v47-conservative-mixture"
+    },
+    "kronos": {
+      "source_run": 49635440498,
+      "commit": "f9725c45d01caa98faa86844e2e2f4a6bfd8ad8f",
+      "conclusion": "success",
+      "workflow": ".github/workflows/kronos-v52.yml",
+      "branch": "Kronos"
+    },
+    "prom": {
+      "source_run": 49635985822,
+      "commit": "417dabca5298ed6d405cc1c5b8f01cf8ffcf4b9e",
+      "conclusion": "success",
+      "workflow": ".github/workflows/prometheus-v75.yml",
+      "branch": "experiment/prometheus-v26-independent-portfolio"
+    },
+    "atlas": {
+      "source_run": 49635980324,
+      "commit": "2a6119f010f1422380bb92b1320a818e8062d18d",
+      "conclusion": "success",
+      "workflow": ".github/workflows/atlas-v81.yml",
+      "branch": "experiment/atlas-v36-integrated-v30-audit"
+    },
+    "integrated": {
+      "source_run": 49635980323,
+      "commit": "2a6119f010f1422380bb92b1320a818e8062d18d",
+      "conclusion": "success",
+      "workflow": ".github/workflows/ethos-atlas-eden-omega-v75.yml",
+      "branch": "experiment/atlas-v36-integrated-v30-audit"
+    },
+    "exchange": {
+      "source_run": 49636003653,
+      "commit": "8cae4a4736fcbd9cf5db9b57971f066cf1e53782",
+      "conclusion": "success",
+      "workflow": ".github/workflows/cognitive-exchange-v23.yml",
+      "branch": "experiment/cognitive-exchange-v1"
+    },
+    "core": {
+      "source_run": 49635990930,
+      "commit": "667e42defb2d0302f4fdf7f85a9a1578e145dfdd",
+      "conclusion": "success",
+      "workflow": ".github/workflows/core-prototype-v71.yml",
+      "branch": "experiment/neural-core-v21-learned-question-text"
+    },
+    "athena": {
+      "source_run": 49636388007,
+      "commit": "1cec58ad93960ef3965037ee56d4b86c02a26d7b",
+      "conclusion": "success",
+      "workflow": ".github/workflows/athena-v225.yml",
+      "branch": "experiment/athena-v177-subscription-fail-closed"
+    },
+    "ash": {
+      "source_run": 49635641453,
+      "commit": "8f56265f2159a574c315b4b7ed121c5585377961",
+      "conclusion": "success",
+      "workflow": ".github/workflows/ashgrove-v133.yml",
+      "branch": "experiment/ashgrove-graphics"
+    },
+    "lab": {
+      "source_run": 49636776642,
+      "commit": "55f673debe227800cdba8a02a4a10f231762f03c",
+      "conclusion": "success",
+      "workflow": ".github/workflows/recurrence-review-v197.yml",
+      "branch": "experiment/cognitive-v149-content-audit"
+    },
+    "garden": {
+      "source_run": 49636772317,
+      "commit": "9815c9d8645f4548cff511dcade44778993b6a39",
+      "conclusion": "success",
+      "workflow": ".github/workflows/pattern-puzzle-v162.yml",
+      "branch": "experiment/signal-garden-v114-round-history-replay"
+    },
+    "home": {
+      "source_run": 49636783364,
+      "commit": "4e57c19c0a939ef3e501fc695f79343e6e346d72",
+      "conclusion": "success",
+      "workflow": ".github/workflows/garden-compare-v47.yml",
+      "branch": "Hestia"
+    },
+    "ethos": {
+      "source_run": 49637078050,
+      "commit": "c13fc619ba363ad90e89f1bb4a5855d1c776be0c",
+      "conclusion": "success",
+      "workflow": ".github/workflows/math-claim-v194.yml",
+      "branch": "experiment/ethos-v146-clock-guard"
+    },
+    "inventory": {
+      "source_run": 49637074655,
+      "commit": "cbf31f33e9be5e5e1b48eac22dfd5a54c8f24003",
+      "conclusion": "success",
+      "workflow": ".github/workflows/inventory-v197.yml",
+      "branch": "experiment/inventory-v148-review-digest"
+    },
+    "bench": {
+      "commit": "33d81714e89d617f8ce64c4f1955a0719a479df0",
+      "source_run": 49628065947,
+      "conclusion": "success",
+      "workflow": ".github/workflows/workbench-v90-regression.yml",
+      "branch": "experiment/workbench-v39-mlflow-pinned-pilot"
+    },
+    "mlprevious": {
+      "commit": "7713062989a784426eec70aa97155c156b3a10e0",
+      "source_run": 49628018519,
+      "conclusion": "success",
+      "workflow": ".github/workflows/mlflow-v96-targeted.yml",
+      "branch": "experiment/workbench-mlflow-v1"
+    }
+  },
+  "production_writes": 0,
+  "promotions": 0,
+  "methods": {
+    "genesis": "Three fits over two parents. Shared synthetic histories. Exact generation and teacher-forced place Brier are different endpoints.",
+    "eden": "Three history seeds, two parents. Presence Brier on 48 keys per synthetic bank. Thresholds calibrated on full banks only.",
+    "bridge": "V82 three-value writes from frozen G45 representations. V82b and V82c use paired questions, with repeated histories across six fits. V82d tests two updates and an unrelated fact. Chronological selection is explicit, with a learned relevance score. 128 generated pairs per fit, shared across fits.",
+    "phi": "A bounded additive recurrence with known modulus. Separate host comparisons use matched confidence controls. No deployment.",
+    "integrated": "Raw protocol label v69 inherited in the V75 output. Identification uses the run path, commit and margin_evaluation field. Confirmation failed.",
+    "atlas": "Balanced replay. Three fits use the same environment. Event metrics use the second half of streams.",
+    "prometheus": "Only 96 cases yield a posterior. Report coverage separately. Evidence partitions can overlap.",
+    "ashgrove": "Browser acceptance on synthetic simulations. No human testing or model training.",
+    "scope": "Synthetic tests only. No overall performance score. Lower Brier is better within a matched target and normalization. No promotions or production changes."
+  },
+  "reading": [
+    "https://aclanthology.org/2021.naacl-main.86/",
+    "https://aclanthology.org/2020.emnlp-main.731/",
+    "https://arxiv.org/abs/1705.08500",
+    "https://proceedings.mlr.press/v70/guo17a.html",
+    "https://arxiv.org/abs/2201.04600"
+  ]
+}

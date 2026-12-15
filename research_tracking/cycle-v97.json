@@ -1,0 +1,340 @@
+[
+  {
+    "track": "genesis",
+    "version": "G64",
+    "source_run": 49634849609,
+    "commit": "d1d17a06b021cd12d3050b3d9804621c0115dbbe",
+    "conclusion": "success",
+    "metrics": {
+      "n": 384,
+      "retention_n": 288,
+      "fits": 3,
+      "retrieval_main": 194,
+      "retrieval_main_brier": 0.7010634560926216,
+      "retrieval_shuffle": 187,
+      "retrieval_shuffle_brier": 0.7081399492829897,
+      "retrieval_retained": 279,
+      "permuted_main": 191,
+      "permuted_main_brier": 0.6601381203563506,
+      "permuted_shuffle": 188,
+      "permuted_shuffle_brier": 0.6622394303094552,
+      "permuted_retained": 279,
+      "contrastive_main": 189,
+      "contrastive_main_brier": 0.6256557865138651,
+      "contrastive_shuffle": 194,
+      "contrastive_shuffle_brier": 0.6376987788717088,
+      "contrastive_retained": 279
+    }
+  },
+  {
+    "track": "eden",
+    "version": "V158",
+    "source_run": 49635056023,
+    "commit": "93198143bfe2f297844aeefcbd19be92df6827d9",
+    "conclusion": "success",
+    "metrics": {
+      "full_present": 9057,
+      "full_absent": 9375,
+      "base_full_correct": 9056,
+      "base_full_false_accept": 0,
+      "base_full_wrong_present": 0,
+      "base_full_absence_brier": 0.00047277557314373553,
+      "sparse_present": 2173,
+      "sparse_absent": 16259,
+      "base_sparse_correct": 2173,
+      "base_sparse_false_accept": 1233,
+      "base_sparse_wrong_present": 0,
+      "base_sparse_absence_brier": 0.13569277773300806,
+      "mixed_full_correct": 9056,
+      "mixed_full_false_accept": 0,
+      "mixed_full_wrong_present": 0,
+      "mixed_full_absence_brier": 0.0005945732797651241,
+      "mixed_sparse_correct": 2173,
+      "mixed_sparse_false_accept": 0,
+      "mixed_sparse_wrong_present": 0,
+      "mixed_sparse_absence_brier": 0.0008821437659207731,
+      "content_full_correct": 9049,
+      "content_full_false_accept": 0,
+      "content_full_wrong_present": 0,
+      "content_full_absence_brier": 0.001222475936325888,
+      "content_sparse_correct": 2173,
+      "content_sparse_false_accept": 0,
+      "content_sparse_wrong_present": 0,
+      "content_sparse_absence_brier": 0.005005986196920276
+    }
+  },
+  {
+    "track": "genesis-eden",
+    "version": "V82d",
+    "source_run": 49637234548,
+    "commit": "84352877c37ad5440b54a6cca72c62c73c35f218",
+    "conclusion": "success",
+    "metrics": {
+      "n": 1536,
+      "present": 768,
+      "absent": 768,
+      "soft_correct": 407,
+      "selected_latest": 768,
+      "answered": 768,
+      "false_accept": 0,
+      "recent_correct": 744
+    }
+  },
+  {
+    "track": "phi",
+    "version": "V26",
+    "source_run": 49635281807,
+    "commit": "62813f56b1f50af6f7b1027afb794f6564446618",
+    "conclusion": "success",
+    "metrics": {
+      "sequences": 320,
+      "exact": 320,
+      "inconsistent_rejected": 320,
+      "plane_n": 512,
+      "plane_clean": 512,
+      "noisy_accepted": 260,
+      "noisy_wrong": 39,
+      "retained_exact": 240,
+      "retained_wrong": 0
+    }
+  },
+  {
+    "track": "omega",
+    "version": "V96",
+    "source_run": 49635441905,
+    "commit": "7d34ba201716c7e9999722f9ec1d55ecff8bd7a6",
+    "conclusion": "success",
+    "metrics": {
+      "n": 4096,
+      "guarded_consensus": 3293,
+      "guarded_consensus_brier": 0.2939433668339255,
+      "prometheus_fused": 3293,
+      "prometheus_fused_brier": 0.28935405443775153,
+      "native_phi": 3283,
+      "native_phi_brier": 0.29368426575694784,
+      "native_control": 3293,
+      "native_control_brier": 0.28871470245132613,
+      "native_used": 2230,
+      "native_wrong": 371,
+      "eden_transport_0_25_exact": 4096,
+      "eden_phi_pinned": 3291,
+      "eden_phi_pinned_brier": 0.29616163510745963
+    }
+  },
+  {
+    "track": "kronos",
+    "version": "V52",
+    "source_run": 49635440498,
+    "commit": "f9725c45d01caa98faa86844e2e2f4a6bfd8ad8f",
+    "conclusion": "success",
+    "metrics": {
+      "n": 900,
+      "used": 114,
+      "wrong": 57,
+      "sequence_exact": 708,
+      "prometheus_brier": 0.1286788322031498,
+      "base_exact": 823,
+      "base_brier": 0.1373752417663733,
+      "native_exact": 825,
+      "native_brier": 0.14146312574545541,
+      "matched_exact": 823,
+      "matched_brier": 0.1388540416955948,
+      "golden_exact": 838,
+      "golden_brier": 0.09925361226002376,
+      "random_exact": 838,
+      "random_brier": 0.09925361226002376,
+      "exact_exact": 838,
+      "exact_brier": 0.09925361226002376
+    }
+  },
+  {
+    "track": "prometheus",
+    "version": "V75",
+    "source_run": 49635985822,
+    "commit": "417dabca5298ed6d405cc1c5b8f01cf8ffcf4b9e",
+    "conclusion": "success",
+    "metrics": {
+      "n": 192,
+      "posterior_n": 96,
+      "guarded_margin_correct": 68,
+      "guarded_margin_accepted": 69,
+      "guarded_dual_correct": 67,
+      "guarded_dual_accepted": 68,
+      "fallback_accepted": 70,
+      "fallback_correct": 69,
+      "posterior_brier": 0.05155148856149427,
+      "shrunken_brier": 0.05078641377320984,
+      "support_brier": 0.04718993402952049
+    }
+  },
+  {
+    "track": "atlas",
+    "version": "V81",
+    "source_run": 49635980324,
+    "commit": "2a6119f010f1422380bb92b1320a818e8062d18d",
+    "conclusion": "success",
+    "metrics": {
+      "brier": 0.23567274709542593,
+      "event_brier": 0.19108720123767853,
+      "binned_event_brier": 0.18163625399271646,
+      "binned_utility": 0.8147597710291544,
+      "fixed_held_utility": 0.8010920683542887,
+      "calibrated_held_utility": 0.8178847829500834,
+      "fits": 3,
+      "held_per_fit": 7936
+    }
+  },
+  {
+    "track": "integrated-reasoning",
+    "version": "V75",
+    "source_run": 49635980323,
+    "commit": "2a6119f010f1422380bb92b1320a818e8062d18d",
+    "conclusion": "success",
+    "metrics": {
+      "n": 4608,
+      "consensus_brier": 0.1080554723739624,
+      "margin_brier": 0.078102707862854,
+      "blend_brier": 0.08624535799026489,
+      "affine_brier": 0.10809053480625153,
+      "frozen_brier": 0.2822076976299286,
+      "confirmed": 0,
+      "authority": 0
+    }
+  },
+  {
+    "track": "cognitive-exchange",
+    "version": "V23",
+    "source_run": 49636003653,
+    "commit": "8cae4a4736fcbd9cf5db9b57971f066cf1e53782",
+    "conclusion": "success",
+    "metrics": {
+      "n": 18432,
+      "average_brier": 0.21733594980098372,
+      "full_gate_brier": 0.21708564773462333,
+      "selected_brier": 0.21733594980098372,
+      "tuned_weight": 0
+    }
+  },
+  {
+    "track": "neural-core",
+    "version": "V71",
+    "source_run": 49635990930,
+    "commit": "667e42defb2d0302f4fdf7f85a9a1578e145dfdd",
+    "conclusion": "success",
+    "metrics": {
+      "order_n": 720,
+      "order_baseline": 554,
+      "order_alignment": 563,
+      "inverted_n": 720,
+      "inverted_baseline": 617,
+      "inverted_alignment": 618,
+      "paraphrase_n": 720,
+      "paraphrase_baseline": 594,
+      "paraphrase_alignment": 599
+    }
+  },
+  {
+    "track": "hestia",
+    "version": "V47",
+    "source_run": 49636783364,
+    "commit": "4e57c19c0a939ef3e501fc695f79343e6e346d72",
+    "conclusion": "success",
+    "metrics": {
+      "tests_passed": 21,
+      "tests_failed": 0,
+      "omission_stable": 1,
+      "median_delta": -0.018900058756523758,
+      "counts": 7
+    }
+  },
+  {
+    "track": "cognitive-lab",
+    "version": "V197",
+    "source_run": 49636776642,
+    "commit": "55f673debe227800cdba8a02a4a10f231762f03c",
+    "conclusion": "success",
+    "metrics": {
+      "tests_passed": 21,
+      "tests_failed": 0
+    }
+  },
+  {
+    "track": "ethos",
+    "version": "V194",
+    "source_run": 49637078050,
+    "commit": "c13fc619ba363ad90e89f1bb4a5855d1c776be0c",
+    "conclusion": "success",
+    "metrics": {
+      "tests_passed": 21,
+      "tests_failed": 0
+    }
+  },
+  {
+    "track": "athena",
+    "version": "V225",
+    "source_run": 49636388007,
+    "commit": "1cec58ad93960ef3965037ee56d4b86c02a26d7b",
+    "conclusion": "success",
+    "metrics": {
+      "tests_passed": 18,
+      "tests_failed": 0,
+      "live_server_test": 0,
+      "revoked_probe_pass": 1,
+      "pagehide_during_signin_pass": 1,
+      "staging_ui_pass": 1
+    }
+  },
+  {
+    "track": "signal-garden",
+    "version": "V162",
+    "source_run": 49636772317,
+    "commit": "9815c9d8645f4548cff511dcade44778993b6a39",
+    "conclusion": "success",
+    "metrics": {
+      "tests_passed": 19,
+      "tests_failed": 0
+    }
+  },
+  {
+    "track": "enterprise-inventory",
+    "version": "V197",
+    "source_run": 49637074655,
+    "commit": "cbf31f33e9be5e5e1b48eac22dfd5a54c8f24003",
+    "conclusion": "success",
+    "metrics": {
+      "tests_passed": 21,
+      "tests_failed": 0,
+      "offline_location_recount_pass": 1
+    }
+  },
+  {
+    "track": "ashgrove",
+    "version": "V133",
+    "source_run": 49635641453,
+    "commit": "8f56265f2159a574c315b4b7ed121c5585377961",
+    "conclusion": "success",
+    "metrics": {
+      "tests_passed": 27,
+      "tests_failed": 0,
+      "live_mana_pass": 1,
+      "mark_switch_pass": 1,
+      "live_warden_damage_pass": 1,
+      "clear_pass": 1,
+      "offline_reload_pass": 1,
+      "garden_episode_pass": 1,
+      "mobile_touch_layout_pass": 1,
+      "combat_pass": 1
+    }
+  },
+  {
+    "track": "workbench",
+    "version": "V90",
+    "source_run": 49628065947,
+    "commit": "33d81714e89d617f8ce64c4f1955a0719a479df0",
+    "conclusion": "success",
+    "metrics": {
+      "reviewed_runtime_pins": 19,
+      "production_writes": 0
+    }
+  }
+]
