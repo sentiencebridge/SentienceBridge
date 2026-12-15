@@ -27,7 +27,7 @@
       "query_n": 49152,
       "present": 14714,
       "hard_correct": 14714,
-      "control_hard_correct": 14704,
+      "control_hard_correct": 14703,
       "address_correct": 14714,
       "control_address_correct": 14699,
       "absent": 34438,
