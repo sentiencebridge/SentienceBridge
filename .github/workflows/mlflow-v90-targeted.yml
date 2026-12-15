@@ -1,0 +1,43 @@
+name: MLflow V90 targeted evidence validation
+on:
+  push:
+    branches: ['experiment/workbench-mlflow-v1']
+    paths: ['.github/workflows/mlflow-v90-targeted.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      MLFLOW_ENABLE_TELEMETRY: 'false'
+      PYTHONPATH: research_tracking
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install mlflow==3.18.1
+      - run: |
+          python - <<'PY'
+          import json,tempfile
+          from pathlib import Path
+          from cycle_evidence import validate_snapshot,import_snapshot
+          rows=validate_snapshot(json.loads(Path('research_tracking/cycle-v90.json').read_text()))
+          by={r['track']:r['metrics'] for r in rows}
+          assert len(by)==19
+          assert by['genesis']['varied_updates']>by['genesis']['control']
+          assert by['eden']['noise_trained_robust_correct']>by['eden']['clean_trained_robust_correct'] and by['eden']['noise_trained_robust_false_accept']==0
+          assert by['eden']['clean_calibration_candidate_false_accept']>by['eden']['clean_calibration_control_false_accept']
+          assert by['genesis-eden']['candidate_write']==by['genesis-eden']['control_write'] and by['genesis-eden']['brier_improved']==5
+          assert by['phi']['family_exact']==768 and by['phi']['sextic_rejected']==96 and by['phi']['wrong_accepted']==0
+          assert by['kronos']['endpoint_emphasis_exact']>by['kronos']['control_exact'] and by['kronos']['accuracy_seeds_regressed']==1
+          assert by['integrated-reasoning']['confirmed']==0
+          assert by['ashgrove']['live_mana_feedback_pass']==1
+          with tempfile.TemporaryDirectory() as tmp:
+              ids=import_snapshot(rows,tmp)
+              assert len(set(ids))==19 and ids==import_snapshot(rows,tmp)
+          print(json.dumps({'protocol':'mlflow-v90','imported':19,'idempotent':True}))
+          PY
