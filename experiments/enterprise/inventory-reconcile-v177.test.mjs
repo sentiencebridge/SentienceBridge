@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {reconcile,exportReconciliation} from './inventory-reconcile-v177.mjs';
+const head='product,serial,location\n',a=head+'P,001,A\nP,002,A\nP,003,B\nP,005,B\nP,005,C\n',b=head+'P,001,B\nP,002,A\nP,004,C\nP,005,B\n';
+test('exact keys, mismatches, missing, unexpected and ambiguous duplicate',()=>{const r=reconcile(a,b);assert.deepEqual(r.issues.map(x=>x.issue),['location mismatch','missing count','ambiguous duplicate','unexpected count']);assert.equal(r.issues[0].serial,'001');assert(!r.applied&&!r.authority);assert.match(exportReconciliation(r,a,b),/missing count/);assert.throws(()=>exportReconciliation(r,a,b+' '));assert.throws(()=>exportReconciliation(r,a+' ',b))});

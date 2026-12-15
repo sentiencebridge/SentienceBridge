@@ -1,0 +1,32 @@
+name: Enterprise Inventory V177 expected versus counted reconciliation
+on:
+  push:
+    branches: ['experiment/inventory-v148-review-digest']
+    paths: ['experiments/enterprise/*v177*','.github/workflows/inventory-v177.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test experiments/enterprise/inventory-reconcile-v177.test.mjs experiments/enterprise/inventory-review-v176.test.mjs experiments/enterprise/scan-conflict-review-v175.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python experiments/enterprise/test_inventory_review_v176.py
+      - run: python experiments/enterprise/test_inventory_reconcile_v177.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inventory-v177-local-prototype
+          path: |
+            experiments/enterprise/inventory-reconcile-v177.html
+            experiments/enterprise/inventory-reconcile-v177.mjs
+            experiments/enterprise/inventory-review-v176.html
+            experiments/enterprise/inventory-review-v176.mjs
+          retention-days: 30
