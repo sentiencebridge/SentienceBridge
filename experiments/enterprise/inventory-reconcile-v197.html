@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Inventory reconciliation V197</title><style>body{max-width:960px;margin:24px auto;padding:16px;font:16px system-ui;color:#223344}textarea{width:100%;min-height:130px;box-sizing:border-box}button{padding:10px;margin:8px 0}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px;border-bottom:1px solid #ddd}section{overflow:auto}.recount{padding:14px;border-radius:10px;background:#f0f7f5;border:1px solid #c4ded7}
+h2{font-size:18px;margin:12px 0}input,button{font:inherit;border:1px solid #687f82;border-radius:6px;padding:11px}
+button:enabled{background:#15594d;color:white}input{max-width:85%}li{padding:7px 0}textarea{padding:12px;border-radius:6px}
+</style><h1>Expected vs. counted inventory</h1><p>Read-only local comparison. Synthetic records only for this experimental prototype. Product and serial form the exact matching key.</p><label for="expected">Expected CSV</label><textarea id="expected">product,serial,location
+DEMO,001,A01
+DEMO,002,A01
+DEMO,003,C01</textarea><label for="counted">Counted CSV</label><textarea id="counted">product,serial,location
+DEMO,001,B02
+DEMO,002,A01
+DEMO,004,C01</textarea><button id="review">Compare records</button> <button id="download" disabled>Export full review</button><p id="status" role="status">Ready.</p><section class="recount"><h2>Recount by location</h2><label for="location">Scan or type the exact location</label>
+<div><input id="location" placeholder="A01" maxlength="120" autocapitalize="characters" autocomplete="off"> <button id="find" disabled>Check location</button></div>
+<p role="status" id="recount-note"></p><ul id="recount-list"></ul></section><h2>Full review</h2><section><table><thead><tr><th>Product</th><th>Serial</th><th>Expected</th><th>Counted</th><th>Issue</th></tr></thead><tbody id="results"></tbody></table></section><script type="module">import {mountRecount} from './inventory-reconcile-v197.mjs';mountRecount(document)</script></html>

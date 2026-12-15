@@ -1,0 +1,23 @@
+name: inventory-v197 detached integrity audit
+on:
+  push:
+    branches: ['experiment/inventory-v148-review-digest']
+    paths: ['experiments/enterprise/inventory-reconcile-v197.html','experiments/enterprise/inventory-reconcile-v197.mjs','experiments/enterprise/inventory-reconcile-v183.mjs','experiments/enterprise/inventory-reconcile-v197.test.mjs','.github/workflows/inventory-v197.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test experiments/enterprise/inventory-reconcile-v197.test.mjs experiments/enterprise/inventory-reconcile-v177.test.mjs
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python experiments/enterprise/test_location_v197.py
