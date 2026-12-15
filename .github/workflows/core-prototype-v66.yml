@@ -26,4 +26,4 @@ jobs:
       - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
       - run: |
           cp experiments/core_question_audit_v66.py /tmp/core/
-          python /tmp/core/core_question_audit_v65.py /tmp/core
+          python /tmp/core/core_question_audit_v66.py /tmp/core
