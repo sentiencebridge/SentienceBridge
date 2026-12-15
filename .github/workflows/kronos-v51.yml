@@ -1,0 +1,65 @@
+name: kronos-v51 native replication and recurrence task
+on:
+  push:
+    branches: ['Kronos']
+    paths: ['experiments/atlas/kronos-v51.py','experiments/atlas/kronos-hestia-v48.mjs','.github/workflows/kronos-v51.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 58c41525efa7b0e430c84e38ab46731178cd3a38
+          path: hestia-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: a8dc40885373145a899efacee87052a9a20cc2b9
+          path: prometheus-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2f78597a85bda6b236d44e9dd13bc8f38d32ae15
+          path: integration-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 444e306f154353913e6c5a1e40f012aed13cbbdd
+          path: phi-source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: node --test hestia-source/experiments/hestia/experience-v12.test.mjs hestia-source/experiments/hestia/experience-v15.test.mjs hestia-source/experiments/hestia/experience-v16.test.mjs hestia-source/experiments/hestia/experience-v17.test.mjs hestia-source/experiments/hestia/experience-v18.test.mjs hestia-source/experiments/hestia/experience-v19.test.mjs hestia-source/experiments/hestia/experience-v20.test.mjs hestia-source/experiments/hestia/experience-v21.test.mjs hestia-source/experiments/hestia/experience-v22.test.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: eden-v39c-checkpoints
+          run-id: 49094058501
+          github-token: ${{ github.token }}
+          path: /tmp/eden
+      - uses: actions/download-artifact@v4
+        with:
+          name: eden-v130-consolidation
+          run-id: 49172977639
+          github-token: ${{ github.token }}
+          path: /tmp/v130
+      - uses: actions/download-artifact@v4
+        with:
+          name: eden-v133-consolidation
+          run-id: 49175238120
+          github-token: ${{ github.token }}
+          path: /tmp/v133
+      - run: node experiments/host-recurrence-v1.cjs ./../phi-source/experiments/phi/phi_v20_solver.cjs kronos
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python experiments/atlas/kronos-v51.py hestia-source /tmp/kronos-v51
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kronos-v51-report
+          path: /tmp/kronos-v51
+          retention-days: 30
