@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {reviewRecurrence} from './recurrence-review-v178.mjs';
+const rows=(offset)=>Array.from({length:3},(_,i)=>({id:String(offset+i),values:[offset+i,offset+i+1,2*offset+2*i+1,3*offset+3*i+2]}));
+test('disjoint support, no unsupported training evidence',()=>{const a=rows(1),b=rows(10);assert.equal(reviewRecurrence([1,1,0],a,b).status,'review-supported');assert.equal(reviewRecurrence([1,1,0],[{...a[0],values:[1,2,4,6]},...a.slice(1)],b),null);assert.equal(reviewRecurrence([1,1,0],a,[b[0],{...b[0],id:'unique'},b[2]]),null);assert.equal(reviewRecurrence([1,1,0],a,b).authority,false)});
