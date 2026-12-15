@@ -1,0 +1,35 @@
+"""Capture real rendered game graphics, independently of combat outcome."""
+from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+from threading import Thread
+from functools import partial
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+root=Path(__file__).parent
+out=root/'graphics-v112';out.mkdir(exist_ok=True)
+class Quiet(SimpleHTTPRequestHandler):
+ def log_message(self,*args): pass
+server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(root/'dist')));Thread(target=server.serve_forever,daemon=True).start()
+try:
+ with sync_playwright() as pw:
+  browser=pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+  page=browser.new_page(viewport={'width':1200,'height':900},device_scale_factor=1)
+  page.goto(f'http://127.0.0.1:{server.server_port}/index.html')
+  expect(page.locator('#boss')).to_be_enabled(timeout=45000)
+  page.locator('#view canvas').wait_for()
+  page.wait_for_timeout(250)
+  print('GROVE_RENDER_METRICS',page.locator('#view').get_attribute('data-draw-calls'),page.locator('#view').get_attribute('data-triangles'),flush=True)
+  page.locator('#view').screenshot(path=str(out/'grove.png'))
+  page.screenshot(path=str(out/'interface.png'))
+  page.locator('#crypt').click()
+  expect(page.locator('#crypt-map')).to_have_attribute('data-active','true')
+  expect(page.locator('#view')).to_have_attribute('data-outdoor-visible','false',timeout=15000)
+  print('CRYPT_RENDER_METRICS',page.locator('#view').get_attribute('data-draw-calls'),page.locator('#view').get_attribute('data-triangles'),flush=True)
+  page.locator('#view').screenshot(path=str(out/'crypt.png'))
+  page.locator('#exit-duel').click()
+  page.locator('#boss').click()
+  expect(page.locator('#boss-status')).to_contain_text('Thorn Warden')
+  page.wait_for_timeout(300)
+  page.locator('#view').screenshot(path=str(out/'warden.png'))
+  print('ASHGROVE_GRAPHICS_V112 '+','.join(x.name for x in out.glob('*.png')),flush=True)
+  browser.close()
+finally:server.shutdown()
