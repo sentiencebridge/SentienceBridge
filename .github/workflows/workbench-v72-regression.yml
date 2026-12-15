@@ -1,0 +1,24 @@
+name: Workbench V72 verified runtime evidence reconciliation
+on:
+  push:
+    branches: ['experiment/workbench-v39-mlflow-pinned-pilot']
+    paths: ['.github/workflows/workbench-v72-regression.yml','experiments/prototype-workbench/check-v72.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b17bea3d390a67cd950ac3a02f4fe219acf36a60
+          path: audit/tracking
+          persist-credentials: false
+      - run: python3 experiments/prototype-workbench/check-v72.py
+        env:
+          GH_TOKEN: ${{ github.token }}
