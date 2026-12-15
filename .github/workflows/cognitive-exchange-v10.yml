@@ -1,0 +1,18 @@
+name: Cognitive Exchange V10 changepoint and V9 pilot replay
+on:
+  push:
+    branches: ['experiment/cognitive-exchange-v1']
+    paths: ['.github/workflows/cognitive-exchange-v10.yml','experiments/cognitive-exchange/v9-gate-pilot.cjs','experiments/cognitive-exchange/v10-changepoint.cjs']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          node experiments/cognitive-exchange/v9-gate-pilot.cjs
+          node experiments/cognitive-exchange/v10-changepoint.cjs
