@@ -1,0 +1,16 @@
+name: inventory-v194 detached integrity audit
+on:
+  push:
+    branches: ['experiment/inventory-v148-review-digest']
+    paths: ['experiments/enterprise/inventory-reconcile-v183.mjs','experiments/enterprise/inventory-reconcile-v194.test.mjs','.github/workflows/inventory-v194.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test experiments/enterprise/inventory-reconcile-v194.test.mjs experiments/enterprise/inventory-reconcile-v177.test.mjs
