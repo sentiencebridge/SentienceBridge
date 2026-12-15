@@ -1,0 +1,111 @@
+{
+  "protocol": "selective-integration-cycle-v1",
+  "registry_commit": "5b313000d8aeade39f2e23f225304af694f287fb",
+  "production_writes": 0,
+  "promotions": 0,
+  "results": [
+    {
+      "track": "omega",
+      "version": "V91",
+      "run": 49615980844,
+      "commit": "6e8a0712a96ab662519027c24e91365c357d0200",
+      "n": 4096,
+      "base_brier": 0.2909209773087582,
+      "fused_brier": 0.2863672657211964,
+      "gate_used": 1874,
+      "regressed_conditions": 1
+    },
+    {
+      "track": "kronos",
+      "version": "V47",
+      "run": 49616221048,
+      "commit": "a7e29d1dfbfa5b05a54d7f8e120e98cb71c7bed2",
+      "failed_attempt": 49615994675,
+      "n": 900,
+      "base_brier": 0.06114606931805611,
+      "fused_brier": 0.05550852045416832,
+      "base_exact": 867,
+      "fused_exact": 867,
+      "improved_seeds": 3
+    },
+    {
+      "track": "genesis",
+      "version": "G59",
+      "run": 49616135040,
+      "commit": "55200d9fae7f511e83f7223f9b6b4f23d7b3cc80",
+      "n": 384,
+      "plain_exact": 180,
+      "retrieval_exact": 192,
+      "retrieval_brier": 0.6766860708300252,
+      "calibrated_retrieval_brier": 0.6394326501904288,
+      "calibrated_plain_brier": 0.633850542944856,
+      "calibrated_pooled_brier": 0.6313069523748709,
+      "retention": 279,
+      "retention_n": 288,
+      "caveat": "disjoint rows not guaranteed disjoint history pairs; teacher-forced place probabilities"
+    },
+    {
+      "track": "eden",
+      "version": "V153",
+      "run": 49616130375,
+      "commit": "b3b546dc779b4f0c2b0943a1a1d251e9459e4202",
+      "n": 4608,
+      "additive_exact": 2803,
+      "nonlinear_exact": 2794,
+      "additive_brier": 0.5340906282265981,
+      "nonlinear_brier": 0.5739913086096445,
+      "episodic_correct": 9060,
+      "episodic_present": 9060,
+      "absent": 9372,
+      "false_accept": 0
+    },
+    {
+      "track": "genesis-eden",
+      "version": "V77",
+      "run": 49616297642,
+      "commit": "255e4e9533f86418d72ea49a9ff7ef2f161e7b7d",
+      "n": 2295,
+      "write_exact": 1498,
+      "read_exact": 2295,
+      "base_write_brier": 0.49950270851453143,
+      "calibrated_write_brier": 0.42695388197898865,
+      "base_read_brier": 0.0000024041285087150754,
+      "calibrated_read_brier": 2.3012061885670693e-8
+    },
+    {
+      "track": "phi",
+      "version": "V21",
+      "run": 49616140798,
+      "commit": "e93a747480f64f6c17c451195808d7b23155ad4a",
+      "supported": 192,
+      "correct": 192,
+      "legacy_correct": 160,
+      "unsupported": 48,
+      "unsupported_rejected": 48
+    },
+    {
+      "track": "prometheus",
+      "version": "V70",
+      "run": 49616304531,
+      "commit": "ac0416e504557b6c979eb713f753381aae70cf87",
+      "n": 192,
+      "posterior_n": 98,
+      "base_brier": 0.005669497284638225,
+      "shrunken_brier": 0.0062351632410839785,
+      "accepted": 96,
+      "correct": 96
+    }
+  ],
+  "pending_at_snapshot": [
+    {
+      "host": "omega",
+      "run": 49616736281,
+      "commit": "6fe9360967c7a89a761da1d027c49e9fd3464103"
+    },
+    {
+      "host": "kronos",
+      "run": 49616744085,
+      "commit": "7fc219ee9f231146d2f9ee0b554ddb25d59c76f2"
+    }
+  ]
+}
