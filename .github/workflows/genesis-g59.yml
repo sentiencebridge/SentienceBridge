@@ -1,0 +1,37 @@
+name: Genesis G59 independently calibrated neural retrieval
+on:
+  push:
+    branches: ['experiment/genesis-g41-independent']
+    paths: ['.github/workflows/genesis-g59.yml', 'genesis/generative_g59.py']
+concurrency:
+  group: genesis-g59
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-g45-paired-state
+          run-id: 49544811361
+          github-token: ${{ github.token }}
+          path: /tmp/g45
+      - run: python -m py_compile genesis/generative_g59.py
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python genesis/generative_g59.py /tmp/g45 /tmp/g59
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-g59-paired-state
+          path: /tmp/g59
+          retention-days: 30
