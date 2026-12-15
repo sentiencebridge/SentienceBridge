@@ -1,0 +1,114 @@
+name: Workbench V66 verified partial-cycle evidence
+on:
+  push:
+    branches: ['experiment/workbench-v39-mlflow-pinned-pilot']
+    paths: ['.github/workflows/workbench-v66-regression.yml','experiments/prototype-workbench/check-fifteen-v66.py']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node experiments/prototype-workbench/check-wiring.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 21886414613d1cdee77c58dceccffc5b2bcceb40
+          path: cognitive
+          persist-credentials: false
+      - run: node --test cognitive/experiments/scenario-revision-runtime-v175.test.mjs cognitive/experiments/scenario-revision-calibration-v144.test.mjs cognitive/experiments/scenario-revision-verified-restore-v130.test.mjs cognitive/experiments/scenario-revision-log-v128.test.mjs cognitive/experiments/scenario-noisy-v124.test.mjs cognitive/experiments/scenario-information-v123.test.mjs cognitive/experiments/scenario-repair-v122.test.mjs cognitive/experiments/scenario-sequence-v121.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: b43bc8092d5c045e55939f0ac1849ddd06af8713
+          path: ethos
+          persist-credentials: false
+      - run: node --test ethos/experiments/ethos/episodic-envelope-v172.test.mjs ethos/experiments/ethos/independent-once-v141.test.mjs ethos/experiments/ethos/independent-approved-v132.test.mjs ethos/experiments/ethos/audit-quorum-safe-clock-v131.test.mjs ethos/experiments/ethos/audit-quorum-positive-v127.test.mjs ethos/experiments/ethos/approval-ledger-v118.test.mjs ethos/experiments/ethos/replay-boundary-v116.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 5e6f6b4619958607bf0a39550dc6c8cbaac4432b
+          path: inventory
+          persist-credentials: false
+      - run: node --test inventory/experiments/enterprise/scan-finalize-v141.test.mjs inventory/experiments/enterprise/scan-conflict-review-v174.test.mjs inventory/experiments/enterprise/scan-conflict-review-v143.test.mjs inventory/experiments/enterprise/scan-export-v137.test.mjs inventory/experiments/enterprise/recount-review-monotonic-v133.test.mjs inventory/experiments/enterprise/recount-review-expiry-v131.test.mjs inventory/experiments/enterprise/recount-digest-ledger-v127.test.mjs inventory/experiments/enterprise/recount-session-replay-v124.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: fb154aeb96e47d25fa8463b6ea2ca6b1bd5f6aeb
+          path: signal
+          persist-credentials: false
+      - run: node --test signal/experiments/games/signal-garden/progression-v140.test.mjs signal/experiments/games/signal-garden/progression-v109.test.mjs signal/experiments/games/signal-garden/progression-v104.test.mjs signal/experiments/games/signal-garden/recovery-monotonic-v99.test.mjs signal/experiments/games/signal-garden/checkpoint-replay-v89.test.mjs signal/experiments/games/signal-garden/session-disposal-v86.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 0f8c6cd5f6d9142b7fc83b3e52b06e9f89c3deea
+          path: athena
+          persist-credentials: false
+      - run: node --test athena/integration/owner-transport-v168.test.mjs athena/integration/voice-controls-v166.test.mjs athena/integration/conversational-voice-v165.test.mjs athena/integration/local-speech-v164.test.mjs athena/integration/owner-voice-v163.test.mjs athena/integration/owner-voice-v162.test.mjs athena/integration/owner-voice-v161.test.mjs athena/integration/owner-voice-v160.test.mjs athena/integration/voice-*.test.mjs athena/integration/local-pack-v187.test.mjs athena/integration/local-pack-v188.test.mjs athena/integration/local-pack-v189.test.mjs athena/integration/local-pack-v190.test.mjs athena/integration/local-pack-v191.test.mjs athena/integration/local-pack-v192.test.mjs athena/integration/local-pack-v193.test.mjs athena/integration/local-pack-v194.test.mjs athena/integration/local-pack-v195.test.mjs athena/integration/local-pack-v196.test.mjs athena/integration/athena-private-session-v198.test.mjs athena/integration/athena-staging-v203.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 3369ba52ede0390a783b00b1ec3ab94d596d8775
+          path: ashgrove
+          persist-credentials: false
+      - run: node --test ashgrove/experiments/games/ashgrove/expedition-choice-v68.test.mjs ashgrove/experiments/games/ashgrove/combat-v69.test.mjs ashgrove/experiments/games/ashgrove/combat-v70.test.mjs ashgrove/experiments/games/ashgrove/combat-v71.test.mjs ashgrove/experiments/games/ashgrove/combat-v72.test.mjs ashgrove/experiments/games/ashgrove/combat-v73.test.mjs ashgrove/experiments/games/ashgrove/combat-v74.test.mjs ashgrove/experiments/games/ashgrove/combat-v75.test.mjs ashgrove/experiments/games/ashgrove/combat-v76.test.mjs ashgrove/experiments/games/ashgrove/combat-v77.test.mjs ashgrove/experiments/games/ashgrove/combat-v82.test.mjs ashgrove/experiments/games/ashgrove/combat-v83.test.mjs ashgrove/experiments/games/ashgrove/route-plan-v84.test.mjs ashgrove/experiments/games/ashgrove/route-plan-v85.test.mjs ashgrove/experiments/games/ashgrove/mira-episodic-v104.test.mjs ashgrove/experiments/games/ashgrove/relationship-v57.test.mjs ashgrove/experiments/games/ashgrove/campaign-v56.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: e5cd7bed8eb9fd82628f525b638a350c90827361
+          path: memory
+          persist-credentials: false
+      - run: python3 -m py_compile memory/experiments/core_question_audit_v49.py
+      - uses: actions/checkout@v4
+        with:
+          ref: fe2ac8edd265b3b1894db689e4f80067bf9784c5
+          path: search
+          persist-credentials: false
+      - run: python3 -m py_compile search/experiments/prometheus/runtime-v52-audit.py search/experiments/prometheus/runtime-v31.py
+      - uses: actions/checkout@v4
+        with:
+          ref: 9711e44348b3d0fced8fe9993087ed8e79303dc2
+          path: omega
+          persist-credentials: false
+      - run: python3 -m py_compile omega/experiments/omega-v4/v73-reliability.py
+      - uses: actions/checkout@v4
+        with:
+          ref: f00338d3ea0eaf64eb22bf1dc1c1a9c5fc315180
+          path: atlas
+          persist-credentials: false
+      - run: python3 -m py_compile atlas/experiments/atlas/world-model-v61.py
+      - uses: actions/checkout@v4
+        with:
+          ref: f00338d3ea0eaf64eb22bf1dc1c1a9c5fc315180
+          path: integrated
+          persist-credentials: false
+      - run: python3 -m py_compile integrated/experiments/atlas/ethos-atlas-eden-omega-v55.py
+      - uses: actions/checkout@v4
+        with:
+          ref: 6da86166281a17506562734a5f4de9644300a263
+          path: language
+          persist-credentials: false
+      - run: python3 -m py_compile language/experiments/genesis-eden-v55.py language/experiments/genesis-eden-v55-integration.py
+      - uses: actions/checkout@v4
+        with:
+          ref: ecb25f430e832e852e55357c04b6d8ea6f4029ea
+          path: tracking
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 7769e67a24f9ba0450441f8be80c30d647b3eaaf
+          path: kronos
+          persist-credentials: false
+      - run: python3 -m py_compile kronos/experiments/atlas/kronos-v28.py
+      - uses: actions/checkout@v4
+        with:
+          ref: 40bdc11975026f1cbc1eb20b6d3a4f6d45727064
+          path: hestia
+          persist-credentials: false
+      - run: node --test hestia/experiments/hestia/runtime.test.mjs hestia/experiments/hestia/experience-v2.test.mjs hestia/experiments/hestia/experience-v3.test.mjs hestia/experiments/hestia/experience-v4.test.mjs hestia/experiments/hestia/experience-v5.test.mjs hestia/experiments/hestia/experience-v6.test.mjs hestia/experiments/hestia/experience-v7.test.mjs hestia/experiments/hestia/experience-v8.test.mjs hestia/experiments/hestia/experience-v9.test.mjs hestia/experiments/hestia/experience-v10.test.mjs hestia/experiments/hestia/experience-v11.test.mjs hestia/experiments/hestia/experience-v12.test.mjs hestia/experiments/hestia/experience-v13.test.mjs hestia/experiments/hestia/experience-v14.test.mjs hestia/experiments/hestia/experience-v15.test.mjs hestia/experiments/hestia/experience-v16.test.mjs hestia/experiments/hestia/experience-v17.test.mjs hestia/experiments/hestia/experience-v18.test.mjs hestia/experiments/hestia/experience-v19.test.mjs hestia/experiments/hestia/experience-v20.test.mjs hestia/experiments/hestia/experience-v21.test.mjs hestia/experiments/hestia/experience-v22.test.mjs hestia/experiments/hestia/experience-v23.test.mjs hestia/experiments/hestia/experience-v24.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'mlflow==3.18.1'
+      - run: |
+          python experiments/prototype-workbench/check-fifteen-v66.py tracking/research_tracking
+          python tracking/research_tracking/replay_history.py --directory /tmp/sb-workbench-v66 tracking/research_tracking/cycle-v{34..73}.json
+        env:
+          MLFLOW_ENABLE_TELEMETRY: 'false'
