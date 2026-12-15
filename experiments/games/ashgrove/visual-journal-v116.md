@@ -1,0 +1,1 @@
+V115 run 49540229394: second attack rejected at cooldown 1.5333 despite DOM readiness. V116 updates readiness synchronously after strike and requires fresh simulation time. No engine balance, neural or production changes. Acceptance remains conditional on actual browser results.
