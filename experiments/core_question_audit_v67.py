@@ -194,7 +194,7 @@ for seed in (1472101,1472102):
    assert q not in sum(train_forms,())
    pred=infer(q);y=torch.tensor([target(k,intent) for k in ys]);correct+=int((pred==y).all(1).sum());n+=len(ys)
  print("CORE_V67_NEW_PARAPHRASE "+json.dumps(dict(seed=seed,n=n,exact=correct)),flush=True)
- groups=(("the occupied territories count","how many localities do they occupy"),("do they occupy one region","one district do they all share"))
+ groups=(("the territories occupied by them count","localities occupied how many"),("one region occupied by everyone","a single district do they share"))
  n=correct=0
  for intent,questions in enumerate(groups):
   for q in questions:
