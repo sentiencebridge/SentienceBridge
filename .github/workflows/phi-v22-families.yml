@@ -1,0 +1,16 @@
+name: phi-v22-families selective integration cycle
+on:
+  push:
+    branches: ['experiment/phi-v1-fibonacci']
+    paths: ['.github/workflows/phi-v22-families.yml','experiments/phi/phi_v22_families.cjs']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node experiments/phi/phi_v22_families.cjs
