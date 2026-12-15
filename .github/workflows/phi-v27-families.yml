@@ -1,0 +1,17 @@
+name: phi-v27-families bounded independent evaluation
+on:
+  push:
+    branches: ['experiment/phi-v1-fibonacci']
+    paths: ['.github/workflows/phi-v27-families.yml','experiments/phi/phi_v27_native.py']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python experiments/phi/phi_v27_native.py
+      - run: node experiments/phi/phi_v25_families.cjs
