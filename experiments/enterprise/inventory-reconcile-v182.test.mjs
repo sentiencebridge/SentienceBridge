@@ -1,0 +1,9 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {reconcile,exportReconciliation,summary,lookupDiscrepancies} from './inventory-reconcile-v182.mjs';
+const head='product,serial,location\n',a=head+'P,001,A\nP,002,A\n',b=head+'P,001,B\nP,003,C\n';
+test('read-only export independently checks discrepancy receipt',()=>{const r=reconcile(a,b);assert.equal(r.issues.length,3);assert.match(exportReconciliation(r,a,b),/location mismatch/);assert.throws(()=>exportReconciliation({...r,issues:[]},a,b));assert.throws(()=>exportReconciliation({...r,expectedN:0},a,b));assert.throws(()=>exportReconciliation(r,a,b+' '));assert.equal(r.authority,false);assert.throws(()=>exportReconciliation({...r,authority:undefined},a,b));assert.throws(()=>exportReconciliation({...r,applied:0},a,b));assert.throws(()=>exportReconciliation({...r,applied:true},a,b))});
+
+test('verified summary separates missing, unexpected and misplaced inventory',()=>{const r=reconcile(a,b);assert.deepEqual(summary(r,a,b),{expected:2,counted:2,discrepancies:3,categories:{'ambiguous duplicate':0,'unexpected count':1,'missing count':1,'location mismatch':1},authority:false,applied:false});assert.throws(()=>summary({...r,issues:[]},a,b));assert.throws(()=>summary(r,a,b+' '))});
+
+test('ambiguous duplicate gets one distinct issue rather than an automatic resolution',()=>{const c=head+'P,001,A\nP,001,B\nP,002,A\n';const r=reconcile(c,b);assert.equal(summary(r,c,b).categories['ambiguous duplicate'],1);assert.equal(summary(r,c,b).applied,false)});
+
+test('exact scanned serial lookup preserves leading zeros and invalidates stale receipts',()=>{const r=reconcile(a,b);assert.equal(lookupDiscrepancies(r,a,b,'001').issues[0].issue,'location mismatch');assert.equal(lookupDiscrepancies(r,a,b,'1').issues.length,0);assert.equal(lookupDiscrepancies(r,a,b,'P').issues.length,3);assert.equal(lookupDiscrepancies(r,a,b,' '),null);assert.throws(()=>lookupDiscrepancies(r,a,b+' ','001'))});
