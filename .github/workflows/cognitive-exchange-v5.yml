@@ -1,0 +1,17 @@
+name: Cognitive Exchange V5 recency weighted predictive selection
+on:
+  push:
+    branches: ['experiment/cognitive-exchange-v1']
+    paths: ['experiments/cognitive-exchange/v5.cjs','.github/workflows/cognitive-exchange-v5.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: node experiments/cognitive-exchange/v3.cjs
+      - run: node experiments/cognitive-exchange/v5.cjs
