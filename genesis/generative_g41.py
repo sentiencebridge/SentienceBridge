@@ -138,7 +138,7 @@ for seed in (14701,14702):
    variable_answers[name]=dict(correct=correct,n=n)
   results[mode]['variable_answers']=variable_answers
  # Independent G41: held pair and new two-update rollout audit, frozen model/router.
- extra_groups=[g for g in groups if g[:4] not in seen and g not in previous and g not in fresh_groups][2400:2464]
+ extra_groups=[g for g in groups if g[:4] not in seen and g not in previous and g not in fresh_groups][1920:1984]
  assert len(extra_groups)==64
  new_audit={}
  for mode in ('raw','guarded'):
