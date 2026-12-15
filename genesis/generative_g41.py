@@ -144,11 +144,11 @@ for seed in (14701,14702):
  for mode in ('raw','guarded'):
   exact=total=0
   for gg in extra_groups:
-   n,m,a,b,c=gg
-   first=f'{m} is at the {b}. {n} is at the {a}. where is {n} now?'
+   person1,person2,place1,place2,new_place=gg
+   first=f'{person2} is at the {place2}. {person1} is at the {place1}. where is {person1} now?'
    prior=gen(first)
-   prefix=f'{first} {prior} now at the {c} is {n}. {m} is now at the {a}.'
-   for who,place in ((n,c),(m,a)):
+   prefix=f'{first} {prior} now at the {new_place} is {person1}. {person2} is now at the {place1}.'
+   for who,place in ((person1,new_place),(person2,place1)):
     total+=1;exact+=int(gen(f'{prefix} where is {who} now?')==' '.join(words(f'{who} is now at the {place}.')))
   new_audit[mode]=dict(exact=exact,n=total)
  results['fresh_two_update']=new_audit
