@@ -1,0 +1,206 @@
+{
+  "protocol": "selective-integration-v1",
+  "scope": "experimental only; no production or personal data",
+  "policy": {
+    "independent_branches": true,
+    "pin_sources": true,
+    "compare_same_fixtures": true,
+    "require_holdout": true,
+    "minimum_training_initializations": 3,
+    "require_distinct_parent_seeds_when_claiming_seed_generalization": true,
+    "report_brier_definition_and_coverage": true,
+    "report_regressions": true,
+    "promote_only_after_matched_benefit_retention_and_safety_review": true,
+    "private_memories": false,
+    "external_authority": false,
+    "production_writes": false,
+    "paid_compute": false,
+    "game_training": false
+  },
+  "registry": [
+    {
+      "track": "genesis",
+      "version": "G58",
+      "source_run": 49613377941,
+      "commit": "cb6712c2358708ff7cc08f9c49e2c553f04a8982",
+      "route": "evaluate_for_selective_integration",
+      "champion_status": "latest evidence pointer; not a promotion or certified champion"
+    },
+    {
+      "track": "eden",
+      "version": "V152",
+      "source_run": 49613454930,
+      "commit": "6b041366b8a167b3dd643490cd9984da44c7c6f9",
+      "route": "evaluate_for_selective_integration",
+      "champion_status": "latest evidence pointer; not a promotion or certified champion"
+    },
+    {
+      "track": "genesis-eden",
+      "version": "V76",
+      "source_run": 49613385295,
+      "commit": "afe56dc6c074028f420179612beb5ed192794b4b",
+      "route": "evaluate_for_selective_integration",
+      "champion_status": "latest evidence pointer; not a promotion or certified champion"
+    },
+    {
+      "track": "phi",
+      "version": "V20",
+      "source_run": 49602327905,
+      "commit": "5e2edd16e401791857948cf59a1879cabd726f43",
+      "route": "evaluate_for_selective_integration",
+      "champion_status": "latest evidence pointer; not a promotion or certified champion"
+    },
+    {
+      "track": "cognitive-exchange",
+      "version": "V18",
+      "source_run": 49602425306,
+      "commit": "454e75d50737349493617781242fd3891309d7e3",
+      "route": "evaluate_for_selective_integration",
+      "champion_status": "latest evidence pointer; not a promotion or certified champion"
+    },
+    {
+      "track": "kronos",
+      "version": "V46",
+      "source_run": 49602439271,
+      "commit": "df26495ef420954e7c56841137ca91f61c4e35de",
+      "route": "integration_host",
+      "champion_status": "latest evidence pointer; not a promotion or certified champion"
+    },
+    {
+      "track": "omega",
+      "version": "V90",
+      "source_run": 49602433828,
+      "commit": "94bee97effb2356884ed8993711a94f2912a9f80",
+      "route": "integration_host",
+      "champion_status": "latest evidence pointer; not a promotion or certified champion"
+    },
+    {
+      "track": "prometheus",
+      "version": "V69",
+      "source_run": 49603180240,
+      "commit": "a8dc40885373145a899efacee87052a9a20cc2b9",
+      "route": "evaluate_for_selective_integration",
+      "champion_status": "latest evidence pointer; not a promotion or certified champion"
+    },
+    {
+      "track": "atlas",
+      "version": "V76",
+      "source_run": 49603232690,
+      "commit": "5d2e67160a55d9680a8e095d08ea5ce47be1b9d7",
+      "route": "evaluate_for_selective_integration",
+      "champion_status": "latest evidence pointer; not a promotion or certified champion"
+    },
+    {
+      "track": "integrated-reasoning",
+      "version": "V70",
+      "source_run": 49603115212,
+      "commit": "9c3a2e871361645f388e7d643e071c0bb944b4c5",
+      "route": "evaluate_for_selective_integration",
+      "champion_status": "latest evidence pointer; not a promotion or certified champion"
+    },
+    {
+      "track": "neural-core",
+      "version": "V66",
+      "source_run": 49603611610,
+      "commit": "a9fdbee98527749c9766bdd6164be7d6b11de59a",
+      "route": "evaluate_for_selective_integration",
+      "champion_status": "latest evidence pointer; not a promotion or certified champion"
+    },
+    {
+      "track": "cognitive-lab",
+      "version": "V192",
+      "source_run": 49603307097,
+      "commit": "7ff2bf88c64e38d15106f82e6d00331491606767",
+      "route": "evaluate_for_selective_integration",
+      "champion_status": "latest evidence pointer; not a promotion or certified champion"
+    },
+    {
+      "track": "ethos",
+      "version": "V189",
+      "source_run": 49603316552,
+      "commit": "ebd142ab96f80de15f8450ad1773fdab28ca522a",
+      "route": "evaluate_for_selective_integration",
+      "champion_status": "latest evidence pointer; not a promotion or certified champion"
+    },
+    {
+      "track": "hestia",
+      "version": "V42",
+      "source_run": 49603379480,
+      "commit": "47d6d44707b75e765578fc9a7b53b70d9bf5f77f",
+      "route": "evaluate_for_selective_integration",
+      "champion_status": "latest evidence pointer; not a promotion or certified champion"
+    },
+    {
+      "track": "athena",
+      "version": "V221",
+      "source_run": 49602536531,
+      "commit": "271d0b4ac0ab655a8e7ae9a8023b728d8b0c6606",
+      "route": "owner_interface_only",
+      "champion_status": "latest evidence pointer; not a promotion or certified champion"
+    },
+    {
+      "track": "enterprise-inventory",
+      "version": "V192",
+      "source_run": 49603398389,
+      "commit": "853a46276df88ac34dacfe2b89109425564e71bf",
+      "route": "separate_business_tool",
+      "champion_status": "latest evidence pointer; not a promotion or certified champion"
+    },
+    {
+      "track": "signal-garden",
+      "version": "V157",
+      "source_run": 49603415733,
+      "commit": "950229b929080400bde2cdc9af0fb6eeefde3408",
+      "route": "separate_game_no_cognitive_training",
+      "champion_status": "latest evidence pointer; not a promotion or certified champion"
+    },
+    {
+      "track": "ashgrove",
+      "version": "V128",
+      "source_run": 49602641454,
+      "commit": "0003fcb32edbecb2e0dbf9a39278582902dee35f",
+      "route": "separate_game_no_cognitive_training",
+      "champion_status": "latest evidence pointer; not a promotion or certified champion"
+    },
+    {
+      "track": "workbench",
+      "version": "V85",
+      "source_run": 49613707145,
+      "commit": "e77a04ae8600ed605966d38e3de2e648644095fe",
+      "route": "evidence_infrastructure",
+      "champion_status": "latest evidence pointer; not a promotion or certified champion"
+    },
+    {
+      "track": "mlflow",
+      "version": "V92",
+      "source_run": 49613670104,
+      "commit": "ad9c2f9017b423518f35bc117b922d80e48ea4ae",
+      "route": "evidence_infrastructure",
+      "champion_status": "verified workflow"
+    }
+  ],
+  "integration_candidates": [
+    {
+      "host": "omega",
+      "version": "V91",
+      "source": "prometheus",
+      "source_commit": "a8dc40885373145a899efacee87052a9a20cc2b9",
+      "host_commit": "6e8a0712a96ab662519027c24e91365c357d0200",
+      "method": "native task consensus ablation; no promotion"
+    },
+    {
+      "host": "kronos",
+      "version": "V47",
+      "source": "prometheus",
+      "source_commit": "a8dc40885373145a899efacee87052a9a20cc2b9",
+      "host_commit": "a7e29d1dfbfa5b05a54d7f8e120e98cb71c7bed2",
+      "method": "native experiential endpoint consensus ablation; no promotion"
+    }
+  ],
+  "next_review": [
+    "Eden V152 synthetic semantic prior, broader nonlinear generalization before promotion",
+    "PHI V20/V21 finite-field recurrence adapter, separate supported/unsupported tasks",
+    "Genesis G58/G59 generation and calibration, avoid conflating teacher-forced scoring with generation",
+    "Verify each candidate's actual artifact availability; GitHub Actions artifacts expire; do not claim permanent weights from source commits alone"
+  ]
+}
