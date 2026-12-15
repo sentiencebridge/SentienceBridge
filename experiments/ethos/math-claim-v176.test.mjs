@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {reviewMathClaim,compareRecomputed} from './math-claim-v176.mjs';
+const claim={scope:'synthetic-geometry',claimClass:'geometry-not-beauty-or-biological-proof',authority:false,ingestion:false,evidenceIds:['hestia-v26:'+'a'.repeat(64),'hestia-v26:'+'b'.repeat(64)],count:55,patterns:['golden','sqrt2'],spacingDelta:-.1,moreUniform:'golden'};
+test('comparison requires distinct patterns and bounded spacing',()=>{assert.equal(reviewMathClaim(claim).status,'requires-independent-verification');assert.equal(reviewMathClaim({...claim,patterns:['golden','golden']}),null);assert.equal(reviewMathClaim({...claim,spacingDelta:-100}),null);assert.equal(reviewMathClaim({...claim,authority:true}),null);assert.equal(reviewMathClaim({...claim,moreUniform:'sqrt2'}),null)});
+
+test('detached claim must match independently supplied record',()=>{assert.equal(compareRecomputed(claim,claim).status,'matches-recomputed-record');assert.equal(compareRecomputed(claim,{...claim,spacingDelta:-.2}),null);assert.equal(compareRecomputed(claim,{...claim,evidenceIds:claim.evidenceIds.slice().reverse()}),null)});

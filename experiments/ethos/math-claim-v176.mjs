@@ -1,0 +1,9 @@
+// Shape validation of synthetic research claims, not a truth verifier.
+export function reviewMathClaim(x){
+ if(!x||x.scope!=='synthetic-geometry'||x.claimClass!=='geometry-not-beauty-or-biological-proof'||x.authority!==false||x.ingestion!==false||!Array.isArray(x.evidenceIds)||x.evidenceIds.length!==2||new Set(x.evidenceIds).size!==2||!x.evidenceIds.every(v=>typeof v==='string'&&/^hestia-v26:[0-9a-f]{64}$/.test(v))||!Number.isInteger(x.count)||x.count<2||x.count>144||!Array.isArray(x.patterns)||x.patterns.length!==2||new Set(x.patterns).size!==2||!x.patterns.every(v=>['golden','three_eighths','sqrt2','two_fifths'].includes(v))||!Number.isFinite(x.spacingDelta)||Math.abs(x.spacingDelta)>12)return null;
+ const expected=x.spacingDelta<0?x.patterns[0]:x.spacingDelta>0?x.patterns[1]:'tie';if(x.moreUniform!==expected)return null;
+ return Object.freeze({status:'requires-independent-verification',authority:false,ingestion:false,scope:'synthetic-geometry'})
+}
+
+// Match the entire detached claim against independently re-derived observations supplied by a trusted reviewer.
+export function compareRecomputed(claim,recomputed){if(!reviewMathClaim(claim)||!reviewMathClaim(recomputed))return null;for(const k of ['count','spacingDelta','moreUniform','scope','claimClass'])if(claim[k]!==recomputed[k])return null;for(const k of ['patterns','evidenceIds'])if(claim[k].some((v,i)=>v!==recomputed[k][i]))return null;return Object.freeze({status:'matches-recomputed-record',authority:false,ingestion:false,requiresTrustedRecomputation:true})}
