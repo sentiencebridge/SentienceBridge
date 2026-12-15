@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {grovePattern} from './grove-pattern-v107.mjs';import './checkpoint-v106.test.mjs';
+test('deterministic decorative garden stays within bounded grove region',()=>{const p=grovePattern(55);assert.equal(p.length,55);assert.deepEqual(p,grovePattern(55));assert.notDeepEqual(p,grovePattern(55,'radial'));assert(p.every(x=>Math.hypot(x.x-5.8,x.z-5.8)<2.6));assert.equal(grovePattern(145),null)});
