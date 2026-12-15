@@ -1,0 +1,3 @@
+# Cycle V80
+
+Reviewed CI evidence, not comparable benchmarks. G44 improves raw state tracking; V63 pooled writes regress against matched last-token control. Eden calibration still has eight hard read errors at largest capacity. Exchange recency mixture does not beat fixed discounting. Kronos arm named annealed_role_loss actually uses static .375 inactive role coefficient; recorded as intermediate, no claim of annealing. Ashgrove V115 failed; V116 passed fresh cooldown readiness and actual combo. Athena V208 simulated failure test verified. Workbench V72 retained until V73 audit. No automatic promotion, private memory ingestion or paid hardware.
