@@ -1,0 +1,16 @@
+name: Cognitive Exchange V16 evidence-gated mixtures
+on:
+  push:
+    branches: ['experiment/cognitive-exchange-v1']
+    paths: ['.github/workflows/cognitive-exchange-v16.yml','experiments/cognitive-exchange/v16-gated.cjs']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node experiments/cognitive-exchange/v16-gated.cjs
