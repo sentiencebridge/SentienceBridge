@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {reconcile,exportReconciliation} from './inventory-reconcile-v178.mjs';
+const head='product,serial,location\n',a=head+'P,001,A\nP,002,A\n',b=head+'P,001,B\nP,003,C\n';
+test('read-only export independently checks discrepancy receipt',()=>{const r=reconcile(a,b);assert.equal(r.issues.length,3);assert.match(exportReconciliation(r,a,b),/location mismatch/);assert.throws(()=>exportReconciliation({...r,issues:[]},a,b));assert.throws(()=>exportReconciliation({...r,expectedN:0},a,b));assert.throws(()=>exportReconciliation(r,a,b+' '));assert.equal(r.authority,false)});
