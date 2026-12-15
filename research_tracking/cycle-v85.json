@@ -1,0 +1,306 @@
+[
+  {
+    "track": "genesis",
+    "version": "G49",
+    "source_run": 49580106809,
+    "commit": "426b96fbd5fb9b3e75531239dea0e82bff407fad",
+    "metrics": {
+      "n": 256,
+      "baseline": 75,
+      "control": 128,
+      "hard_replay": 137,
+      "retention_n": 192,
+      "retention_control": 186,
+      "retention_candidate": 186,
+      "seed1_control": 66,
+      "seed1_candidate": 75,
+      "seed2_control": 62,
+      "seed2_candidate": 62,
+      "promotion": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "eden",
+    "version": "V144",
+    "source_run": 49580114482,
+    "commit": "ef5cbbe12311596d792edf3b4c8039fc098f2b79",
+    "metrics": {
+      "alias_present": 5684,
+      "latest_address": 5684,
+      "accepted_correct": 5684,
+      "absent": 460,
+      "false_accept": 0,
+      "fixed_accepted_correct": 0,
+      "fixed_false_accept": 0,
+      "seed1_threshold": 0.4699999690055847,
+      "seed2_threshold": 0.4559999704360962,
+      "promotion": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "genesis-eden",
+    "version": "V68",
+    "source_run": 49580132523,
+    "commit": "6544563a1bfe0fe1845f6dd62f1986c37111df60",
+    "metrics": {
+      "n": 764,
+      "control_write": 447,
+      "candidate_write": 576,
+      "control_read": 764,
+      "candidate_read": 764,
+      "control_write_brier": 0.6096319854259491,
+      "candidate_write_brier": 0.40685396641492844,
+      "seed1_control": 187,
+      "seed1_candidate": 380,
+      "seed2_control": 260,
+      "seed2_candidate": 196,
+      "promotion": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "phi",
+    "version": "V13",
+    "source_run": 49580222266,
+    "commit": "6330ec9d54f5548f78071a33310b049d448e4996",
+    "metrics": {
+      "n_per_group": 256,
+      "clean_exact": 256,
+      "one_corrupt_exact": 256,
+      "two_corrupt_control": 0,
+      "two_corrupt_exact": 256,
+      "three_corrupt_rejected": 256,
+      "random_rejected": 256,
+      "wrong_accepted": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "cognitive-exchange",
+    "version": "V11",
+    "source_run": 49580273753,
+    "commit": "3b93a953dbd9c20c9f7fd8e72680ef8a69c336eb",
+    "metrics": {
+      "n_per_group": 3072,
+      "stable_single": 0.21053490231470573,
+      "stable_multi": 0.20916500352269227,
+      "stable_fixed": 0.2026029256646232,
+      "abrupt_single": 0.21019373538770444,
+      "abrupt_multi": 0.21245712205275133,
+      "gradual_single": 0.21505065927756697,
+      "gradual_multi": 0.2166090573742616,
+      "late_single": 0.23414609490336236,
+      "late_multi": 0.23407280883560652,
+      "reversal_single": 0.24117375046617276,
+      "reversal_multi": 0.21960739548123343,
+      "reversal_fixed": 0.21953296156787347,
+      "promotion": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "kronos",
+    "version": "V39",
+    "source_run": 49580122024,
+    "commit": "bd2defd6038826046bb151bcbd71142829a2c129",
+    "metrics": {
+      "n": 900,
+      "control_exact": 838,
+      "active_exact": 845,
+      "balanced_exact": 840,
+      "control_brier": 0.04037132983406385,
+      "active_brier": 0.04038334637880325,
+      "balanced_brier": 0.03810633718967438,
+      "promotion": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "omega",
+    "version": "V83",
+    "source_run": 49580127786,
+    "commit": "b02b889c83a3ca49c570a554779dd01e390fafae",
+    "metrics": {
+      "n": 4096,
+      "fixed_brier": 0.41908377159205656,
+      "recency_affine_quarter_brier": 0.30073600256392474,
+      "disagreement_guarded_brier": 0.30080763926799037,
+      "robust_blend_brier": 0.30081187451228963,
+      "oracle_brier": 0.26676414923215486
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "prometheus",
+    "version": "V62",
+    "source_run": 49580615747,
+    "commit": "fc3b6b49a1e64ea5598ca24e95dcec467e16d54c",
+    "metrics": {
+      "n": 192,
+      "fallback_correct": 125,
+      "fallback_accepted": 127,
+      "strict_correct": 23,
+      "strict_accepted": 23,
+      "dual_partition_correct": 104,
+      "dual_partition_accepted": 104,
+      "posterior_brier": 0.015748223353349154
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "atlas",
+    "version": "V69",
+    "source_run": 49580642240,
+    "commit": "dbb4a54cfd2bdcd4f71041d92a8f28a5bba73764",
+    "metrics": {
+      "seeds": 3,
+      "longonly_brier": 0.23194186389446259,
+      "longonly_fixed_utility": 0.8180444041887919,
+      "longonly_consensus_utility": 0.8291247487068176
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "integrated-reasoning",
+    "version": "V63",
+    "source_run": 49580655225,
+    "commit": "f9528b572e57799b8296b169fc8767489f84b865",
+    "metrics": {
+      "n": 4608,
+      "offset_brier": 0.13030001521110535,
+      "replacement_brier": 0.23157303035259247,
+      "frozen_brier": 0.27008503675460815,
+      "confirmed": 0,
+      "agreement_confirmation_errors": 4,
+      "agreement_confirmation_accepted": 35
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "neural-core",
+    "version": "V59",
+    "source_run": 49580625810,
+    "commit": "c2a1d7da502dbde1c2a2a5e3cb159d5cdb5ccc8f",
+    "metrics": {
+      "new_paraphrase_n": 720,
+      "new_paraphrase_exact": 508,
+      "seed1_exact": 328,
+      "seed2_exact": 180,
+      "promotion": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "cognitive-lab",
+    "version": "V185",
+    "source_run": 49580775323,
+    "commit": "680399d7e42d41a9c5dbc16fff15047ea6c38c27",
+    "metrics": {
+      "tests": 8,
+      "passed": 8,
+      "cubic_held_steps": 64,
+      "corrupt_witness_rejected": 1
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "ethos",
+    "version": "V182",
+    "source_run": 49580782023,
+    "commit": "5a0ece8a92bced9b18741b4cd312f6a83dc3515b",
+    "metrics": {
+      "tests": 8,
+      "passed": 8,
+      "omitted_evidence_rejected": 1,
+      "reused_evidence_rejected": 1
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "hestia",
+    "version": "V35",
+    "source_run": 49580789078,
+    "commit": "189a1661dc6e4d310299428ebdc2d4ed7f1e04aa",
+    "metrics": {
+      "tests": 8,
+      "passed": 8,
+      "counts": 5,
+      "positive": 0,
+      "negative": 4,
+      "tied": 1,
+      "median_delta": -0.06887480923315789
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "athena",
+    "version": "V213",
+    "source_run": 49580632840,
+    "commit": "ba521a4cb7f2c88beb5f69e0d75b20b8a1eeaf73",
+    "metrics": {
+      "tests": 18,
+      "passed": 18,
+      "simulated_owner_browser_pass": 1,
+      "malformed_owner_rejected": 1,
+      "live_server_test": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "enterprise-inventory",
+    "version": "V185",
+    "source_run": 49580794423,
+    "commit": "32837fb35764c7b0d9cc5fd3de664cd7ebcccdbf",
+    "metrics": {
+      "tests": 8,
+      "passed": 8,
+      "scan_cap": 64,
+      "duplicate_ambiguity_retained": 1
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "signal-garden",
+    "version": "V150",
+    "source_run": 49580799985,
+    "commit": "20212058fe0013afeb7141ffe977bf26e2c6f2ff",
+    "metrics": {
+      "tests": 6,
+      "passed": 6,
+      "puzzles": 896,
+      "progression_credit": 0
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "ashgrove",
+    "version": "V121",
+    "source_run": 49580385942,
+    "commit": "baad19936a37ea1897380b05a8dd4a8bec417d6b",
+    "metrics": {
+      "tests": 27,
+      "passed": 27,
+      "mobile_touch_pass": 1,
+      "combat_browser_pass": 1,
+      "npc_save_browser_pass": 1,
+      "grove_triangles": 57954,
+      "grove_draw_calls": 280,
+      "crypt_triangles": 17098,
+      "atmospheric_wisps": 18
+    },
+    "conclusion": "success"
+  },
+  {
+    "track": "workbench",
+    "version": "V77",
+    "source_run": 49576749145,
+    "commit": "535c640ff79e8cc41ebde1dc0a74fbe93d0f9451",
+    "metrics": {
+      "reviewed_runtime_pins": 19,
+      "production_writes": 0
+    },
+    "conclusion": "success"
+  }
+]
