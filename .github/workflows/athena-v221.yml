@@ -1,0 +1,27 @@
+name: Athena V221 identity change and whitespace confirmation audit
+on:
+  push:
+    branches: ['experiment/athena-v177-subscription-fail-closed']
+    paths: ['integration/athena-staging-v205*','integration/test_athena_staging_v221.py','.github/workflows/athena-v221.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test integration/athena-staging-v203.test.mjs integration/athena-private-session-v198.test.mjs integration/owner-transport-v168.test.mjs integration/conversational-voice-v165.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python integration/test_athena_staging_v221.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: athena-v221-staging-source
+          path: integration/
+          retention-days: 3
