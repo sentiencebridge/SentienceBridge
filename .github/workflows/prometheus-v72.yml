@@ -1,0 +1,16 @@
+name: prometheus-v72 independent robustness audit
+on:
+  push:
+    branches: ['experiment/prometheus-v26-independent-portfolio']
+    paths: ['.github/workflows/prometheus-v72.yml','experiments/prometheus/runtime-v72-audit.py']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python experiments/prometheus/runtime-v72-audit.py
