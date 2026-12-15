@@ -1,0 +1,86 @@
+name: omega-v95 native replication and recurrence task
+on:
+  push:
+    branches: ['experiment/omega-v47-conservative-mixture']
+    paths: ['.github/workflows/omega-v95.yml','experiments/omega-v4/v95-reliability.py']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: omega-v95
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f10604a63452f754411208a06d1591555f4fa47a
+          path: genesis-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 65dd56175a3ffe5c4f618aa9896fdb89e03f1663
+          path: eden-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: a8dc40885373145a899efacee87052a9a20cc2b9
+          path: prometheus-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2f78597a85bda6b236d44e9dd13bc8f38d32ae15
+          path: integration-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 444e306f154353913e6c5a1e40f012aed13cbbdd
+          path: phi-source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: omega-v8-relation-attention
+          run-id: 49153763249
+          github-token: ${{ github.token }}
+          path: /tmp/v8
+      - uses: actions/download-artifact@v4
+        with:
+          name: omega-v22-consensus
+          run-id: 49169012387
+          github-token: ${{ github.token }}
+          path: /tmp/v22
+      - uses: actions/download-artifact@v4
+        with:
+          name: eden-v39c-checkpoints
+          run-id: 49094058501
+          github-token: ${{ github.token }}
+          path: /tmp/eden
+      - uses: actions/download-artifact@v4
+        with:
+          name: eden-v130-consolidation
+          run-id: 49172977639
+          github-token: ${{ github.token }}
+          path: /tmp/v130
+      - uses: actions/download-artifact@v4
+        with:
+          name: eden-v133-consolidation
+          run-id: 49175238120
+          github-token: ${{ github.token }}
+          path: /tmp/v133
+      - run: node experiments/host-recurrence-v1.cjs ./../phi-source/experiments/phi/phi_v20_solver.cjs omega
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python experiments/omega-v4/v95-reliability.py /tmp/v8 /tmp/omega-v95.json /tmp/v22
+      - uses: actions/upload-artifact@v4
+        with:
+          name: omega-v95-consensus
+          path: |
+            /tmp/omega-v95.json
+          retention-days: 30
