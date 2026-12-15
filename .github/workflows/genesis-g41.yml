@@ -1,0 +1,43 @@
+name: Genesis G41 independent two-update audit
+on:
+  push:
+    branches: ['experiment/genesis-g41-independent']
+    paths: ['.github/workflows/genesis-g41.yml', 'genesis/generative_g41.py']
+concurrency:
+  group: genesis-g41
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-g28-paired-state
+          run-id: 49163296871
+          github-token: ${{ github.token }}
+          path: /tmp/g28
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-g38-paired-state
+          run-id: 49174721737
+          github-token: ${{ github.token }}
+          path: /tmp/g38
+      - run: python -m py_compile genesis/generative_g41.py
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python genesis/generative_g41.py /tmp/g28 /tmp/g41 /tmp/g38
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-g41-paired-state
+          path: /tmp/g41
+          retention-days: 30
