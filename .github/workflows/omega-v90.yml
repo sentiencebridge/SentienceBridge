@@ -1,0 +1,52 @@
+name: Omega V90 disagreement-conditioned consensus
+on:
+  push:
+    branches: ['experiment/omega-v47-conservative-mixture']
+    paths: ['.github/workflows/omega-v90.yml','experiments/omega-v4/v90-reliability.py']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: omega-v90
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f10604a63452f754411208a06d1591555f4fa47a
+          path: genesis-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 65dd56175a3ffe5c4f618aa9896fdb89e03f1663
+          path: eden-source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: omega-v8-relation-attention
+          run-id: 49153763249
+          github-token: ${{ github.token }}
+          path: /tmp/v8
+      - uses: actions/download-artifact@v4
+        with:
+          name: omega-v22-consensus
+          run-id: 49169012387
+          github-token: ${{ github.token }}
+          path: /tmp/v22
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python experiments/omega-v4/v90-reliability.py /tmp/v8 /tmp/omega-v90.json /tmp/v22
+      - uses: actions/upload-artifact@v4
+        with:
+          name: omega-v90-consensus
+          path: |
+            /tmp/omega-v90.json
+          retention-days: 30
