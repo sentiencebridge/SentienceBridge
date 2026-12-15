@@ -11,19 +11,20 @@ from track import TRACKS as LEGACY_TRACKS, VERSION, SHA, METRIC, validate
 # CI evidence now includes Hestia; preserve all historical snapshot schemas.
 TRACKS = LEGACY_TRACKS + ('hestia',)
 EXTENDED_TRACKS = TRACKS + ('phi',)
+INDEPENDENT_TRACKS = EXTENDED_TRACKS + ('genesis','eden','cognitive-exchange')
 
 def validate_snapshot(rows):
-    if not isinstance(rows,list) or len(rows) not in (len(LEGACY_TRACKS)-1,len(LEGACY_TRACKS),len(TRACKS),len(EXTENDED_TRACKS)):
+    if not isinstance(rows,list) or len(rows) not in (len(LEGACY_TRACKS)-1,len(LEGACY_TRACKS),len(TRACKS),len(EXTENDED_TRACKS),len(INDEPENDENT_TRACKS)):
         raise ValueError("Expected one reviewed result for each track")
     seen=set()
     for row in rows:
         if not isinstance(row,dict) or set(row)!={"track","version","source_run","commit","metrics","conclusion"}:
             raise ValueError("Unexpected CI fields")
         name=row["track"]
-        if name not in EXTENDED_TRACKS or name in seen:
+        if name not in INDEPENDENT_TRACKS or name in seen:
             raise ValueError("Unknown or duplicate track")
         seen.add(name)
-        if not VERSION.fullmatch(row["version"]) or not SHA.fullmatch(row["commit"]):
+        if not ((isinstance(row["version"],str) and VERSION.fullmatch(row["version"])) or (name=="genesis" and isinstance(row["version"],str) and __import__("re").fullmatch(r"G[0-9]{1,6}[a-z]?",row["version"]))) or not SHA.fullmatch(row["commit"]):
             raise ValueError("Invalid version or commit")
         if type(row["source_run"]) is not int or not 0<row["source_run"]<10**15:
             raise ValueError("Invalid source run")
@@ -34,7 +35,7 @@ def validate_snapshot(rows):
         for k,v in row["metrics"].items():
             if not METRIC.fullmatch(k) or k=="ci_success" or type(v) not in (int,float) or abs(v)>1e100 or not math.isfinite(v):
                 raise ValueError("Invalid CI metric")
-    if seen not in (set(EXTENDED_TRACKS),set(TRACKS),set(LEGACY_TRACKS),set(LEGACY_TRACKS)-{"kronos"}):
+    if seen not in (set(INDEPENDENT_TRACKS),set(EXTENDED_TRACKS),set(TRACKS),set(LEGACY_TRACKS),set(LEGACY_TRACKS)-{"kronos"}):
         raise ValueError("Incomplete track snapshot")
     return rows
 
