@@ -1,0 +1,16 @@
+name: PHI V20 alternate rational structure discovery
+on:
+  push:
+    branches: ['experiment/phi-v1-fibonacci']
+    paths: ['.github/workflows/phi-v20-families.yml','experiments/phi/phi_v20_families.cjs']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node experiments/phi/phi_v20_families.cjs
