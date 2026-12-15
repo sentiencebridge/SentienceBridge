@@ -1,0 +1,42 @@
+name: MLflow V91 targeted evidence validation
+on:
+  push:
+    branches: ['experiment/workbench-mlflow-v1']
+    paths: ['.github/workflows/mlflow-v91-targeted.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      MLFLOW_ENABLE_TELEMETRY: 'false'
+      PYTHONPATH: research_tracking
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install mlflow==3.18.1
+      - run: |
+          python - <<'PY'
+          import json,tempfile
+          from pathlib import Path
+          from cycle_evidence import validate_snapshot,import_snapshot
+          rows=validate_snapshot(json.loads(Path('research_tracking/cycle-v91.json').read_text()))
+          by={r['track']:r['metrics'] for r in rows}
+          assert len(by)==19
+          assert by['genesis']['balanced_updates']<by['genesis']['varied_updates']
+          assert by['eden']['mixed_noise_correct']<by['eden']['fixed_noise_correct']
+          assert by['genesis-eden']['improved']==1 and by['genesis-eden']['tied']==5
+          assert by['phi']['expanded_supported_exact']==240 and by['phi']['wrong_accepted']==0
+          assert by['kronos']['scheduled_exact']<by['kronos']['control_exact']
+          assert by['integrated-reasoning']['confirmed']==0
+          assert next(r for r in rows if r['track']=='athena')['conclusion']=='failure'
+          with tempfile.TemporaryDirectory() as tmp:
+              ids=import_snapshot(rows,tmp)
+              assert len(set(ids))==19 and ids==import_snapshot(rows,tmp)
+          print(json.dumps({'protocol':'mlflow-v91','imported':19,'idempotent':True}))
+          PY
