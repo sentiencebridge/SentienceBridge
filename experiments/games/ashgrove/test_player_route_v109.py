@@ -31,24 +31,32 @@ try:
    notes.append({'fixed_arrow_select':selected})
    page.locator('#class-select').select_option('guardian');page.locator('#class-choose').click();page.locator('[data-talent="0"]').click()
    page.locator('#weapon-select').select_option('spear');page.locator('#weapon-equip').click();expect(page.locator('#weapon-status')).to_have_text('Equipped: spear')
-   # A real player-selected combat encounter in the grove, not an arena with reset rewards.
-   page.locator('#attack').click();page.locator('#attack').evaluate('(el)=>el.blur()')
+   # Fresh player route: use ordinary keyboard inputs, never click a disabled ability.
+   page.locator('#weapon-equip').evaluate('(el)=>el.blur()')
+   page.keyboard.press('2');page.keyboard.press('f');page.keyboard.press('q')
+   last_status=None; last_tick=0
    page.keyboard.down(' ')
    try:
-    end=time.monotonic()+45
+    began=time.monotonic();end=began+40
     while time.monotonic()<end:
-     status=page.locator('#status').inner_text()
-     if 'Undead remaining: 0' in status:break
-     hp=int(re.search(r'HP (\d+)',page.locator('#stats').inner_text()).group(1))
-     if hp<=65:page.locator('#heal').click();page.locator('#heal').evaluate('(el)=>el.blur()')
-     if hp<=35:page.locator('#class-ability').click();page.locator('#class-ability').evaluate('(el)=>el.blur()')
-     page.keyboard.press('q');page.wait_for_timeout(300)
+     status=page.locator('#status').inner_text();stats=page.locator('#stats').inner_text()
+     hp=int(re.search(r'HP (\d+)',stats).group(1));elapsed=time.monotonic()-began
+     if status!=last_status or elapsed-last_tick>=2:
+      row={'elapsed':round(elapsed,1),'combat':status,'stats':stats,'feedback':page.locator('#combat-feedback').inner_text(),'ability':page.locator('#ability-status').inner_text()}
+      notes.append(row);print('ASHGROVE_V109_COMBAT '+json.dumps(row),flush=True);last_status=status;last_tick=elapsed
      if 'Expedition ended' in status:raise AssertionError('Player fell: '+status)
+     if 'Undead remaining: 0' in status:break
+     if hp<=72:page.keyboard.press('h')
+     if hp<=90 and page.locator('#class-ability').is_enabled():page.keyboard.press('f')
+     if elapsed>=4 and page.locator('[data-style="range"]').get_attribute('aria-pressed')=='true':page.keyboard.press('3')
+     if elapsed>=8 and page.locator('[data-style="magic"]').get_attribute('aria-pressed')=='true':page.keyboard.press('1')
+     page.keyboard.press('q');page.wait_for_timeout(200)
    finally:page.keyboard.up(' ')
    status=page.locator('#status').inner_text();skills=page.locator('#skills').inner_text()
+   notes.append({'combat_final':status,'skills':skills,'stats':page.locator('#stats').inner_text()})
+   print('ASHGROVE_V109_COMBAT_FINAL '+json.dumps(notes[-1]),flush=True)
    assert 'Undead remaining: 6' not in status and 'Expedition ended' not in status,status
-   assert re.search(r'melee Lv \d+ \([1-9]\d* XP\)',skills),skills
-   notes.append({'combat':status,'skills':skills,'stats':page.locator('#stats').inner_text()})
+   assert re.search(r'(melee|range|magic) Lv \d+ \([1-9]\d* XP\)',skills),skills
    page.locator('#view').screenshot(path=str(evidence/'combat.png'))
    def approach():
     page.locator('#walk-mira').click();expect(page.locator('#mira-range')).to_have_text('Mira is within speaking distance.',timeout=35000)
@@ -73,6 +81,12 @@ try:
    print('ASHGROVE_V109_ROUTE_PASS '+json.dumps(notes),flush=True)
   assert not errors,errors;assert not external,external
   b.close()
+except Exception as exc:
+ notes.append({'failure':str(exc)})
+ try:
+  page.locator('#view').screenshot(path=str(evidence/'failure.png'),timeout=3000)
+ except Exception: pass
+ raise
 finally:
  (evidence/('baseline.json' if '--baseline' in sys.argv else 'route.json')).write_text(json.dumps(notes,indent=2))
  server.shutdown()
