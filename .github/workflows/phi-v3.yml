@@ -1,0 +1,27 @@
+name: PHI V3 fixed budget search and learned recurrence
+on:
+  push:
+    branches: ['experiment/phi-v1-fibonacci']
+    paths: ['experiments/phi/*v3*','.github/workflows/phi-v3.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          cd experiments/phi
+          python -m unittest -v test_phi_v1 test_phi_v2 test_phi_v3
+          python phi_v3.py /tmp/phi-v3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phi-v3-results
+          path: /tmp/phi-v3
+          retention-days: 30
