@@ -1,0 +1,42 @@
+{
+  "protocol": "cycle-v96-supplement",
+  "base_ledger_commit": "78ba56302fb706c93ef0314205d788c83fbce958",
+  "results": [
+    {
+      "track": "ashgrove",
+      "version": "V132",
+      "source_run": 49627461610,
+      "commit": "036bd5ae26d05f71ec2b3af807b2d960866c9459",
+      "conclusion": "success",
+      "metrics": {
+        "tests_passed": 27,
+        "tests_failed": 0,
+        "elemental_impact_banner_assertions_passed": 1,
+        "live_mana_pass": 1,
+        "live_boss_damage_pass": 1,
+        "offline_checkpoint_pass": 1,
+        "npc_episode_pass": 1
+      },
+      "scope": "experimental browser-based graphical feedback and offline acceptance; no human playtest or cognitive training"
+    }
+  ],
+  "negative_results": [
+    {
+      "track": "athena",
+      "version": "V224",
+      "run": 49625622710,
+      "conclusion": "cancelled",
+      "retry": 49627340147
+    },
+    {
+      "track": "hestia",
+      "version": "V46",
+      "run": 49627261317,
+      "conclusion": "failure",
+      "reason": "new test requested 145 observations, exceeding existing limit of 144; V46b verifies rejection and valid limit without expanding scope",
+      "retry": 49627701307
+    }
+  ],
+  "production_writes": 0,
+  "promotions": 0
+}
