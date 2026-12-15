@@ -1,0 +1,7 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {reviewRecurrence,reviewRollout} from './recurrence-review-v180.mjs';
+const rows=(offset)=>Array.from({length:3},(_,i)=>({id:String(offset+i),values:[offset+i,offset+i+1,2*offset+2*i+1,3*offset+3*i+2]}));
+test('disjoint support, no unsupported training evidence',()=>{const a=rows(1),b=rows(10);assert.equal(reviewRecurrence([1,1,0],a,b).status,'review-supported');assert.equal(reviewRecurrence([1,1,0],[{...a[0],values:[1,2,4,6]},...a.slice(1)],b),null);assert.equal(reviewRecurrence([1,1,0],a,[b[0],{...b[0],id:'unique'},b[2]]),null);assert.equal(reviewRecurrence([1,1,0],a,b).authority,false)});
+
+test('rank-deficient histories cannot identify coefficients',()=>{const rows=(offset)=>[1,2,3].map(i=>({id:String(offset+i),values:[offset+i,offset+i,offset+i,offset+i]}));assert.equal(reviewRecurrence([1,0,0],rows(0),rows(20)).reason,'underdetermined')});
+
+test('autonomous forecasts across 16 transitions and rejected corruption',()=>{const make=(offset)=>Array.from({length:3},(_,i)=>{let values=[offset+i,offset+i+1];while(values.length<18)values.push(values.at(-1)+values.at(-2));return {id:String(offset+i),values}});const a=make(1),b=make(20);assert.deepEqual(reviewRollout([1,1,0],a,b),{status:'rollout-supported',n:48,exact:48,authority:false,ingestion:false});b[0].values[15]++;assert.equal(reviewRollout([1,1,0],a,b).status,'abstain')});
