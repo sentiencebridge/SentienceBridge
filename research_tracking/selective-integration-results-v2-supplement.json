@@ -1,0 +1,59 @@
+{
+  "protocol": "selective-integration-cycle-v2-supplement",
+  "snapshot": "645cfb4d5e208cc2571bcc4c4da4be34276b73c8",
+  "production_writes": 0,
+  "promotions": 0,
+  "composition": [
+    {
+      "host": "omega",
+      "run": 49619087189,
+      "commit": "b62e5f6deab572b44413a887153618e163ff69cc",
+      "n": 7680,
+      "global_brier": 0.6030443608760834,
+      "legacy_brier": 0.39804879987338304,
+      "additive_brier": 0.2978223290851019,
+      "bilinear_brier": 0.26192629846673365,
+      "legacy_math_exact": 24,
+      "expanded_math_exact": 40,
+      "math_n": 40,
+      "unsupported_rejected": 16
+    },
+    {
+      "host": "kronos",
+      "run": 49619095990,
+      "commit": "11b67bd0191f5f55b83e853c36a1166773169bcc",
+      "n": 7680,
+      "global_brier": 0.581479969372352,
+      "legacy_brier": 0.4045290881142137,
+      "additive_brier": 0.2719590497256528,
+      "bilinear_brier": 0.23043248153211926,
+      "legacy_math_exact": 24,
+      "expanded_math_exact": 40,
+      "math_n": 40,
+      "unsupported_rejected": 16
+    }
+  ],
+  "failures": [
+    {
+      "track": "ashgrove",
+      "version": "V129",
+      "run": 49618940039,
+      "commit": "f7b4a7f565fbec223a7623e76eb7f076fd7cbbdc",
+      "conclusion": "failure",
+      "tests_passed": 27,
+      "live_mana_pass": 1,
+      "live_boss_damage_pass": 1,
+      "restored_mana_pass": 1,
+      "reason": "New assertion expecting learned talent after offline reload failed. Whether autosave is an intended behavior needs investigation; prior V128 remains recorded."
+    },
+    {
+      "track": "neural-core",
+      "version": "V67",
+      "run": 49618690814,
+      "commit": "13158a76e383cc4e5581877d4776d8a48bda1e3c",
+      "conclusion": "failure",
+      "reason": "Held question overlapped training; repaired run 49619005669 passed with 660/720. Do not use initial run as valid benchmark."
+    }
+  ],
+  "scope": "Host composition sidecar, synthetic environment with structured bilinear latent dynamics. Not native host-wide performance; no personal memories, game training, or production changes. MLflow V93 snapshot retains completed V128 rather than incomplete V129 at snapshot time."
+}
