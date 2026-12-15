@@ -1,0 +1,46 @@
+name: MLflow V95 targeted evidence validation
+on:
+  push:
+    branches: ['experiment/workbench-mlflow-v1']
+    paths: ['.github/workflows/mlflow-v95-targeted.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      MLFLOW_ENABLE_TELEMETRY: 'false'
+      PYTHONPATH: research_tracking
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install mlflow==3.18.1
+      - run: |
+          python - <<'PY'
+          import json,tempfile
+          from pathlib import Path
+          from cycle_evidence import validate_snapshot,import_snapshot
+          rows=validate_snapshot(json.loads(Path('research_tracking/cycle-v95.json').read_text()))
+          by={r['track']:r['metrics'] for r in rows}
+          assert len(by)==19
+          assert by['genesis']['query_anchor_exact']<by['genesis']['plain_exact']
+          assert by['eden']['learned_presence_brier']<by['eden']['fixed_presence_brier']
+          assert by['eden']['learned_correct']<by['eden']['fixed_correct']
+          assert by['eden']['learned_false_accept']==0
+          assert by['genesis-eden']['candidate_write']>by['genesis-eden']['control_write']
+          assert by['phi']['expanded_supported_exact']==240
+          assert by['omega']['eden_noisy_exact_histories']==4096
+          assert by['kronos']['phi_sampling_brier']<by['kronos']['base_brier']
+          assert by['kronos']['sampling_controls_equal']==1 and by['kronos']['phi_recurrence_native']==0
+          assert by['ashgrove']['checkpoint_availability_ux_pass']==1
+          assert by['integrated-reasoning']['confirmed']==0
+          with tempfile.TemporaryDirectory() as tmp:
+              ids=import_snapshot(rows,tmp)
+              assert len(set(ids))==19 and ids==import_snapshot(rows,tmp)
+          print(json.dumps({'protocol':'mlflow-v95','imported':19,'idempotent':True}))
+          PY
