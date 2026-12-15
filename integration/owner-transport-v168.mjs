@@ -2,7 +2,7 @@
 export function ownerChatTransport(client,ownerId){
  if(typeof ownerId!=='string'||!ownerId||typeof client?.auth?.getUser!=='function'||typeof client?.functions?.invoke!=='function')throw Error('configuration');
  let dead=false,epoch=0,busy=false;
- async function allowed(){try{const {data,error}=await client.auth.getUser();return !dead&&!error&&data?.user?.id===ownerId&&!!data.user.email_confirmed_at}catch{return false}}
+ async function allowed(){try{const {data,error}=await client.auth.getUser();return !dead&&!error&&data?.user?.id===ownerId&&typeof data.user.email_confirmed_at==='string'&&!!data.user.email_confirmed_at.trim()}catch{return false}}
  async function invoke(req){
   if(dead||busy||req?.version!=='athena-omega-v1'||req.operation!=='dialogue'||typeof req.input!=='string'||!req.input.trim()||req.input.length>1000)return null;
   busy=true;const id=epoch;
