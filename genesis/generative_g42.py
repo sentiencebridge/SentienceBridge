@@ -1,0 +1,54 @@
+"""Independent raw autoregressive two-update learning, matched replay control. No Eden."""
+import torch,random,json,hashlib,pathlib,sys
+from torch.nn import functional as F
+from generative_v147 import LM,words,NAMES,PLACES,corpus
+torch.set_num_threads(2)
+root,out=map(pathlib.Path,sys.argv[1:]);out.mkdir(parents=True,exist_ok=True)
+def examples(hold):
+ rows=[]
+ for i,n in enumerate(NAMES):
+  for j,m in enumerate(NAMES):
+   if i==j or ((i+j)%4==0)!=hold:continue
+   for k,a in enumerate(PLACES):
+    b,c,d=[PLACES[(k+t)%8] for t in (1,3,5)]
+    for rev in (False,True):
+     parts=[f'{n} is at the {a}.',f'{m} is at the {b}.']
+     if rev:parts.reverse()
+     update=[f'{n} is now at the {c}.',f'now at the {d} is {m}.']
+     if rev:update.reverse()
+     for who,place in ((n,c),(m,d)):
+      q=' '.join(parts+update)+f' where is {who} now?'
+      rows.append((q,f'{who} is now at the {place}.'))
+ return rows
+for seed in (14701,14702):
+ src=next(root.rglob(f'g28-{seed}.pt'));pin=hashlib.sha256(src.read_bytes()).hexdigest();ck=torch.load(src,weights_only=True);v=ck['vocab'];ix={w:i for i,w in enumerate(v)};ctx=ck['context']
+ def ok(r):return all(w in ix for w in words(' '.join(r))) and len(words(' '.join(r)))+3<=ctx
+ old,held,novel=corpus();old=[r for r in old if ok(r)];retain=[r for r in held+novel if ok(r)];train=[r for r in examples(False) if ok(r)];test=[r for r in examples(True) if ok(r)];assert train and test and old and retain and not set(train)&set(test)
+ random.Random(42001).shuffle(test);test=test[:128];random.Random(42002).shuffle(retain);retain=retain[:96]
+ def make():
+  m=LM(len(v),ck['dim'],ctx);m.load_state_dict(ck['state']);return m
+ def enc(q):return [ix[w] for w in words(q)]
+ def batch(rs):
+  x=[];y=[]
+  for q,a in rs:
+   pre=[2]+enc(q)+[3];z=pre+enc(a)+[4];x.append(z[:-1]+[0]*(ctx-len(z)+1));y.append([-100]*(len(pre)-1)+z[len(pre):]+[-100]*(ctx-len(z)+1))
+  return torch.tensor(x),torch.tensor(y)
+ @torch.no_grad()
+ def eval(m,rs):
+  m.eval();exact=0
+  for q,a in rs:
+   p=[2]+enc(q)+[3];pred=[]
+   for _ in range(16):
+    z=m(torch.tensor([p[-ctx:]]))[0,-1].clone();z[:4]=-float('inf');k=int(z.argmax());pred.append(k)
+    if k==4:break
+    p.append(k)
+   exact+=pred==enc(a)+[4]
+  return dict(exact=exact,n=len(rs))
+ def audit(m):return dict(two_update=eval(m,test),retention=eval(m,retain))
+ report=dict(protocol='genesis-g42-independent-raw-training',seed=seed,parent=pin,train_n=len(train),updates=300,baseline=audit(make()),scope='synthetic held unordered entity pairs; direct autoregressive answers; no canonicalizer or Eden; not unrestricted language')
+ for mode in ('replay_control','paired_state'):
+  torch.manual_seed(seed+4200);m=make();opt=torch.optim.AdamW(m.parameters(),lr=.0005);rr=random.Random(seed+4200);other=random.Random(seed+4201);m.train()
+  for _ in range(300):
+   rows=rr.choices(old,k=16)+other.choices(train if mode=='paired_state' else old,k=16);x,y=batch(rows);loss=F.cross_entropy(m(x).reshape(-1,len(v)),y.reshape(-1),ignore_index=-100);opt.zero_grad();loss.backward();torch.nn.utils.clip_grad_norm_(m.parameters(),1);opt.step()
+  report[mode]=audit(m);torch.save(dict(state=m.state_dict(),vocab=v,dim=ck['dim'],context=ctx,parent=pin),out/f'{mode}-{seed}.pt')
+ print(json.dumps(report),flush=True);(out/f'report-{seed}.json').write_text(json.dumps(report));assert pin==hashlib.sha256(src.read_bytes()).hexdigest()
