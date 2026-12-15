@@ -1,0 +1,51 @@
+name: Genesis V55 fresh two-entity benchmark and Eden audit
+on:
+  push:
+    branches: ['experiment/genesis-eden-v32-interleaved-memory']
+    paths: ['.github/workflows/genesis-eden-v55.yml','experiments/genesis-eden-v55.py','experiments/genesis-eden-v55-integration.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0056447941e65df225634c8c3122712bad1db810
+          path: genesis-source
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-eden-v41-candidate
+          run-id: 49333306406
+          github-token: ${{ github.token }}
+          path: /tmp/v41
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-eden-v54-curriculum
+          run-id: 49411099365
+          github-token: ${{ github.token }}
+          path: /tmp/v54
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-eden-v38-memory
+          run-id: 49323909575
+          github-token: ${{ github.token }}
+          path: /tmp/v38
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m py_compile experiments/genesis-eden-v55.py
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python experiments/genesis-eden-v55.py /tmp/v54 /tmp/v55
+      - run: python experiments/genesis-eden-v55-integration.py /tmp/v41 /tmp/v55-integration /tmp/v38 /tmp/v55
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-eden-v55-curriculum
+          path: /tmp/v55
+          retention-days: 30
