@@ -1,0 +1,2 @@
+# Reviewed V73 evidence
+Retained prior verified records: atlas, integrated-reasoning. Atlas V62 and Integrated V56 update was not applied. Genesis V55 verified. Kronos V28 length accuracy 900/900; sequence accuracy 544/900 vs 256/900, endpoint regression 685 vs 812. Ashgrove V104 trained episode ranker 6/6 held phrases and grounded authored responses; no general memory claim. Athena V203 locked staging source only, no live deployment. Omega candidate did not beat existing comparator. No production writes or private ingestion.
