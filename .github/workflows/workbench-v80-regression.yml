@@ -1,0 +1,24 @@
+name: Workbench V80 verify V87 source commits
+on:
+  push:
+    branches: ['experiment/workbench-v39-mlflow-pinned-pilot']
+    paths: ['.github/workflows/workbench-v80-regression.yml','experiments/prototype-workbench/check-v80.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e7d87bfc5e6546a167fd80938f4c91b80b018ecf
+          path: audit/tracking
+          persist-credentials: false
+      - run: python3 experiments/prototype-workbench/check-v80.py
+        env:
+          GH_TOKEN: ${{ github.token }}
