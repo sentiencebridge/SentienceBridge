@@ -1,0 +1,29 @@
+name: Enterprise Inventory V176 standalone local CSV review
+on:
+  push:
+    branches: ['experiment/inventory-v148-review-digest']
+    paths: ['experiments/enterprise/*v176*','.github/workflows/inventory-v176.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test experiments/enterprise/inventory-review-v176.test.mjs experiments/enterprise/scan-conflict-review-v175.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python experiments/enterprise/test_inventory_review_v176.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inventory-v176-local-prototype
+          path: |
+            experiments/enterprise/inventory-review-v176.html
+            experiments/enterprise/inventory-review-v176.mjs
+          retention-days: 30

@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {parseCsv,review,exportReview} from './inventory-review-v176.mjs';
+const raw='product,serial,location\r\n"P,1",001,A\r\n"P,1",001,B\r\n=1,002,C\r\n=1,002,C\r\n';
+test('quoted fields, exact serial and conflicts',()=>{assert.equal(parseCsv(raw)[0].serial,'001');const r=review(raw);assert.equal(r.count,4);assert.equal(r.discrepancies.length,4);assert.equal(r.discrepancies[0].issue,'location conflict');assert.equal(r.discrepancies[2].issue,'duplicate record');assert.match(exportReview(r,raw),/"'=1"/);assert.throws(()=>exportReview(r,raw+' '));assert(!r.authority&&!r.applied)});
+test('malformed CSV fails closed',()=>{for(const s of ['product,serial,location\n"bad,1,A','product,serial,location\nX,,A','product,serial,location\n"X"junk,1,A'])assert.throws(()=>review(s))});
