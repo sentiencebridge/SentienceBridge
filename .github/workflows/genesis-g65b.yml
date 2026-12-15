@@ -1,0 +1,37 @@
+name: genesis-g65b frozen subject and location attribution
+on:
+  push:
+    branches: ['experiment/genesis-g41-independent']
+    paths: ['.github/workflows/genesis-g65b.yml', 'genesis/generative_g65b.py']
+concurrency:
+  group: genesis-g65b
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-g45-paired-state
+          run-id: 49544811361
+          github-token: ${{ github.token }}
+          path: /tmp/g45
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-g65-paired-state
+          run-id: 49640655647
+          github-token: ${{ github.token }}
+          path: /tmp/g65
+      - run: python -m py_compile genesis/generative_g65b.py
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python genesis/generative_g65b.py /tmp/g45 /tmp/g65b
