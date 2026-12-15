@@ -1,0 +1,27 @@
+name: PHI V1 matched sampling and sparse-memory evaluation
+on:
+  push:
+    branches: ['experiment/phi-v1-fibonacci']
+    paths: ['experiments/phi/**','.github/workflows/phi-v1.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          cd experiments/phi
+          python -m unittest -v test_phi_v1
+          python phi_v1.py /tmp/phi-v1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phi-v1-results
+          path: /tmp/phi-v1
+          retention-days: 30
