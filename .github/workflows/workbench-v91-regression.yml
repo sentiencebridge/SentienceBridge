@@ -1,0 +1,24 @@
+name: Workbench V91 verify V97 runs and reconstruct selected metrics
+on:
+  push:
+    branches: ['experiment/workbench-v39-mlflow-pinned-pilot']
+    paths: ['.github/workflows/workbench-v91-regression.yml','experiments/prototype-workbench/check-v91.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 09862b35d31154dd0bc0d82ba190387c5f7be795
+          path: audit/tracking
+          persist-credentials: false
+      - run: python3 experiments/prototype-workbench/check-v91.py
+        env:
+          GH_TOKEN: ${{ github.token }}
