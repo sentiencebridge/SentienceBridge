@@ -1,0 +1,44 @@
+name: Omega V91 Eden PHI composition pilot
+on:
+  push:
+    branches: ['experiment/omega-v47-conservative-mixture']
+    paths: ['.github/workflows/omega-eden-phi-sidecar-v1.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  composition:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 77bdfabacdb771077e65a9671f35cdb4bf908fd4
+          path: integration-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 444e306f154353913e6c5a1e40f012aed13cbbdd
+          path: phi-source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: eden-v152-consolidation
+          run-id: 49613454930
+          github-token: ${{ github.token }}
+          path: /tmp/eden-v152
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          set -euo pipefail
+          python integration-source/research_tracking/integration/eden-phi-host-v1.py omega phi-source/experiments/phi/phi_v20_solver.cjs /tmp/eden-v152 | tee /tmp/composition.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: omega-eden-phi-composition-v1
+          path: /tmp/composition.jsonl
+          retention-days: 30
