@@ -1,0 +1,2 @@
+# V111 graphics-only experiment
+Original procedural textures, instanced ground dressing, layered conifers, detailed actors/cottage, torch lights, atmospheric fog and fantasy UI styling. Gameplay engine and neural files unchanged. No external assets. Source references: https://threejs.org/docs/pages/InstancedMesh.html and https://threejs.org/docs/pages/MeshStandardMaterial.html. Compare actual screenshots with V110, verify on CPU Chromium; physical Android performance unmeasured.
