@@ -1,4 +1,4 @@
-name: Cognitive exchange V1 synthetic audit
+name: Cognitive exchange V2 synthetic audit
 on:
   push:
     branches: [experiment/cognitive-exchange-v1]
@@ -19,3 +19,5 @@ jobs:
         with:
           node-version: '22'
       - run: node experiments/cognitive-exchange/v1.cjs
+
+      - run: node experiments/cognitive-exchange/v2.cjs
