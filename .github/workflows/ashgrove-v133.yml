@@ -1,0 +1,63 @@
+name: Ashgrove V133 frost mark timing and one-tap Ember switch offline audit
+on:
+  push:
+    branches: ['experiment/ashgrove-graphics']
+    paths: ['.github/workflows/ashgrove-v133.yml','experiments/games/ashgrove/test_combat_browser_v133.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mobile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ashgrove-v41-web-bundle
+          run-id: 49138941766
+          github-token: ${{ github.token }}
+          path: /tmp/ashgrove-v41
+      - run: |
+          cd experiments/games/ashgrove/
+          for f in rival.onnx npc.onnx npc-vocab.json rival-fixture.json; do cp "/tmp/ashgrove-v41/$f" "$f"; done
+          npm install --no-audit --no-fund
+          node --test grove-pattern-v107.test.mjs combat-v73.test.mjs
+          node build-mobile-choice-v107.mjs
+          for f in rival.onnx npc.onnx; do cmp "/tmp/ashgrove-v41/$f" "dist/$f"; done
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: |
+          cd experiments/games/ashgrove/
+          node build-mobile-choice-v133.mjs
+          for f in rival.onnx npc.onnx; do cmp "/tmp/ashgrove-v41/$f" "dist/$f"; done
+      - run: python experiments/games/ashgrove/capture_graphics_v128.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ashgrove-v133-graphics
+          path: experiments/games/ashgrove/graphics-v128
+          retention-days: 7
+      - run: python experiments/games/ashgrove/test_combat_browser_v133.py
+      - run: python experiments/games/ashgrove/test_episode_browser_v108.py
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ashgrove-v133-playtest-evidence
+          path: experiments/games/ashgrove/graphics-v128
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ashgrove-v133-web-bundle
+          path: experiments/games/ashgrove/dist
+          retention-days: 3
