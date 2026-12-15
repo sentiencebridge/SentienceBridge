@@ -1,0 +1,32 @@
+name: atlas-v81 independent held evaluation
+on:
+  push:
+    branches: ['experiment/atlas-v36-integrated-v30-audit']
+    paths: ['.github/workflows/atlas-v81.yml','experiments/atlas/world-model-v81.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with:
+          name: atlas-v4-checkpoints
+          run-id: 49163245803
+          github-token: ${{ github.token }}
+          path: /tmp/atlas-v4
+      - run: python experiments/atlas/world-model-v81.py /tmp/atlas-v4 /tmp/atlas-v81
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atlas-v81-report
+          path: /tmp/atlas-v81
+          retention-days: 30
