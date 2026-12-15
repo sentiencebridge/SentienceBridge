@@ -1,0 +1,31 @@
+name: Kronos V46 length-normalized experiential reasoning
+on:
+  push:
+    branches: ['Kronos']
+    paths: ['experiments/atlas/kronos-v46.py','experiments/atlas/kronos-hestia-v45.mjs','.github/workflows/kronos-v46.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 58c41525efa7b0e430c84e38ab46731178cd3a38
+          path: hestia-source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: node --test hestia-source/experiments/hestia/experience-v12.test.mjs hestia-source/experiments/hestia/experience-v15.test.mjs hestia-source/experiments/hestia/experience-v16.test.mjs hestia-source/experiments/hestia/experience-v17.test.mjs hestia-source/experiments/hestia/experience-v18.test.mjs hestia-source/experiments/hestia/experience-v19.test.mjs hestia-source/experiments/hestia/experience-v20.test.mjs hestia-source/experiments/hestia/experience-v21.test.mjs hestia-source/experiments/hestia/experience-v22.test.mjs
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python experiments/atlas/kronos-v46.py hestia-source /tmp/kronos-v46
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kronos-v46-report
+          path: /tmp/kronos-v46
+          retention-days: 30
