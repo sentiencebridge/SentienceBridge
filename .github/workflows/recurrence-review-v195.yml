@@ -1,0 +1,16 @@
+name: recurrence-review-v195 detached integrity audit
+on:
+  push:
+    branches: ['experiment/cognitive-v149-content-audit']
+    paths: ['experiments/recurrence-review-v183.mjs','experiments/recurrence-review-v195.test.mjs','.github/workflows/recurrence-review-v195.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test experiments/recurrence-review-v195.test.mjs
