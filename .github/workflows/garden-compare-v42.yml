@@ -1,0 +1,16 @@
+name: Hestia V42 fresh reversible experience comparisons
+on:
+  push:
+    branches: ['Hestia']
+    paths: ['experiments/hestia/garden-compare-v33.mjs','experiments/hestia/garden-compare-v42.test.mjs','.github/workflows/garden-compare-v42.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test experiments/hestia/garden-compare-v42.test.mjs
