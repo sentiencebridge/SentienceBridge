@@ -1,0 +1,17 @@
+name: PHI V6 variable-order recurrence discovery
+on:
+  push:
+    branches: ['experiment/phi-v1-fibonacci']
+    paths: ['experiments/phi/phi_v6_induction.cjs','.github/workflows/phi-v6-induction.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node experiments/phi/phi_v5_induction.cjs
+      - run: node experiments/phi/phi_v6_induction.cjs
