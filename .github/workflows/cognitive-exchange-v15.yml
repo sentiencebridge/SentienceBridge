@@ -1,0 +1,16 @@
+name: Cognitive Exchange V15 diverse calibration regimes
+on:
+  push:
+    branches: ['experiment/cognitive-exchange-v1']
+    paths: ['.github/workflows/cognitive-exchange-v15.yml','experiments/cognitive-exchange/v15-ensemble.cjs']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node experiments/cognitive-exchange/v15-ensemble.cjs
