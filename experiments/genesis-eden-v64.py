@@ -112,7 +112,7 @@ for seed,gs in [(11503,14701),(11504,14702)]:
    opt.zero_grad();loss.backward();opt.step()
   with torch.no_grad():
    u=write(features(ta,tam));z=read(tb);p1=r.read(u).softmax(-1);p2=head(z).softmax(-1);target_y=F.one_hot(ty,3)
-   results[mode]=dict(n=len(ty),language_to_eden=int((p1.argmax(1)==ty).sum()),eden_to_language=int((p2.argmax(1)==ty).sum()),write_brier=float((p1-target_y).square().sum(1).mean()),read_brier=float((p2-target_y).square().sum(1).mean()),write_latent_mse=float(F.mse_loss(u,tb)),read_latent_mse=float(F.mse_loss(z,ta)))
+   results[mode]=dict(n=len(ty),language_to_eden=int((p1.argmax(1)==ty).sum()),eden_to_language=int((p2.argmax(1)==ty).sum()),write_brier=float((p1-target_y).square().sum(1).mean()),read_brier=float((p2-target_y).square().sum(1).mean()),write_latent_mse=float(F.mse_loss(u,tb)),read_latent_mse=float(F.mse_loss(z,features(ta,tam))))
   torch.save(dict(write=write.state_dict(),read=read.state_dict(),head=head.state_dict(),attention=att.state_dict(),pins=pins),out/f'bridge-{gs}-{mode}.pt')
  assert all(hashlib.sha256(pathlib.Path(k).read_bytes()).hexdigest()==v for k,v in pins.items())
  print(json.dumps(dict(protocol='genesis-eden-v64-learned-attention',seed=gs,results=results,pins=pins,scope='actual frozen G44 and Eden V130/V133; matched last-token versus learned token attention, both with weak write alignment; two training word orders, held subject and novel wording; explicit structured keys, three place labels; not free-form conversation or joint end-to-end memory writes',promotion=False)),flush=True)
