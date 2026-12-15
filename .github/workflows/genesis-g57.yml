@@ -1,0 +1,37 @@
+name: Genesis G57 internal learned working memory
+on:
+  push:
+    branches: ['experiment/genesis-g41-independent']
+    paths: ['.github/workflows/genesis-g57.yml', 'genesis/generative_g57.py']
+concurrency:
+  group: genesis-g57
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: genesis-g45-paired-state
+          run-id: 49544811361
+          github-token: ${{ github.token }}
+          path: /tmp/g45
+      - run: python -m py_compile genesis/generative_g57.py
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python genesis/generative_g57.py /tmp/g45 /tmp/g57
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-g57-paired-state
+          path: /tmp/g57
+          retention-days: 30
