@@ -1,0 +1,2 @@
+# Private staging acceptance
+This artifact is not a deployed service. Serve only in a trusted secure context. Use the existing approved owner-authenticated host; do not embed credentials or change production authentication. The fixture tests the staging page host-ready event with simulated identity and speech. Real owner sign-in and real microphone remain owner-device acceptance checks. Typed fallback is required where local speech is unavailable.
