@@ -1,7 +1,7 @@
 name: Genesis G42 independent raw paired-state learning
 on:
   push:
-    branches: ['experiment/genesis-g42-independent']
+    branches: ['experiment/genesis-g41-independent']
     paths: ['.github/workflows/genesis-g42.yml', 'genesis/generative_g42.py']
 concurrency:
   group: genesis-g42
