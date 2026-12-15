@@ -1,0 +1,50 @@
+name: eden-v154 selective integration cycle
+on:
+  push:
+    branches: ['experiment/eden-v135-independent']
+    paths: ['.github/workflows/eden-v154.yml', 'experiments/eden-consolidation-v154.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 65dd56175a3ffe5c4f618aa9896fdb89e03f1663
+          path: eden-source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: eden-v39c-checkpoints
+          run-id: 49094058501
+          github-token: ${{ github.token }}
+          path: /tmp/eden
+      - uses: actions/download-artifact@v4
+        with:
+          name: eden-v130-consolidation
+          run-id: 49172977639
+          github-token: ${{ github.token }}
+          path: /tmp/v130
+      - uses: actions/download-artifact@v4
+        with:
+          name: eden-v133-consolidation
+          run-id: 49175238120
+          github-token: ${{ github.token }}
+          path: /tmp/v133
+      - run: python -m py_compile experiments/eden-consolidation-v154.py
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: mkdir -p /tmp/consolidation && python experiments/eden-consolidation-v154.py . /tmp/eden /tmp/consolidation /tmp/v130 /tmp/v133
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eden-v154-consolidation
+          path: /tmp/consolidation
+          retention-days: 30
