@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {reviewRecurrence} from './recurrence-review-v177.mjs';import './scenario-revision-runtime-v176.test.mjs';
+const make=(p,offset)=>Array.from({length:4},(_,i)=>{const v=[offset+i,offset+i+3];while(v.length<10)v.push(v.at(-1)+v.at(-2));return {id:p+i,values:v}});
+test('independent recurrence support and counterexample abstention',()=>{const a=make('a',1),b=make('b',20),r=reviewRecurrence([1,1,0],a,b);assert.equal(r.status,'review-supported');assert.equal(r.exact,32);assert.equal(r.authority,false);assert.equal(reviewRecurrence([2,-1,0],a,b).status,'abstain');assert.equal(reviewRecurrence([1,1,0],a,a),null);b[0].values[5]++;assert.equal(reviewRecurrence([1,1,0],a,b).status,'abstain')});
