@@ -1,0 +1,27 @@
+name: PHI V2 multidimensional sampling and corrected memory audit
+on:
+  push:
+    branches: ['experiment/phi-v1-fibonacci']
+    paths: ['experiments/phi/*v2*','.github/workflows/phi-v2.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          cd experiments/phi
+          python -m unittest -v test_phi_v1 test_phi_v2
+          python phi_v2.py /tmp/phi-v2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phi-v2-results
+          path: /tmp/phi-v2
+          retention-days: 30
