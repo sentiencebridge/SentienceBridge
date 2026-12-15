@@ -1,0 +1,19 @@
+name: PHI V12 consensus and V11 pilot replay
+on:
+  push:
+    branches: ['experiment/phi-v1-fibonacci']
+    paths: ['.github/workflows/phi-v12-consensus.yml','experiments/phi/phi_v12_consensus.cjs','experiments/phi/phi_v11_matched.cjs','experiments/phi/phi_v11_trajectories.cjs']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          node experiments/phi/phi_v11_trajectories.cjs
+          node experiments/phi/phi_v11_matched.cjs
+          node experiments/phi/phi_v12_consensus.cjs
