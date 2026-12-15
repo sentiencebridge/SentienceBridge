@@ -1,0 +1,16 @@
+name: Ethos V172 reflection chronological order regression
+on:
+  push:
+    branches: ['experiment/ethos-v146-clock-guard']
+    paths: ['experiments/ethos/episodic-envelope-v172.test.mjs','.github/workflows/ethos-v172.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test experiments/ethos/episodic-envelope-v172.test.mjs
