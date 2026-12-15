@@ -1,0 +1,24 @@
+name: Workbench V86 selective integration audit
+on:
+  push:
+    branches: ['experiment/workbench-v39-mlflow-pinned-pilot']
+    paths: ['.github/workflows/workbench-v86-regression.yml','experiments/prototype-workbench/check-v86.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 41100e22bc9baa80720abd4d6f8cbb3e37367b0a
+          path: audit/tracking
+          persist-credentials: false
+      - run: python3 experiments/prototype-workbench/check-v86.py
+        env:
+          GH_TOKEN: ${{ github.token }}
