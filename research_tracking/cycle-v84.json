@@ -134,49 +134,48 @@
   },
   {
     "track": "atlas",
-    "version": "V67",
-    "source_run": 49563267915,
-    "commit": "b3e3e270f745b13ab3a8d9f875b23f3bbd9cf1ae",
+    "version": "V68",
+    "source_run": 49576333932,
+    "commit": "c3f162635128cdc9b8b38cbfc977e0ee22803734",
     "metrics": {
-      "held_n_per_seed": 7936,
-      "fixed_held_utility": 0.8136677145957947,
-      "consensus_held_utility": 0.8191364606221517,
-      "conservative_held_utility": 0.8191364606221517,
-      "brier": 0.23397479951381683
+      "seeds": 3,
+      "longonly_brier": 0.23334977527459463,
+      "longonly_fixed_utility": 0.8061155676841736,
+      "longonly_consensus_utility": 0.823034385840098
     },
     "conclusion": "success"
   },
   {
     "track": "integrated-reasoning",
-    "version": "V61",
-    "source_run": 49563267980,
-    "commit": "b3e3e270f745b13ab3a8d9f875b23f3bbd9cf1ae",
+    "version": "V62",
+    "source_run": 49576357168,
+    "commit": "3b8ea12113aa310d2a728ec56c7ad4f94ad851d0",
     "metrics": {
-      "offset": 0.7,
-      "offset_brier": 0.1675029695034027,
-      "replacement_brier": 0.24288098514080048,
-      "worst_weight": 0,
-      "worst_brier": 0.24288098514080048,
-      "weight": 0,
       "n": 4608,
-      "frozen_brier": 0.2907050549983978,
-      "equal_brier": 0.2436257153749466,
-      "selected_brier": 0.24288098514080048,
-      "confirmed": 0
+      "offset_brier": 0.14667397737503052,
+      "replacement_brier": 0.24706530570983887,
+      "frozen_brier": 0.299366295337677,
+      "confirmed": 0,
+      "agreement_confirmation_errors": 3,
+      "agreement_confirmation_accepted": 39
     },
     "conclusion": "success"
   },
   {
     "track": "neural-core",
-    "version": "V57",
-    "source_run": 49563274436,
-    "commit": "afd5ed571ca4c37cd82a0e99bb4bdd67f51ca7b1",
+    "version": "V58",
+    "source_run": 49576315561,
+    "commit": "0e922059e7b92a4369e9f7350eaa188f59a17238",
     "metrics": {
-      "n": 720,
+      "known_n": 720,
+      "known_exact": 716,
+      "novel_n": 720,
+      "novel_exact": 669,
+      "held_n": 720,
       "held_exact": 712,
       "inverted_exact": 606,
-      "fresh_exact": 703,
-      "new_exact": 592
+      "new_order_exact": 648,
+      "new_order_n": 720
     },
     "conclusion": "success"
   },
@@ -224,14 +223,15 @@
   },
   {
     "track": "athena",
-    "version": "V211",
-    "source_run": 49563283312,
-    "commit": "6c56593c91cb8cc36d4d3346e3c6a6ae1d6b85e2",
+    "version": "V212",
+    "source_run": 49576326958,
+    "commit": "f570f4ac68b28c10da455822ad66bcef3f74ea0e",
     "metrics": {
-      "tests_passed": 18,
-      "browser_playtest_pass": 1,
-      "live_server_test": 0,
-      "staging_deployed": 0
+      "tests": 18,
+      "passed": 18,
+      "simulated_owner_browser_pass": 1,
+      "malformed_owner_rejected": 1,
+      "live_server_test": 0
     },
     "conclusion": "success"
   },
