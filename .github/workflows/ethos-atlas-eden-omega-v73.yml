@@ -1,0 +1,46 @@
+name: ethos-atlas-eden-omega-v73 held evidence audit
+on:
+  push:
+    branches: ['experiment/atlas-v36-integrated-v30-audit']
+    paths: ['.github/workflows/ethos-atlas-eden-omega-v73.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 25f15adb8e2f8216a0a5fc54051c86798301887c
+          path: ethos-source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-prototype-v1
+          run-id: 49155673728
+          github-token: ${{ github.token }}
+          path: /tmp/core
+      - uses: actions/download-artifact@v4
+        with:
+          name: atlas-v4-checkpoints
+          run-id: 49163245803
+          github-token: ${{ github.token }}
+          path: /tmp/atlas
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          cp /tmp/core/core-prototype-v1.py /tmp/core/core_prototype_loader.py
+          set -o pipefail
+          python experiments/atlas/ethos-atlas-eden-omega-v73.py /tmp/core /tmp/atlas "$PWD/ethos-source/experiments/ethos/request-binding-v117.test.mjs" | tee /tmp/chain.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ethos-atlas-eden-omega-v73-report
+          path: /tmp/chain.jsonl
+          retention-days: 30
