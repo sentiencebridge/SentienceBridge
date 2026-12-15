@@ -1,0 +1,16 @@
+name: PHI V13 six-trajectory consensus
+on:
+  push:
+    branches: ['experiment/phi-v1-fibonacci']
+    paths: ['.github/workflows/phi-v13-consensus.yml','experiments/phi/phi_v13_consensus.cjs']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node experiments/phi/phi_v13_consensus.cjs
