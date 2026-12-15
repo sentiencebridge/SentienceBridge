@@ -1,0 +1,16 @@
+name: PHI V4 blind recurrence verification
+on:
+  push:
+    branches: [experiment/phi-v1-fibonacci]
+    paths: ['experiments/phi/phi_v4_blind.cjs','.github/workflows/phi-v4-blind.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node experiments/phi/phi_v4_blind.cjs
