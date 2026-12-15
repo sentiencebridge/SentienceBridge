@@ -1,0 +1,43 @@
+name: MLflow V92 targeted evidence validation
+on:
+  push:
+    branches: ['experiment/workbench-mlflow-v1']
+    paths: ['.github/workflows/mlflow-v92-targeted.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      MLFLOW_ENABLE_TELEMETRY: 'false'
+      PYTHONPATH: research_tracking
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install mlflow==3.18.1
+      - run: |
+          python - <<'PY'
+          import json,tempfile
+          from pathlib import Path
+          from cycle_evidence import validate_snapshot,import_snapshot
+          rows=validate_snapshot(json.loads(Path('research_tracking/cycle-v92.json').read_text()))
+          by={r['track']:r['metrics'] for r in rows}
+          assert len(by)==19
+          assert by['genesis']['recurrent_exact']<by['genesis']['plain_exact']
+          assert by['eden']['invariant_noise_correct']<by['eden']['fixed_noise_correct']
+          assert by['genesis-eden']['write_brier_regressed']==6
+          assert by['phi']['expanded_supported_exact']==144 and by['phi']['wrong_accepted']==0
+          assert by['kronos']['candidate_exact']<by['kronos']['control_exact']
+          assert by['neural-core']['exact']==616 and by['neural-core']['failed_attempt']>0
+          assert by['integrated-reasoning']['confirmed']==0
+          assert by['athena']['live_server_test']==0
+          with tempfile.TemporaryDirectory() as tmp:
+              ids=import_snapshot(rows,tmp)
+              assert len(set(ids))==19 and ids==import_snapshot(rows,tmp)
+          print(json.dumps({'protocol':'mlflow-v92','imported':19,'idempotent':True}))
+          PY
