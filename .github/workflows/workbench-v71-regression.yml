@@ -1,0 +1,129 @@
+name: Workbench V71 independent operation evidence pins
+on:
+  push:
+    branches: ['experiment/workbench-v39-mlflow-pinned-pilot']
+    paths: ['.github/workflows/workbench-v71-regression.yml','experiments/prototype-workbench/check-v71.py']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 8024a8a2d7a3e31b122a858acb8a16496b055b9e
+          path: audit/genesis-eden
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0d3b8ce07142e133f658f40a80febf7facc0aa21
+          path: audit/kronos
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d11722fb0658af102b9742608a8a07148a6b647e
+          path: audit/hestia
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 85944dc6dc86c261d28acb171f37f50ff6cc8fba
+          path: audit/neural-core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 01f8a881897ee41bdf90d4baa8b7f9c0cdc9b63a
+          path: audit/prometheus
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b309fcf7fd13549895aba98689775a5b24ccf57e
+          path: audit/omega
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f00338d3ea0eaf64eb22bf1dc1c1a9c5fc315180
+          path: audit/atlas
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f00338d3ea0eaf64eb22bf1dc1c1a9c5fc315180
+          path: audit/integrated-reasoning
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 638c007b476950a8a7aba597d0c63797b406096f
+          path: audit/cognitive-lab
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 8c1505bc9261351f4b6ac15245e745f5afd15c93
+          path: audit/ethos
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 02af97e007932c7ead0be33b793314d920b2333a
+          path: audit/enterprise-inventory
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 56020dca7ebefc09c6313a9e359e5afcc3bb6f0d
+          path: audit/athena
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 9b53ff0ad72a117a6725fc296596133b4075ac7b
+          path: audit/signal-garden
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: a9a0d094c771985d3c673d5ba516e42174858e7f
+          path: audit/ashgrove
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 195dd70b318ea93d339983925262fe5784956134
+          path: audit/workbench
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: de4a12bd9c52ed1a98476fe654a9558eca648122
+          path: audit/phi
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0056447941e65df225634c8c3122712bad1db810
+          path: audit/genesis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f34dfeda8c1044388997ddf010f5fa3c5ae38b6e
+          path: audit/eden
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 345907555bb4697c73e4c90823eece3b2c6c9864
+          path: audit/cognitive-exchange
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: a2273276c64134fdad83831060d27c74a8048d02
+          path: audit/tracking
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 3899f160bdce8c31d701ae76aa7fa730de9900d3
+          path: audit/genesis-candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 3cf985cc82018666d1f8f5d2d27941fa5bd596fc
+          path: audit/combined-candidate
+          persist-credentials: false
+      - run: python3 experiments/prototype-workbench/check-v71.py
+      - run: node audit/cognitive-exchange/experiments/cognitive-exchange/v2.cjs
+      - run: node audit/phi/experiments/phi/phi_v4_blind.cjs
+      - run: python3 -m py_compile audit/genesis-candidate/genesis/generative_g41.py audit/eden/experiments/eden-consolidation-v135.py audit/combined-candidate/experiments/genesis-eden-v59.py
