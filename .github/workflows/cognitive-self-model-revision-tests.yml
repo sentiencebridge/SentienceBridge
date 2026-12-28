@@ -1,0 +1,58 @@
+name: Cognitive Self-Model and Belief Revision Tests
+on:
+  push:
+    paths:
+      - 'experiments/cognitive-integrated-*'
+      - 'experiments/cognitive-adversarial-*'
+      - 'experiments/cognitive-source-provenance*'
+      - 'experiments/cognitive-evidence-quality*'
+      - 'experiments/cognitive-external-verification*'
+      - 'experiments/cognitive-verification-adjudication*'
+      - 'experiments/cognitive-verified-belief-proposals*'
+      - 'experiments/cognitive-verified-belief-simulation*'
+      - 'experiments/cognitive-verified-reasoning-adapter*'
+      - 'experiments/cognitive-heldout-evaluation*'
+      - 'experiments/cognitive-heldout-integrity*'
+      - 'experiments/cognitive-observation-format-bridge*'
+      - 'experiments/cognitive-observation-benchmark*'
+      - 'experiments/fixtures/cognitive-observation-challenges.jsonl'
+      - 'experiments/cognitive-self-model*'
+      - 'experiments/cognitive-belief-revision*'
+      - 'experiments/cognitive-change-detector*'
+      - 'experiments/cognitive-drift-evaluation*'
+      - 'experiments/cognitive-shadow-trial*'
+      - 'experiments/cognitive-live-trial*'
+      - '.github/workflows/cognitive-self-model-revision-tests.yml'
+  pull_request:
+    paths:
+      - 'experiments/cognitive-integrated-*'
+      - 'experiments/cognitive-adversarial-*'
+      - 'experiments/cognitive-source-provenance*'
+      - 'experiments/cognitive-evidence-quality*'
+      - 'experiments/cognitive-external-verification*'
+      - 'experiments/cognitive-verification-adjudication*'
+      - 'experiments/cognitive-verified-belief-proposals*'
+      - 'experiments/cognitive-verified-belief-simulation*'
+      - 'experiments/cognitive-verified-reasoning-adapter*'
+      - 'experiments/cognitive-heldout-evaluation*'
+      - 'experiments/cognitive-heldout-integrity*'
+      - 'experiments/cognitive-observation-format-bridge*'
+      - 'experiments/cognitive-observation-benchmark*'
+      - 'experiments/fixtures/cognitive-observation-challenges.jsonl'
+      - 'experiments/cognitive-adversarial-*'
+      - 'experiments/cognitive-self-model*'
+      - 'experiments/cognitive-belief-revision*'
+      - 'experiments/cognitive-change-detector*'
+      - 'experiments/cognitive-drift-evaluation*'
+      - 'experiments/cognitive-shadow-trial*'
+      - 'experiments/cognitive-live-trial*'
+      - '.github/workflows/cognitive-self-model-revision-tests.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test experiments/cognitive-self-model.test.mjs experiments/cognitive-belief-revision.test.mjs experiments/cognitive-self-model-evaluation.test.mjs experiments/cognitive-self-model-shift.test.mjs experiments/cognitive-change-detector.test.mjs experiments/cognitive-drift-evaluation.test.mjs experiments/cognitive-shadow-trial.test.mjs experiments/cognitive-live-trial.test.mjs experiments/cognitive-integrated-loop.test.mjs experiments/cognitive-integrated-evaluation.test.mjs experiments/cognitive-integrated-synthetic-comparison.test.mjs experiments/cognitive-adversarial-diagnostics.test.mjs experiments/cognitive-source-provenance.test.mjs experiments/cognitive-evidence-quality.test.mjs experiments/cognitive-external-verification.test.mjs experiments/cognitive-verification-adjudication.test.mjs experiments/cognitive-verified-belief-proposals.test.mjs experiments/cognitive-verified-belief-simulation.test.mjs experiments/cognitive-verified-reasoning-adapter.test.mjs experiments/cognitive-heldout-evaluation.test.mjs experiments/cognitive-heldout-integrity.test.mjs experiments/cognitive-observation-format-bridge.test.mjs experiments/cognitive-observation-benchmark.test.mjs
