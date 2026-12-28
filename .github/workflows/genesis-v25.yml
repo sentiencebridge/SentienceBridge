@@ -1,0 +1,40 @@
+name: Genesis v25 generalization and checkpoint selection
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-v25.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONPATH: genesis
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers
+      - name: Restore verified V23 pointer checkpoint
+        run: gh run download 48652186936 -R "$GITHUB_REPOSITORY" -n genesis-v23-evidence -D /tmp/v23
+      - name: Run V25 curriculum and checkpoint selection
+        run: |
+          mkdir -p /tmp/v25
+          python -m py_compile genesis/pointer_model_v23.py genesis/memory_model_v24.py genesis/train_v25.py
+          python genesis/train_v25.py /tmp/v23 /tmp/v25
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-v25-evidence
+          path: /tmp/v25/
+          retention-days: 14

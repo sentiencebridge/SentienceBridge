@@ -1,0 +1,19 @@
+name: Genesis owner browser lifecycle tests
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-owner-browser-lifecycle.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check genesis/browser_portability/genesis_worker.mjs
+      - run: node --test genesis/browser_portability/owner_genesis_controller.test.mjs genesis/browser_portability/private_model_loader.test.mjs

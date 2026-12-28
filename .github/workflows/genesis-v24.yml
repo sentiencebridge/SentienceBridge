@@ -1,0 +1,40 @@
+name: Genesis v24 contextual working memory
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-v24.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONPATH: genesis
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers
+      - name: Restore verified V23 pointer checkpoint
+        run: gh run download 48652186936 -R "$GITHUB_REPOSITORY" -n genesis-v23-evidence -D /tmp/v23
+      - name: Run matched working memory comparison
+        run: |
+          mkdir -p /tmp/v24
+          python -m py_compile genesis/pointer_model_v23.py genesis/memory_model_v24.py genesis/train_v24.py
+          python genesis/train_v24.py /tmp/v23 /tmp/v24
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-v24-evidence
+          path: /tmp/v24/
+          retention-days: 14

@@ -1,0 +1,144 @@
+"""V27 matched associative memory with contrastive answer supervision."""
+import random,json,sys,itertools,collections
+from pathlib import Path
+import torch
+from tokenizers import Tokenizer
+from model import Config
+from memory_model_v24 import MemoryGenesis
+from binding_model_v27 import BindingGenesis
+from evaluate_dialogue_greedy import answer
+
+def main(root,out):
+    root,out=map(Path,(root,out));out.mkdir(parents=True,exist_ok=True)
+    tok=Tokenizer.from_file(str(next(root.rglob('tokenizer.json'))))
+    ck=torch.load(next(root.rglob('diverse_best.pt')),map_location='cpu',weights_only=True)
+    cfg=Config(**ck['config'])
+    pool=[''.join(x).capitalize() for x in itertools.product('bdfgklmnprst','aeiou','lmnr','aeiou')]
+    random.Random(2201).shuffle(pool)
+    train=pool[:700];val=pool[700:760];test=pool[900:1000]
+    assert len(test)==100 and not set(train)&set(val+test) and not set(val)&set(test)
+    objects=['book','cup','hat','kite','lamp','bag','ball','chair']
+    kinds=['chain','distractor','return','revision','unknown','identity','two_objects']
+    def make(rng,names,kind,hops,variant):
+        a,b,c,d,e,f,g,h=rng.sample(names,8);obj,other=rng.sample(objects,2)
+        if kind=='identity':
+            q=[f'My name is {a}. {b} is my friend. What is my name?',f'You can call me {a}. My friend is {b}. Which name did I give you?',f'I introduce myself as {a}. My friend is {b}. Who am I?',f'{b} is my friend, and I am called {a}. What should you call me?'][variant];expected=a
+        elif kind=='revision':
+            q=f'{a} says the {obj} belongs to {b}. Later {a} corrects this: the {obj} belongs to {c}. {d} has a {other}.';expected=c
+        elif kind=='unknown':
+            q=f'{a} owns a {obj}. {a} gives it to {b}. {c} owns a {other}. Who owns the missing notebook?';expected='I do not know'
+        elif kind=='two_objects':
+            base=f'{a} owns a {obj}. {b} owns a {other}. {a} gives the {obj} to {c}. {b} gives the {other} to {d}. {c} gives the {obj} to {e}.'
+            target,expected=rng.choice([(obj,e),(other,d)])
+            return dict(prompt='Human: '+base+f' Who owns the {target} now?\nGenesis:',expected=expected+'.',category=kind,base=base,alternate=other if target==obj else obj,alternate_answer=d if target==obj else e)
+        else:
+            chain=[a,b,c,d,e,g,h][:hops+1];q=f'{a} owns a {obj}.'
+            for src,dst in zip(chain,chain[1:]):
+                q+=' '+[f'{src} gives the {obj} to {dst}.',f'{src} hands the {obj} to {dst}.',f'{dst} receives the {obj} from {src}.',f'The {obj} passes from {src} to {dst}.'][variant]
+                if kind=='distractor':q+=f' {f} has a {other}.'
+            expected=chain[-1]
+            if kind=='return':q+=f' {expected} returns the {obj} to {a}.';expected=a
+        if kind not in ('unknown','identity'):q+=' '+[f'Who owns the {obj} now?',f'Who has the {obj}?',f'Who is the current owner of the {obj}?',f'Whose {obj} is it now?'][variant]
+        return dict(prompt='Human: '+q+'\nGenesis:',expected=expected+'.',category=kind,hops=hops,variant=variant)
+    def suites(names,seed,n):
+        rng=random.Random(seed);result={}
+        for label,hs,vs,ks in [('short',[1,2],[0,1],kinds[:6]),('length',[5,6],[0,1],kinds[:3]),('phrasing',[1,2],[3],['chain','distractor','return','identity']),('two_objects',[2],[0],['two_objects'])]:
+            rows=[make(rng,names,k,rng.choice(hs),rng.choice(vs)) for k in ks for _ in range(n)]
+            if label=='two_objects':
+                rows=[z for i,r in enumerate(rows) for z in [dict(r,pair=i),dict(prompt='Human: '+r['base']+f" Who owns the {r['alternate']} now?\nGenesis:",expected=r['alternate_answer']+'.',category='two_objects',pair=i)]]
+            result[label]=rows
+        return result
+    def paired(rng,names,count,events,variant):
+        objs=rng.sample(objects,count)
+        owners=dict(zip(objs,rng.sample(names,count)))
+        statements=[f'{owners[o]} owns a {o}.' for o in objs]
+        rng.shuffle(statements)
+        for _ in range(events):
+            o=rng.choice(objs);src=owners[o]
+            dst=rng.choice([n for n in names if n not in owners.values()])
+            statements.append([f'{src} gives the {o} to {dst}.',f'{src} hands the {o} to {dst}.',f'{dst} receives the {o} from {src}.',f'The {o} passes from {src} to {dst}.'][variant])
+            owners[o]=dst
+        base=' '.join(statements)
+        return [dict(prompt='Human: '+base+f' Who owns the {o} now?\nGenesis:',expected=owners[o]+'.',category='binding',object_count=count) for o in objs]
+    def binding_suite(names,seed,n,count,events,variant):
+        rng=random.Random(seed)
+        return [dict(r,pair=i) for i in range(n) for r in paired(rng,names,count,events,variant)]
+    validation=suites(val,2701,10);final=suites(test,2702,30)
+    # Independent questions; paired metrics require every answer in a scene.
+    validation['binding_two']=binding_suite(val,2703,16,2,4,0)
+    validation['binding_three']=binding_suite(val,2704,12,3,5,1)
+    final['binding_two']=binding_suite(test,2705,40,2,5,1)
+    final['binding_three']=binding_suite(test,2706,40,3,6,0)
+    final['binding_rephrased']=binding_suite(test,2707,30,3,6,3)
+    final['binding_four']=binding_suite(test,2711,30,4,7,0)
+    # Prior V24 held-out entities were inspected; these are new prompts, not virgin entities.
+    assert not {r['prompt'] for rows in validation.values() for r in rows}&{r['prompt'] for rows in final.values() for r in rows}
+    def encode(r):
+        p=tok.encode(r['prompt']).ids;a=tok.encode(' '+r['expected']+'\n<end>').ids;f=p+a
+        assert len(f)<=cfg.context+1 and tok.decode(f)==r['prompt']+' '+r['expected']+'\n<end>'
+        return f[:-1],[-100]*(len(p)-1)+a
+    def batch(rows):
+        rows=[encode(r) for r in rows];L=max(len(x) for x,y in rows)
+        return torch.tensor([x+[0]*(L-len(x)) for x,y in rows]),torch.tensor([y+[-100]*(L-len(y)) for x,y in rows])
+    @torch.no_grad()
+    def evaluate(m,tag,step,sets,phase):
+        m.eval();report={}
+        for label,rows in sets.items():
+            results=[];groups=collections.defaultdict(lambda:[0,0])
+            for r in rows:
+                got=answer(m,tok,r['prompt'],max_tokens=24);exact=got.casefold()==r['expected'].casefold()
+                results.append(dict(r,actual=got,exact=exact));groups[r['category']][0]+=int(exact);groups[r['category']][1]+=1
+            report[label]=dict(correct=sum(r['exact'] for r in results),total=len(results),categories=dict(groups),results=results)
+            if label=='two_objects' or label.startswith('binding'):
+                scenes=collections.defaultdict(list)
+                for r in results:scenes[r['pair']].append(r['exact'])
+                report[label]['all_correct_scenes']=sum(all(v) for v in scenes.values())
+                report[label]['scene_total']=len(scenes)
+        (out/f'{tag}_{phase}_{step}.json').write_text(json.dumps(report,indent=2))
+        print(json.dumps(dict(model=tag,step=step,phase=phase,**{k:{a:b for a,b in v.items() if a!='results'} for k,v in report.items()})),flush=True)
+        if phase=='test':
+            for label in report:print(json.dumps(dict(model=tag,step=step,suite=label,samples=report[label]['results'][:4])),flush=True)
+        return sum(v.get('all_correct_scenes',v['correct'])/v.get('scene_total',v['total']) for v in report.values())/len(report)
+    tok.save(str(out/'tokenizer.json'))
+    for tag in ['control','binding']:
+        torch.manual_seed(2608)
+        m=BindingGenesis(cfg) if tag=='binding' else MemoryGenesis(cfg)
+        if tag=='binding':
+            m.restore_memory(ck['model']);m.eval()
+            ref=MemoryGenesis(cfg);ref.load_state_dict(ck['model']);ref.eval()
+            with torch.no_grad():
+                x=torch.tensor([[1,2,3,4,5]]);y=x.clone();y[0,4]=6
+                p,_=m(x);q,_=ref(x);assert torch.allclose(p,q,atol=1e-5)
+                m.bind_out.weight.normal_(0,.02)
+                p,_=m(x);q,_=m(y);assert torch.allclose(p[:,:4],q[:,:4],atol=1e-5)
+                assert torch.allclose(p.exp().sum(-1),torch.ones_like(p[...,0]),atol=1e-5)
+                m.bind_out.weight.zero_()
+            print(json.dumps(dict(audit='binding_equivalence_causality_normalization',passed=True)),flush=True)
+        else:m.load_state_dict(ck['model']);evaluate(m,'v25_baseline',0,final,'test')
+        torch.manual_seed(2609)
+        opt=torch.optim.AdamW(m.parameters(),lr=3e-4);sampler=random.Random(2710);best=-1;best_step=0
+        for step in range(1,1501):
+            rows=paired(sampler,train,2,sampler.randint(2,5),sampler.randrange(3))+paired(sampler,train,3,sampler.randint(3,5),sampler.randrange(3))
+            rows += [make(sampler,train,sampler.choice(kinds[:6]),sampler.randint(1,4),sampler.randrange(3)) for _ in range(3)]
+            m.train();x,y=batch(rows);logp,loss=m(x,y)
+            # Compare likelihood of true answer against another owner in identical context.
+            wrong=[dict(r,expected=rows[(i+1)%2]['expected'] if i<2 else rows[2+(i-2+1)%3]['expected']) for i,r in enumerate(rows[:5])]
+            wx,wy=batch(wrong);wp,_=m(wx,wy)
+            def score(p,t):
+                mask=t.ne(-100)
+                # Exclude shared end marker; score name plus punctuation only.
+                mask=mask & (mask.long().cumsum(1)<= (mask.sum(1,keepdim=True)-4))
+                return (p.gather(-1,t.clamp_min(0).unsqueeze(-1)).squeeze(-1)*mask).sum(1)/mask.sum(1).clamp_min(1)
+            pos=score(logp[:5],y[:5]);neg=score(wp,wy)
+            loss=loss+0.5*torch.nn.functional.softplus(neg-pos+1).mean()
+            assert torch.isfinite(loss)
+            opt.zero_grad(set_to_none=True);loss.backward();norm=torch.nn.utils.clip_grad_norm_(m.parameters(),1.);assert torch.isfinite(norm);opt.step()
+            if step%250==0:
+                score=evaluate(m,tag,step,validation,'validation')
+                checkpoint=dict(model=m.state_dict(),config=vars(cfg),steps=step,architecture=tag,source_steps=ck.get('steps'))
+                torch.save(checkpoint,out/f'{tag}_{step}.pt')
+                if score>best:best=score;best_step=step;torch.save(checkpoint,out/f'{tag}_best.pt')
+        chosen=torch.load(out/f'{tag}_best.pt',map_location='cpu',weights_only=True);m.load_state_dict(chosen['model'])
+        print(json.dumps(dict(model=tag,selected_step=best_step,validation_macro_accuracy=best)),flush=True)
+        evaluate(m,tag,best_step,final,'test')
+if __name__=='__main__':main(*sys.argv[1:])

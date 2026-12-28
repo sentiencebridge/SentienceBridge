@@ -1,0 +1,43 @@
+name: Genesis browser tokenizer parity RC3 API fix
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-browser-tokenizer.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  tokenizer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: genesis
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - run: gh run download 48919755514 -R "$GITHUB_REPOSITORY" -n genesis-contextual-query -D /tmp/genesis-checkpoint
+      - run: |
+          python genesis/export_tokenizer_vectors.py /tmp/genesis-checkpoint /tmp/tokenizer
+          npm install --prefix /tmp/tok-npm --ignore-scripts --save-exact tokenizers-wasm@1.0.0-rc.3
+          cp -R /tmp/tok-npm/node_modules/tokenizers-wasm /tmp/tokenizer/tokenizer-runtime
+          cp /tmp/tok-npm/package-lock.json /tmp/tokenizer/
+          cp genesis/browser_portability/tokenizer_parity.* /tmp/tokenizer/
+          node --input-type=module -e 'import fs from "node:fs"; const root="/tmp/tokenizer/"; const p=JSON.parse(fs.readFileSync(root+"tokenizer-runtime/package.json"));let e=p.exports?.["."]??p.module??p.main;if(typeof e==="object")e=e.browser??e.import??e.default;if(typeof e==="object")e=e.import??e.default; if(typeof e!=="string"||!e.endsWith(".js"))throw Error("Unrecognized package entry");fs.writeFileSync(root+"tokenizer_parity.js",fs.readFileSync(root+"tokenizer_parity.js","utf8").replace("ENTRY.js",e.replace(/^\.\//,"")));'
+          python genesis/test_browser_tokenizer.py /tmp/tokenizer
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-tokenizer-parity
+          path: /tmp/tokenizer/
+          retention-days: 14

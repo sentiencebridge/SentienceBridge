@@ -1,0 +1,44 @@
+name: Genesis v10 scaled transformer
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-v10.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONPATH: genesis
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers datasets
+      - name: Restore v9 checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 48610419263 -R "${{ github.repository }}" -n genesis-v9-evidence -D /tmp/v9baseline
+      - name: Prepare separate story splits
+        run: python genesis/prepare_tinystories.py --train-stories 1000 --val-stories 100 --output /tmp/stories
+      - name: Joint language and dialogue replay experiment
+        run: |
+          mkdir -p /tmp/v10
+          cp /tmp/stories/manifest.json /tmp/v10/story_manifest.json
+          python genesis/train_v10.py /tmp/v9baseline /tmp/stories /tmp/v10
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-v10-evidence
+          path: /tmp/v10/
+          retention-days: 14

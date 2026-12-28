@@ -1,0 +1,65 @@
+name: Genesis dialogue v2 scratch training
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-dialogue-v2-train.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install tokenizers
+      - name: Build independent v2 corpus and tokenizer
+        run: |
+          python genesis/prepare_dialogue_v2.py --out /tmp/genesis-v2
+          python genesis/prepare_bpe.py --train /tmp/genesis-v2/train.txt --validation /tmp/genesis-v2/validation.txt --out /tmp/genesis-v2 --vocab 512
+      - name: Train fresh v2 model for 500 steps
+        run: |
+          set -o pipefail
+          OMP_NUM_THREADS=2 python genesis/train_bpe.py --data-dir /tmp/genesis-v2 --steps 500 --batch 8 --context 128 --save-every 100 --out /tmp/genesis-v2/checkpoint.pt | tee /tmp/genesis-v2/train.log
+      - name: Verify checkpoint and record held-out responses
+        run: |
+          set -o pipefail
+          python - <<'PY'
+          import json, subprocess, torch
+          from pathlib import Path
+          p=Path('/tmp/genesis-v2')
+          ck=torch.load(p/'checkpoint.pt',weights_only=True,map_location='cpu')
+          assert ck['steps']==500
+          assert all(k in ck for k in ('model','optimizer','config','torch_rng','python_rng','data_fingerprint'))
+          probes=json.loads((p/'heldout_probes.json').read_text())
+          results=[]
+          for probe in probes:
+              cmd=['python','genesis/generate_bpe.py','--checkpoint',str(p/'checkpoint.pt'),'--tokenizer',str(p/'tokenizer.json'),'--prompt',probe['prompt'],'--tokens','45']
+              run=subprocess.run(cmd,capture_output=True,text=True,timeout=60,check=True)
+              results.append({**probe,'raw_output':run.stdout.strip()})
+          (p/'heldout_results.json').write_text(json.dumps(results,indent=2)+'\n')
+          print('Checkpoint verified; collected',len(results),'raw held-out responses. No accuracy claim without response parsing.')
+          PY
+      - name: Preserve checkpoint and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: genesis-dialogue-v2-scratch-500
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            /tmp/genesis-v2/checkpoint.pt
+            /tmp/genesis-v2/tokenizer.json
+            /tmp/genesis-v2/train_ids.json
+            /tmp/genesis-v2/validation_ids.json
+            /tmp/genesis-v2/heldout_probes.json
+            /tmp/genesis-v2/heldout_results.json
+            /tmp/genesis-v2/manifest.json
+            /tmp/genesis-v2/train.log
+            /tmp/genesis-v2/bpe_metrics.json

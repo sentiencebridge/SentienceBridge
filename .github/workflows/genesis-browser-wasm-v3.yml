@@ -1,0 +1,48 @@
+name: Genesis browser WASM stability V3 prompt fix
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-browser-wasm-v3.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  portability:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONPATH: genesis
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers onnx onnxruntime playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - run: gh run download 48919755514 -R "$GITHUB_REPOSITORY" -n genesis-contextual-query -D /tmp/genesis-checkpoint
+      - run: |
+          python -m py_compile genesis/export_browser_onnx_v3.py genesis/test_browser_wasm.py
+          node --check genesis/browser_portability/wasm_parity.js
+          python genesis/export_browser_onnx_v3.py /tmp/genesis-checkpoint /tmp/portable
+      - run: |
+          mkdir -p /tmp/runtime-npm /tmp/portable/runtime
+          npm install --prefix /tmp/runtime-npm --ignore-scripts --save-exact onnxruntime-web@1.22.0
+          cp /tmp/runtime-npm/node_modules/onnxruntime-web/dist/ort.min.js /tmp/portable/runtime/
+          cp /tmp/runtime-npm/node_modules/onnxruntime-web/dist/ort-wasm* /tmp/portable/runtime/
+          cp genesis/browser_portability/wasm_parity.* /tmp/portable/
+          python genesis/test_browser_wasm.py /tmp/portable
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-browser-portability-v3
+          path: /tmp/portable/
+          retention-days: 14

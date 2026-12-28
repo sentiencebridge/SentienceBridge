@@ -1,0 +1,19 @@
+name: cycle-session-v35
+on:
+  push:
+    branches: ['experiment/cognitive-lab-genesis']
+    paths: ['.github/workflows/cycle-session-v35.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  session:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: sed -i 's/owner_genesis_controller_v5.mjs/owner_genesis_controller_v7.mjs/g' genesis/browser_portability/session_*.test.mjs
+      - run: sed -i 's/owner_genesis_controller_v6.mjs/owner_genesis_controller_v7.mjs/g' genesis/browser_portability/session_*.test.mjs
+      - run: sed -i 's/owner_genesis_controller_v7.mjs/owner_genesis_controller_v8.mjs/g' genesis/browser_portability/session_*.test.mjs
+      - run: sed -i 's/owner_genesis_controller_v8.mjs/owner_genesis_controller_v9.mjs/g' genesis/browser_portability/session_*.test.mjs
+      - run: node --test genesis/browser_portability/session_lifecycle_v19.test.mjs genesis/browser_portability/session_visibility_v21.test.mjs genesis/browser_portability/session_pagehide_v22.test.mjs genesis/browser_portability/session_hidden_v23.test.mjs genesis/browser_portability/session_visibility_race_v24.test.mjs genesis/browser_portability/session_download_race_v25.test.mjs genesis/browser_portability/session_authorization_timeout_v26.test.mjs genesis/browser_portability/session_tokenizer_race_v27.test.mjs genesis/browser_portability/session_postauth_race_v28.test.mjs genesis/browser_portability/session_stale_worker_v29.test.mjs genesis/browser_portability/session_messageerror_v30.test.mjs genesis/browser_portability/session_worker_error_v31.test.mjs genesis/browser_portability/session_clone_error_v32.test.mjs genesis/browser_portability/session_input_bound_v33.test.mjs genesis/browser_portability/session_output_bound_v34.test.mjs genesis/browser_portability/session_output_shape_v35.test.mjs

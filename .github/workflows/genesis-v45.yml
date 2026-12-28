@@ -1,0 +1,45 @@
+name: Genesis V45 counterfactual answer ranking
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-v45.yml', 'genesis/train_v45.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONPATH: genesis
+      GH_TOKEN: ${{ github.token }}
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers datasets
+      - name: Restore V42 control checkpoint
+        run: gh run download 48889856757 -R "$GITHUB_REPOSITORY" -n genesis-v42-evidence -D /tmp/v42
+      - name: Prepare language replay corpus
+        run: python genesis/prepare_tinystories.py --train-stories 5000 --val-stories 200 --output /tmp/stories
+      - name: Train matched reasoning and dialogue arms
+        run: |
+          mkdir -p /tmp/v45
+          cp /tmp/stories/manifest.json /tmp/v45/story_manifest.json
+          python -m py_compile genesis/role_model_v31.py genesis/dialogue_v33.py genesis/dialogue_v34.py genesis/dialogue_v35.py genesis/dialogue_v36.py genesis/dialogue_v37.py genesis/dialogue_v38.py genesis/dialogue_v39.py genesis/dialogue_v40.py genesis/continuation_model_v40.py genesis/span_gate_model_v41.py genesis/check_span_gate_v41.py genesis/train_v45.py
+          python genesis/check_span_gate_v41.py
+          python genesis/train_v45.py /tmp/v42 /tmp/stories /tmp/v45
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-v45-evidence
+          path: /tmp/v45/
+          retention-days: 14

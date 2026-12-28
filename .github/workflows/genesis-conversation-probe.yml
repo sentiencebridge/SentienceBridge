@@ -1,0 +1,44 @@
+name: Genesis conversation capability probes
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-conversation-probe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install inference dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install tokenizers
+      - name: Recover 300-step model
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/genesis-probe
+          gh run download 48564019837 --repo "${{ github.repository }}" --name genesis-resumed-300 --dir /tmp/genesis-probe
+          test -s /tmp/genesis-probe/continued-checkpoint.pt
+          test -s /tmp/genesis-probe/tokenizer.json
+      - name: Test conversation prompts without pretending the model is conversational
+        run: |
+          set -o pipefail
+          for prompt in "Hello, my name is" "Question: What is your name? Answer:" "Human: Hello. AI:" "The little girl went to"; do
+            echo "PROMPT: $prompt" | tee -a /tmp/genesis-probe/probes.txt
+            OMP_NUM_THREADS=2 python genesis/generate_bpe.py --checkpoint /tmp/genesis-probe/continued-checkpoint.pt --tokenizer /tmp/genesis-probe/tokenizer.json --prompt "$prompt" --tokens 80 | tee -a /tmp/genesis-probe/probes.txt
+          done
+      - name: Save raw evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: genesis-conversation-probes-300
+          retention-days: 14
+          path: /tmp/genesis-probe/probes.txt

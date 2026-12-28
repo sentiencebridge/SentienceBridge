@@ -1,0 +1,40 @@
+name: Genesis v22 randomized entity learning
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-v22.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONPATH: genesis
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install tokenizers
+      - name: Restore verified V18 checkpoint
+        run: gh run download 48642037104 -R "$GITHUB_REPOSITORY" -n genesis-v18-evidence -D /tmp/v18
+      - name: Run randomized entity learning comparison
+        run: |
+          mkdir -p /tmp/v22
+          python -m py_compile genesis/train_v22.py
+          python genesis/train_v22.py /tmp/v18 /tmp/v22
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-v22-evidence
+          path: /tmp/v22/
+          retention-days: 14

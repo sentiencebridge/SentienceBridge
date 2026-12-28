@@ -1,0 +1,40 @@
+name: Genesis local Supabase storage V2
+on:
+  push:
+    branches: [experiment/cognitive-lab-genesis]
+    paths: ['.github/workflows/genesis-local-supabase-v2.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  storage:
+    if: github.ref == 'refs/heads/experiment/cognitive-lab-genesis'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@v3
+        with:
+          version: '3.6.0'
+      - run: python -m py_compile genesis/audit_local_supabase_storage_v2.py
+      - run: |
+          supabase --version
+          supabase init --help
+          supabase start --help
+          supabase status --help
+          mkdir -p /tmp/genesis-auth-fixture
+          cd /tmp/genesis-auth-fixture
+          supabase init
+          umask 077
+          supabase start > /tmp/genesis-auth-fixture/start.log 2>&1 || { echo 'Local stack startup failed; inspect Docker rate limits and CLI compatibility'; exit 1; }
+          supabase status -o json > /tmp/genesis-auth-fixture/status.json
+          python "$GITHUB_WORKSPACE/genesis/audit_local_supabase_storage_v2.py" /tmp/genesis-auth-fixture/status.json "$GITHUB_WORKSPACE/genesis/browser_portability/owner_model_policy.staged.sql"
+      - if: always()
+        run: |
+          if test -d /tmp/genesis-auth-fixture/supabase; then
+            cd /tmp/genesis-auth-fixture
+            supabase stop
+          fi
+          rm -f /tmp/genesis-auth-fixture/status.json /tmp/genesis-auth-fixture/start.log
