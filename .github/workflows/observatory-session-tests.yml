@@ -1,0 +1,19 @@
+name: Observatory private session regression
+on:
+  push:
+    branches: [fix/observatory-session-isolation]
+    paths: ['cognitive-owner-chat-ui.mjs','cognitive-owner-chat-ui.test.mjs','.github/workflows/observatory-session-tests.yml']
+  pull_request:
+    paths: ['cognitive-owner-chat-ui.mjs','cognitive-owner-chat-ui.test.mjs','.github/workflows/observatory-session-tests.yml']
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check cognitive-owner-chat-ui.mjs
+      - run: node --test cognitive-owner-chat-ui.test.mjs
