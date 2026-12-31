@@ -1,30 +1,29 @@
 # Athena + experimental-ai Living Loop Bridge
 
-## Current status (Step 1 in progress)
+## Concurrency protection (added)
 
-- Live Athena chat function: `cognitive-owner-chat` Version 10 (do not overwrite yet).
-- This branch contains an improved version with **optional write-back** of chat turns into the cognitive state memory.
-- Write-back is opt-in (`writeBack: true` in the request body) so it can be tested safely.
+The cognitive worker workflow on this branch now performs a **merge-aware write**:
 
-## Write-back behavior
+1. Loads the snapshot.
+2. Runs the normal worker cycle.
+3. Re-reads the latest snapshot from the database.
+4. Unions the memory arrays (by timestamp + text prefix) so any owner-chat entries that arrived during the run are preserved.
+5. Keeps the newest 500 memories.
+6. Bumps a simple `version` field.
+7. Writes the merged snapshot back.
 
-When enabled, a successful chat turn is appended to `state.memory` as:
-```json
-{
-  "text": "Owner: <question>\nCognitive Lab: <answer>",
-  "source": "owner-chat",
-  "time": "<ISO timestamp>",
-  "known": true/false
-}
-```
-Memory is capped at 500 entries (same as the worker).
+This prevents the classic race where a full snapshot replace from the worker erases a concurrent chat write-back.
 
-## Next actions to close the loop
+## Still required on the Supabase side
 
-1. Review the updated function on this branch.
-2. Deploy it as a new version (or replace Version 10 only after testing) once the table/schema path is confirmed.
-3. Confirm the experimental-ai worker (`.github/workflows/cognitive-worker.yml`) can still read/write `cognitive_private.state`.
-4. Optionally schedule the worker so self-teaching continues automatically.
-5. Add a simple telemetry view (cycle, memory count, last topic, last update).
+- The live Version 11 function should continue using the append RPC for chat turns.
+- For stronger guarantees, add an optimistic version check inside `cognitive_owner_memory_append` and the worker write path (WHERE version = expected).
+- Until that exists, the merge above is the practical protection.
 
-The worker and chat now share the same state shape. Once write-back is live and the worker is running, conversations with you become part of what the system can later research and reflect on.
+## Testing still needed
+
+- Authenticated end-to-end chat with `writeBack: true`.
+- Concurrent worker run + chat append.
+- Verify memory count and specific entries survive.
+
+Do not treat the concurrency protection as fully proven until those tests pass.
