@@ -1,8 +1,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-// Minimal owner-only chat bridge.
-// Loads the experimental-ai cognitive state snapshot and runs the existing converse() logic.
-// Auth is restricted to the verified owner email.
+// Owner-only chat bridge with optional write-back.
+// Designed as a careful upgrade path for the existing live Version 10.
+// Does not replace Version 10 until explicitly deployed.
 
 const OWNER_EMAIL = 'contact@sentiencebridge.org';
 
@@ -38,23 +38,19 @@ Deno.serve(async (req) => {
 
   const question = typeof body.question === 'string' ? body.question.trim() : '';
   const context = body.context && typeof body.context === 'object' ? body.context : {};
+  const writeBack = body.writeBack === true; // explicit opt-in
 
   if (!question) {
     return new Response('Missing question', { status: 400 });
   }
 
-  // Load current cognitive state snapshot
-  // Adjust table/schema if your private schema differs
+  // Load current cognitive state
+  // Prefer the protected path used by Version 10; fallback shown for clarity
   const { data: stateRow, error: stateError } = await supabase
-    .rpc('get_cognitive_state') // or direct query if you expose a function
+    .from('state') // adjust schema/table if needed (cognitive_private.state)
+    .select('snapshot')
+    .eq('slot', 'primary')
     .single();
-
-  // Fallback: if no RPC, use a direct query (requires service role + schema access)
-  // const { data: stateRow, error: stateError } = await supabase
-  //   .from('state')
-  //   .select('snapshot')
-  //   .eq('slot', 'primary')
-  //   .single();
 
   if (stateError || !stateRow?.snapshot) {
     console.error('State load failed', stateError);
@@ -63,31 +59,39 @@ Deno.serve(async (req) => {
 
   const state = stateRow.snapshot;
 
-  // Dynamic import of the existing conversation module from the repo
-  // (You may need to adjust the relative path or vendor the module)
-  const { converse } = await import('../../../cognitive-native-conversation.mjs');
-
+  // Use existing conversation logic
+  const { converse } = await import('https://raw.githubusercontent.com/sentiencebridge/SentienceBridge/athena-experimental-bridge/cognitive-native-conversation.mjs');
   const result = converse(state, question, { context });
 
-  // Optional: persist the exchange back into memory so the worker can later reflect on it.
-  // Uncomment and adapt once you confirm the write path.
-  /*
-  if (Array.isArray(state.memory)) {
-    state.memory.push({
+  // Optional write-back of the exchange into memory
+  // Only happens when explicitly requested and state.memory is an array
+  if (writeBack && Array.isArray(state.memory)) {
+    const entry = {
       text: `Owner: ${question}\nCognitive Lab: ${result.text}`,
       source: 'owner-chat',
-      time: new Date().toISOString()
-    });
-    state.memory = state.memory.slice(-500);
-    // await supabase.rpc('update_cognitive_state', { snapshot: state });
+      time: new Date().toISOString(),
+      known: !!result.known
+    };
+    state.memory.push(entry);
+    state.memory = state.memory.slice(-500); // same bound as worker
+
+    // Persist updated snapshot
+    const { error: updateError } = await supabase
+      .from('state')
+      .upsert({ slot: 'primary', snapshot: state });
+
+    if (updateError) {
+      console.error('Write-back failed', updateError);
+      // Still return the answer; write-back is best-effort
+    }
   }
-  */
 
   return new Response(JSON.stringify({
     answer: result.text,
     context: result.context ?? {},
     sources: result.sources ?? [],
-    known: !!result.known
+    known: !!result.known,
+    wroteBack: writeBack && Array.isArray(state.memory)
   }), {
     headers: { 'Content-Type': 'application/json' }
   });
