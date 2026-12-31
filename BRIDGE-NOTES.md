@@ -1,31 +1,30 @@
-# Athena + experimental-ai Owner Chat Bridge
+# Athena + experimental-ai Living Loop Bridge
 
-This branch connects the Athena-style owner-only chat interface to the experimental-ai cognitive state so you can talk to the system while it continues to advance itself.
+## Current status (Step 1 in progress)
 
-## What was added
+- Live Athena chat function: `cognitive-owner-chat` Version 10 (do not overwrite yet).
+- This branch contains an improved version with **optional write-back** of chat turns into the cognitive state memory.
+- Write-back is opt-in (`writeBack: true` in the request body) so it can be tested safely.
 
-- `supabase/functions/cognitive-owner-chat/index.ts`  
-  Owner-only Edge Function that:
-  - Verifies the authenticated user is `contact@sentiencebridge.org` with a confirmed email.
-  - Loads the current cognitive state snapshot from Postgres.
-  - Runs the existing `converse()` logic from `cognitive-native-conversation.mjs`.
-  - Returns the answer, updated context, and sources.
+## Write-back behavior
 
-- `owner-chat.html`  
-  Minimal browser UI that uses the same owner-email auth pattern as the earlier Athena chat and calls the new function.
+When enabled, a successful chat turn is appended to `state.memory` as:
+```json
+{
+  "text": "Owner: <question>\nCognitive Lab: <answer>",
+  "source": "owner-chat",
+  "time": "<ISO timestamp>",
+  "known": true/false
+}
+```
+Memory is capped at 500 entries (same as the worker).
 
-## What you still need to do
+## Next actions to close the loop
 
-1. Deploy the Edge Function to your Supabase project (the one previously used by Athena).
-2. Confirm the function can read the `cognitive_private.state` snapshot (service role + schema access or an RPC).
-3. Update the Supabase URL and anon key in `owner-chat.html` if they differ from the placeholders.
-4. Keep the experimental-ai cognitive worker running (or schedule it) so the state continues to be updated by the self-teaching loop.
-5. Optional: uncomment the memory-write section in the function if you want chat exchanges to be stored for later reflection by the worker.
+1. Review the updated function on this branch.
+2. Deploy it as a new version (or replace Version 10 only after testing) once the table/schema path is confirmed.
+3. Confirm the experimental-ai worker (`.github/workflows/cognitive-worker.yml`) can still read/write `cognitive_private.state`.
+4. Optionally schedule the worker so self-teaching continues automatically.
+5. Add a simple telemetry view (cycle, memory count, last topic, last update).
 
-The self-teaching loop (curiosity → research → memory → metacognition → reasoning journal) remains on the `experimental-ai` branch and shares the same Postgres state. Once the function is deployed, the owner chat and the autonomous worker are connected.
-
-## Security notes
-
-- Owner email is hard-checked.
-- Service role key must stay server-side only.
-- No changes were made to production auth settings or public site files.
+The worker and chat now share the same state shape. Once write-back is live and the worker is running, conversations with you become part of what the system can later research and reflect on.
