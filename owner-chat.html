@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Cognitive Lab — Owner Chat</title>
+  <script src="https://esm.sh/@supabase/supabase-js@2"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+    #chat-log { border: 1px solid #ccc; min-height: 300px; padding: 1rem; margin-bottom: 1rem; overflow-y: auto; }
+    .mine { text-align: right; color: #0366d6; }
+    .bot { text-align: left; }
+    form { display: flex; gap: 0.5rem; }
+    input { flex: 1; padding: 0.5rem; }
+    button { padding: 0.5rem 1rem; }
+    #status { margin-bottom: 1rem; color: #666; }
+  </style>
+</head>
+<body>
+  <h1>Cognitive Lab — Owner Chat</h1>
+  <div id="status">Checking session…</div>
+
+  <form id="login-form" hidden>
+    <input id="owner-email" type="email" placeholder="contact@sentiencebridge.org" required>
+    <button type="submit">Send sign-in link</button>
+  </form>
+
+  <div id="chat-panel" hidden>
+    <div id="chat-log"></div>
+    <form id="chat-form">
+      <input id="chat-question" placeholder="Ask about what the system has researched…" required>
+      <button type="submit">Send</button>
+    </form>
+    <button id="signout" type="button">Sign out</button>
+  </div>
+
+  <script type="module">
+    const url = 'https://gcxtkiefwfvgzosxmage.supabase.co'; // replace if different
+    const key = 'sb_publishable_Uf7QBERzFLGtYq1OMe_4Gg_xYxDYedm'; // replace with your anon key
+    const client = window.supabase.createClient(url, key);
+
+    const status = document.getElementById('status');
+    const loginForm = document.getElementById('login-form');
+    const panel = document.getElementById('chat-panel');
+    const log = document.getElementById('chat-log');
+    const signout = document.getElementById('signout');
+
+    let sessionContext = {};
+
+    function line(label, message) {
+      const p = document.createElement('p');
+      p.className = label === 'You' ? 'mine' : 'bot';
+      p.textContent = `${label}: ${message}`;
+      log.appendChild(p);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    async function refresh() {
+      const { data: { user } } = await client.auth.getUser();
+      const authorized = user?.email === 'contact@sentiencebridge.org' && !!user.email_confirmed_at;
+      loginForm.hidden = authorized;
+      panel.hidden = !authorized;
+      status.textContent = authorized
+        ? 'Authenticated owner session. Private conversation enabled.'
+        : 'Sign in with the verified owner account.';
+      if (!authorized) log.replaceChildren();
+    }
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('owner-email').value.trim();
+      if (email !== 'contact@sentiencebridge.org') {
+        status.textContent = 'This interface is restricted to the project owner.';
+        return;
+      }
+      status.textContent = 'Requesting sign-in email…';
+      const { error } = await client.auth.signInWithOtp({
+        email,
+        options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: false }
+      });
+      status.textContent = error ? 'Could not send sign-in email.' : 'Check your email for a sign-in link.';
+    });
+
+    document.getElementById('chat-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('chat-question');
+      const question = input.value.trim();
+      if (!question) return;
+      input.value = '';
+      line('You', question);
+      const button = e.target.querySelector('button');
+      button.disabled = true;
+      try {
+        const { data, error } = await client.functions.invoke('cognitive-owner-chat', {
+          body: { question, context: sessionContext }
+        });
+        if (error || !data?.answer) throw new Error('Chat failed');
+        line('Cognitive Lab', data.answer);
+        sessionContext = data.context || {};
+      } catch {
+        line('System', 'Unable to retrieve a response. Please try again.');
+      } finally {
+        button.disabled = false;
+        input.focus();
+      }
+    });
+
+    signout.addEventListener('click', async () => {
+      await client.auth.signOut();
+      await refresh();
+    });
+
+    client.auth.onAuthStateChange(() => refresh());
+    refresh();
+  </script>
+</body>
+</html>
