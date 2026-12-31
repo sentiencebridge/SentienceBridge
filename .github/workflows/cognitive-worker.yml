@@ -66,7 +66,7 @@ jobs:
             result=$(db -f "$RUNNER_TEMP/update.sql")
             echo "RPC result: $result"
 
-            if echo "$result" | grep -q "^t|"; then
+            if echo "$result" | grep -q "^true|"; then
               success=true
               final_version=$(echo "$result" | cut -d'|' -f2)
               echo "Update succeeded, new version: $final_version"
