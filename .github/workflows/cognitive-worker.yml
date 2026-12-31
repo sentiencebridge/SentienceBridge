@@ -1,7 +1,7 @@
 name: Cognitive worker
 on:
   push:
-    branches: [experimental-ai]
+    branches: [experimental-ai, athena-experimental-bridge]
     paths:
       - '.github/workflows/cognitive-worker.yml'
   workflow_dispatch:
@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: '22'
       - run: node cognitive-tests.mjs
-      - name: Connect and preserve cognitive state
+      - name: Connect and preserve cognitive state (merge-aware)
         env:
           COGNITIVE_DATABASE_URL: ${{ secrets.COGNITIVE_DATABASE_URL }}
         shell: bash
@@ -30,12 +30,54 @@ jobs:
           export COGNITIVE_STATE_PATH="$RUNNER_TEMP/cognitive-state.json"
           export PGCONNECT_TIMEOUT=15
           db() { psql "$COGNITIVE_DATABASE_URL" -X -qAt -v ON_ERROR_STOP=1 "$@"; }
+
+          # Load current snapshot
           db -c "select snapshot from cognitive_private.state where slot='primary'" > "$COGNITIVE_STATE_PATH"
-          if [ ! -s "$COGNITIVE_STATE_PATH" ]; then rm "$COGNITIVE_STATE_PATH"; fi
+          if [ ! -s "$COGNITIVE_STATE_PATH" ]; then rm -f "$COGNITIVE_STATE_PATH"; fi
+
+          # Run worker (produces new snapshot in COGNITIVE_STATE_PATH)
           node cognitive-worker.mjs >/dev/null
+
+          # Merge-aware write: preserve any newer owner-chat memories that arrived during the run
+          # Re-read latest snapshot, union memory arrays by timestamp+text, then write
+          db -c "select snapshot from cognitive_private.state where slot='primary'" > "$RUNNER_TEMP/latest.json"
+
+          node <<'NODE'
+          const fs = require('fs');
+          const workerPath = process.env.COGNITIVE_STATE_PATH;
+          const latestPath = process.env.RUNNER_TEMP + '/latest.json';
+          let worker = {};
+          let latest = {};
+          try { worker = JSON.parse(fs.readFileSync(workerPath, 'utf8')); } catch {}
+          try { latest = JSON.parse(fs.readFileSync(latestPath, 'utf8')); } catch {}
+
+          const memKey = m => (m.time || '') + '|' + (m.text || '').slice(0, 200);
+          const workerMem = Array.isArray(worker.memory) ? worker.memory : [];
+          const latestMem = Array.isArray(latest.memory) ? latest.memory : [];
+          const seen = new Set(workerMem.map(memKey));
+          const mergedMem = [...workerMem];
+          for (const m of latestMem) {
+            const k = memKey(m);
+            if (!seen.has(k)) { mergedMem.push(m); seen.add(k); }
+          }
+          // Keep newest 500
+          mergedMem.sort((a, b) => (b.time || '').localeCompare(a.time || ''));
+          worker.memory = mergedMem.slice(0, 500);
+
+          // Simple version bump if present
+          if (typeof latest.version === 'number') worker.version = latest.version + 1;
+          else worker.version = (worker.version || 0) + 1;
+
+          fs.writeFileSync(workerPath, JSON.stringify(worker));
+          console.log('Merged memories:', worker.memory.length, 'version:', worker.version);
+          NODE
+
+          # Write merged snapshot
           db -v snapshot="$(cat "$COGNITIVE_STATE_PATH")" <<'SQL'
-          insert into cognitive_private.state(slot,snapshot) values ('primary', :'snapshot'::jsonb)
-          on conflict(slot) do update set snapshot=excluded.snapshot,updated_at=now();
+          insert into cognitive_private.state(slot, snapshot) values ('primary', :'snapshot'::jsonb)
+          on conflict(slot) do update set snapshot = excluded.snapshot, updated_at = now();
           SQL
+
+          # Verify identity
           db -c "select snapshot from cognitive_private.state where slot='primary'" > "$RUNNER_TEMP/reloaded.json"
-          node -e 'const fs=require("fs");const a=JSON.parse(fs.readFileSync(process.env.COGNITIVE_STATE_PATH));const b=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/reloaded.json"));if(a.id!==b.id||a.cycle!==b.cycle)process.exit(1);console.log("Persistent identity and cycle verified")'
+          node -e 'const fs=require("fs");const a=JSON.parse(fs.readFileSync(process.env.COGNITIVE_STATE_PATH));const b=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/reloaded.json"));if(a.id!==b.id||a.cycle!==b.cycle)process.exit(1);console.log("Persistent identity and cycle verified after merge")'
