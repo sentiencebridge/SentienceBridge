@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: '22'
       - run: node cognitive-tests.mjs
-      - name: Connect and preserve cognitive state (merge-aware)
+      - name: Connect and preserve cognitive state (optimistic concurrency)
         env:
           COGNITIVE_DATABASE_URL: ${{ secrets.COGNITIVE_DATABASE_URL }}
         shell: bash
@@ -35,49 +35,103 @@ jobs:
           db -c "select snapshot from cognitive_private.state where slot='primary'" > "$COGNITIVE_STATE_PATH"
           if [ ! -s "$COGNITIVE_STATE_PATH" ]; then rm -f "$COGNITIVE_STATE_PATH"; fi
 
-          # Run worker (produces new snapshot in COGNITIVE_STATE_PATH)
+          # Record before memory count and checksum
+          before_count=$(node -e 'try{const s=JSON.parse(require("fs").readFileSync(process.env.COGNITIVE_STATE_PATH)); console.log(Array.isArray(s.memory)?s.memory.length:0)}catch{console.log(0)}')
+          before_checksum=$(node -e 'try{const s=JSON.parse(require("fs").readFileSync(process.env.COGNITIVE_STATE_PATH)); const m=JSON.stringify(s.memory||[]); console.log(require("crypto").createHash("sha256").update(m).digest("hex"))}catch{console.log("none")}')
+          echo "Before: memories=$before_count checksum=$before_checksum"
+          export BEFORE_COUNT="$before_count"
+
+          # Run worker (produces intended new snapshot)
           node cognitive-worker.mjs >/dev/null
 
-          # Merge-aware write: preserve any newer owner-chat memories that arrived during the run
-          # Re-read latest snapshot, union memory arrays by timestamp+text, then write
-          db -c "select snapshot from cognitive_private.state where slot='primary'" > "$RUNNER_TEMP/latest.json"
+          # Optimistic update with retries (initial + 2)
+          max_attempts=3
+          attempt=1
+          success=false
+          final_version=""
+          while [ $attempt -le $max_attempts ]; do
+            echo "Optimistic update attempt $attempt of $max_attempts"
+            db -c "select snapshot from cognitive_private.state where slot='primary'" > "$RUNNER_TEMP/latest.json"
 
-          node <<'NODE'
-          const fs = require('fs');
-          const workerPath = process.env.COGNITIVE_STATE_PATH;
-          const latestPath = process.env.RUNNER_TEMP + '/latest.json';
-          let worker = {};
-          let latest = {};
-          try { worker = JSON.parse(fs.readFileSync(workerPath, 'utf8')); } catch {}
-          try { latest = JSON.parse(fs.readFileSync(latestPath, 'utf8')); } catch {}
+            node <<'NODE'
+            const fs = require('fs');
+            const crypto = require('crypto');
+            const workerPath = process.env.COGNITIVE_STATE_PATH;
+            const latestPath = process.env.RUNNER_TEMP + '/latest.json';
+            let worker = {};
+            let latest = {};
+            try { worker = JSON.parse(fs.readFileSync(workerPath, 'utf8')); } catch {}
+            try { latest = JSON.parse(fs.readFileSync(latestPath, 'utf8')); } catch {}
 
-          const memKey = m => (m.time || '') + '|' + (m.text || '').slice(0, 200);
-          const workerMem = Array.isArray(worker.memory) ? worker.memory : [];
-          const latestMem = Array.isArray(latest.memory) ? latest.memory : [];
-          const seen = new Set(workerMem.map(memKey));
-          const mergedMem = [...workerMem];
-          for (const m of latestMem) {
-            const k = memKey(m);
-            if (!seen.has(k)) { mergedMem.push(m); seen.add(k); }
-          }
-          // Keep newest 500
-          mergedMem.sort((a, b) => (b.time || '').localeCompare(a.time || ''));
-          worker.memory = mergedMem.slice(0, 500);
+            const memKey = m => (m.time || '') + '|' + (m.text || '').slice(0, 200);
+            const latestMem = Array.isArray(latest.memory) ? latest.memory : [];
+            const workerMem = Array.isArray(worker.memory) ? worker.memory : [];
+            const seen = new Set(latestMem.map(memKey));
+            const mergedMem = [...latestMem];
+            for (const m of workerMem) {
+              const k = memKey(m);
+              if (!seen.has(k)) { mergedMem.push(m); seen.add(k); }
+            }
+            mergedMem.sort((a, b) => (b.time || '').localeCompare(a.time || ''));
+            const merged = { ...latest };
+            merged.memory = mergedMem.slice(0, 500);
 
-          // Simple version bump if present
-          if (typeof latest.version === 'number') worker.version = latest.version + 1;
-          else worker.version = (worker.version || 0) + 1;
+            // Preserve worker advancements without discarding latest changes
+            if (typeof worker.cycle === 'number' && (typeof latest.cycle !== 'number' || worker.cycle >= latest.cycle)) {
+              merged.cycle = worker.cycle;
+              merged.updated = worker.updated || new Date().toISOString();
+              ['graph', 'neural', 'language', 'searched', 'frontier', 'lastRecall', 'lastReflection', 'lastReasoning', 'lastLanguageBenchmark'].forEach(k => {
+                if (worker[k] !== undefined) merged[k] = worker[k];
+              });
+            }
+            // Ensure core identity preserved
+            if (worker.id) merged.id = worker.id;
+            if (worker.created) merged.created = worker.created;
 
-          fs.writeFileSync(workerPath, JSON.stringify(worker));
-          console.log('Merged memories:', worker.memory.length, 'version:', worker.version);
-          NODE
+            const expected = typeof latest.version === 'number' ? latest.version : 0;
+            merged.version = expected + 1;
 
-          # Write merged snapshot
-          db -v snapshot="$(cat "$COGNITIVE_STATE_PATH")" <<'SQL'
-          insert into cognitive_private.state(slot, snapshot) values ('primary', :'snapshot'::jsonb)
-          on conflict(slot) do update set snapshot = excluded.snapshot, updated_at = now();
-          SQL
+            fs.writeFileSync(process.env.RUNNER_TEMP + '/merged.json', JSON.stringify(merged));
+            const memCount = merged.memory.length;
+            const checksum = crypto.createHash('sha256').update(JSON.stringify(merged.memory)).digest('hex');
+            console.log(`Merged: memories=${memCount} expected=${expected} new_version=${merged.version} checksum=${checksum}`);
+            NODE
 
-          # Verify identity
+            merged_b64=$(base64 -w0 "$RUNNER_TEMP/merged.json")
+            expected=$(node -e 'const l=JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP+"/latest.json")); console.log(typeof l.version === "number" ? l.version : 0)')
+
+            # Call the version-check RPC
+            result=$(db -c "SELECT success::text || '|' || current_version::text FROM cognitive_state_update_if_version(${expected}, convert_from(decode('${merged_b64}','base64'),'UTF8')::jsonb);")
+            echo "RPC result: $result"
+
+            if echo "$result" | grep -q "^t|"; then
+              success=true
+              final_version=$(echo "$result" | cut -d'|' -f2)
+              echo "Update succeeded, new version: $final_version"
+              break
+            else
+              echo "Stale version or conflict, retrying..."
+              attempt=$((attempt + 1))
+              sleep 2
+            fi
+          done
+
+          if [ "$success" != "true" ]; then
+            echo "Concurrency conflict: all $max_attempts attempts failed. No silent overwrite."
+            exit 1
+          fi
+
+          # Verify identity and memory
           db -c "select snapshot from cognitive_private.state where slot='primary'" > "$RUNNER_TEMP/reloaded.json"
-          node -e 'const fs=require("fs");const a=JSON.parse(fs.readFileSync(process.env.COGNITIVE_STATE_PATH));const b=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/reloaded.json"));if(a.id!==b.id||a.cycle!==b.cycle)process.exit(1);console.log("Persistent identity and cycle verified after merge")'
+          node -e '
+          const fs=require("fs");
+          const a=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/merged.json"));
+          const b=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/reloaded.json"));
+          if(a.id!==b.id||a.cycle!==b.cycle) { console.error("Identity mismatch"); process.exit(1); }
+          const memA = a.memory.length;
+          const memB = b.memory.length;
+          console.log("Verified: memories persisted", memB, "version", b.version);
+          if (memB < parseInt(process.env.BEFORE_COUNT || "0", 10)) { console.error("Memory loss detected"); process.exit(1); }
+          '
+
+          echo "Optimistic concurrency update complete. Version: $final_version"
