@@ -52,7 +52,16 @@ export function answer(state,question,context={}){
  if(parsed.intent==='unknown')return {text:'I can answer questions about my research memories, improvement reports, self-model, and workspace. What topic would you like to ask about?',sources:[],known:false,context:next};
  const entries=Array.isArray(state?.memory)?state.memory:[];
  const scored=entries.map((m,i)=>({m,i,score:parsed.terms.reduce((n,t)=>n+(words(m.text).includes(t)?1:0),0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||b.i-a.i).slice(0,3);
- if(!scored.length)return {text:'I cannot find supporting information in my stored memories for that question.',sources:[],known:false,context:next};
+ if(!scored.length){
+  // Suggest as an open question for the research loop
+  return {
+   text:'I cannot find supporting information in my stored memories for that question.',
+   sources:[],
+   known:false,
+   context:next,
+   suggestedOpenQuestion: parsed.question
+  };
+ }
  const sources=scored.map(x=>({index:x.i,url:typeof x.m.source==='string'?x.m.source:null}));
  return {text:'My stored research includes: '+scored.map(x=>excerpt(x.m.text)).join(' '),sources,known:true,context:next};
 }
