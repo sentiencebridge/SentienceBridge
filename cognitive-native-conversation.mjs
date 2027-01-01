@@ -4,7 +4,8 @@ const stop = new Set(['what','did','you','about','the','a','an','is','are','of',
 export function understand(question, context={}) {
  const q=String(question||'').trim().slice(0,500);
  const lower=q.toLowerCase();
- const intent=/\b(workspace|broadcast|shared|global)\b/.test(lower)?'workspace':
+ const intent=/\b(open question|open questions|curiosity|unanswered|what are you researching|knowledge gap)\b/.test(lower)?'curiosity':
+   /\b(workspace|broadcast|shared|global)\b/.test(lower)?'workspace':
    /\b(self|yourself|existence|conscious|sentien|reflect|identity|who are you|what are you)\b/.test(lower)?'self':
    /\b(improv|architecture|structure|recommend)\w*/.test(lower)?'improvement':
    /\b(uncertain|unknown|not sure)\b/.test(lower)?'uncertainty':
@@ -18,6 +19,14 @@ function excerpt(s){return String(s||'').replace(/\s+/g,' ').slice(0,350)}
 export function answer(state,question,context={}){
  const parsed=understand(question,context);
  const next={lastTerms:parsed.terms,lastIntent:parsed.intent};
+
+ if(parsed.intent==='curiosity'){
+  const qs = Array.isArray(state?.openQuestions) ? state.openQuestions : [];
+  if(!qs.length) return {text:'I currently have no open questions.',sources:[],known:false,context:next};
+  const active = qs.filter(q => q.outcome !== 'resolved').slice(0, 5);
+  const summary = active.map(q => `${q.text.slice(0,100)} (${q.outcome||'pending'}, attempts: ${q.attempts||0})`).join(' | ');
+  return {text:`Open questions (${qs.length} total): ${summary}`,sources:[{type:'open-questions'}],known:true,context:next};
+ }
 
  if(parsed.intent==='workspace'){
   const ws = Array.isArray(state?.workspace) ? state.workspace : [];
@@ -49,11 +58,10 @@ export function answer(state,question,context={}){
   const report=state?.lastImprovement||state?.lastAdvice||state?.improvementJournal?.at?.(-1);
   return {text:report?'My latest improvement report says: '+excerpt(JSON.stringify(report)):'I do not have a verified improvement recommendation available.',sources:[],known:!!report,context:next};
  }
- if(parsed.intent==='unknown')return {text:'I can answer questions about my research memories, improvement reports, self-model, and workspace. What topic would you like to ask about?',sources:[],known:false,context:next};
+ if(parsed.intent==='unknown')return {text:'I can answer questions about my research memories, improvement reports, self-model, workspace, and open questions. What topic would you like to ask about?',sources:[],known:false,context:next};
  const entries=Array.isArray(state?.memory)?state.memory:[];
  const scored=entries.map((m,i)=>({m,i,score:parsed.terms.reduce((n,t)=>n+(words(m.text).includes(t)?1:0),0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||b.i-a.i).slice(0,3);
  if(!scored.length){
-  // Suggest as an open question for the research loop
   return {
    text:'I cannot find supporting information in my stored memories for that question.',
    sources:[],
