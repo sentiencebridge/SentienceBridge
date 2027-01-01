@@ -80,7 +80,45 @@ export function runSelfModelBenchmark(state) {
 export function simulateCapabilityChange(state, removedCapability) {
   const model = ensureSelfModel(state);
   if (!Array.isArray(model.capabilities)) model.capabilities = [];
+  const before = model.capabilities.slice();
   model.capabilities = model.capabilities.filter(c => c !== removedCapability);
-  model.lastChangeNote = `Simulated removal of capability: ${removedCapability}`;
+  model.lastChangeNote = `Simulated removal of capability: ${removedCapability} at cycle ${state.cycle || 0}`;
+  model.changeHistory = model.changeHistory || [];
+  model.changeHistory.push({
+    time: new Date().toISOString(),
+    type: 'capability-removal',
+    removed: removedCapability,
+    beforeCount: before.length,
+    afterCount: model.capabilities.length
+  });
+  if (model.changeHistory.length > 20) model.changeHistory = model.changeHistory.slice(-20);
   return model;
+}
+
+/**
+ * Run a controlled change-detection test.
+ * Removes a capability, updates the model, and checks whether the change is recorded.
+ */
+export function runChangeDetectionTest(state, capabilityToRemove = 'wikipedia research') {
+  const modelBefore = ensureSelfModel(state);
+  const hadCapability = Array.isArray(modelBefore.capabilities) &&
+    modelBefore.capabilities.includes(capabilityToRemove);
+
+  simulateCapabilityChange(state, capabilityToRemove);
+  updateSelfModel(state);
+
+  const modelAfter = state.selfModel;
+  const recorded = modelAfter.lastChangeNote &&
+    modelAfter.lastChangeNote.includes(capabilityToRemove);
+  const removedFromList = !modelAfter.capabilities.includes(capabilityToRemove);
+
+  return {
+    name: 'Self-Model Change Detection',
+    capabilityTested: capabilityToRemove,
+    hadCapabilityBefore: hadCapability,
+    changeRecorded: !!recorded,
+    removedFromCapabilities: removedFromList,
+    pass: hadCapability && recorded && removedFromList,
+    note: 'Tests whether a simulated architectural change is recorded in the self-model. Not evidence of awareness.'
+  };
 }
