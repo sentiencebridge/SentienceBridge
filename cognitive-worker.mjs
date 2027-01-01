@@ -11,6 +11,7 @@ import {benchmarkNativeQA} from './cognitive-native-benchmark.mjs';
 import {updateSelfModel, generateSelfReflection} from './cognitive-self-model.mjs';
 import {runSelfModelBenchmark, runChangeDetectionTest} from './cognitive-self-model-benchmark.mjs';
 import {broadcast} from './cognitive-workspace.mjs';
+import {getNextOpenQuestion, recordResearchAttempt} from './cognitive-open-questions.mjs';
 
 const path=process.env.COGNITIVE_STATE_PATH||'cognitive-state.json';
 let s;
@@ -20,24 +21,44 @@ try{s=JSON.parse(await readFile(path,'utf8'))}catch(e){if(e.code!=='ENOENT')thro
 updateSelfModel(s);
 broadcast(s, 'self-model', `Cycle ${s.cycle + 1} self-model updated. Memories: ${Array.isArray(s.memory) ? s.memory.length : 0}`);
 
-const topic=s.frontier.find(t=>!s.searched.includes(t));
+// Prefer open questions over normal frontier (with cooldown and attempt limits)
+const openQ = getNextOpenQuestion(s, s.cycle, 5);
+let topic = null;
+let researchSource = 'frontier';
+if (openQ) {
+  topic = openQ.text;
+  researchSource = 'open-question';
+  broadcast(s, 'open-questions', `Prioritizing open question: ${topic.slice(0, 120)}`);
+} else {
+  topic = s.frontier.find(t => !s.searched.includes(t));
+}
+
 // Recall prior research before the next investigation. This is retrieval, not understanding.
 if(topic){
  const recallResult=reflectOnMemory(s,topic,{limit:5});
  s.lastRecall={topic,cycle:s.cycle+1,status:recallResult.status,evidence:recallResult.evidence.map(({index,source,score,matched})=>({index,source,score,matched}))};
- broadcast(s, 'recall', `Recalled ${recallResult.evidence?.length || 0} items for topic: ${topic}`);
+ broadcast(s, 'recall', `Recalled ${recallResult.evidence?.length || 0} items for topic: ${topic.slice(0, 80)}`);
 }
+let researched = 0;
 if(topic&&s.searched.length<1000){
  const url=new URL('https://en.wikipedia.org/w/api.php');
  url.search=new URLSearchParams({action:'query',generator:'search',gsrsearch:topic,gsrlimit:'3',prop:'extracts',exintro:'1',explaintext:'1',exchars:'600',format:'json'});
  const response=await fetch(url,{signal:AbortSignal.timeout(15000),headers:{'User-Agent':'SentienceBridge-CognitiveLab/0.16 (https://sentiencebridge.org)'}});
  if(!response.ok)throw Error('Research HTTP '+response.status);
  const data=await response.json();
- let researched = 0;
  for(const p of Object.values(data.query?.pages||{})){if(typeof p.extract!=='string')continue;const t=p.title+': '+p.extract;train(s.neural,learn(s.graph,t));learnLanguage(s.language,t);s.memory.push({text:t,source:'https://en.wikipedia.org/?curid='+p.pageid,time:new Date().toISOString()});if(typeof p.title==='string'&&p.title.length<=150&&!s.frontier.includes(p.title)&&s.frontier.length<1000)s.frontier.push(p.title); researched++;}
- s.searched.push(topic);s.memory=s.memory.slice(-500);
- if (researched > 0) broadcast(s, 'research', `Researched topic "${topic}" — added ${researched} memories`);
+ if (researchSource === 'frontier') s.searched.push(topic);
+ s.memory=s.memory.slice(-500);
+ if (researched > 0) broadcast(s, 'research', `Researched (${researchSource}) "${topic.slice(0, 80)}" — added ${researched} memories`);
 }
+
+// Record outcome for open question
+if (openQ) {
+  const outcome = researched > 0 ? 'partial' : 'unresolved';
+  recordResearchAttempt(s, openQ.id, s.cycle + 1, outcome, researched > 0 ? `Added ${researched} memories` : 'No results');
+  broadcast(s, 'open-questions', `Open question outcome: ${outcome} (attempts: ${openQ.attempts})`);
+}
+
 // Evaluate retrieved evidence and queue a bounded, auditable follow-up question.
 s.lastReflection=reflectAndPlan(s);
 s.lastReflection.questionsAdded=addCuriosity(s,s.lastReflection,{maxNew:1});
@@ -76,6 +97,8 @@ console.log(JSON.stringify({
   cycle:s.cycle,
   memories:s.memory.length,
   topic:topic||null,
+  researchSource,
+  openQuestions: Array.isArray(s.openQuestions) ? s.openQuestions.length : 0,
   recallMatches:s.lastRecall?.evidence?.length??0,
   selfReflection:!!s.lastSelfReflection,
   selfModelBenchmark:s.lastSelfModelBenchmark ? `${s.lastSelfModelBenchmark.passed}/${s.lastSelfModelBenchmark.total}` : null,
