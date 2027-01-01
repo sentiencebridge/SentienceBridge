@@ -9,6 +9,7 @@ import {reasonAndJournal} from './cognitive-reasoning.mjs';
 import {recordAdvice} from './cognitive-self-improvement.mjs';
 import {benchmarkNativeQA} from './cognitive-native-benchmark.mjs';
 import {updateSelfModel, generateSelfReflection} from './cognitive-self-model.mjs';
+import {runSelfModelBenchmark} from './cognitive-self-model-benchmark.mjs';
 
 const path=process.env.COGNITIVE_STATE_PATH||'cognitive-state.json';
 let s;
@@ -39,11 +40,24 @@ s.lastReasoning=reasonAndJournal(s);
 recordAdvice(s);
 s.lastLanguageBenchmark=benchmarkNativeQA();
 
-// Periodic self-reflection (every 5 cycles) for consciousness-research direction
+// Periodic self-reflection (every 5 cycles)
 if ((s.cycle + 1) % 5 === 0) {
   s.lastSelfReflection = generateSelfReflection(s);
 }
 
+// Self-Model V1 benchmark (every 10 cycles)
+if ((s.cycle + 1) % 10 === 0) {
+  s.lastSelfModelBenchmark = runSelfModelBenchmark(s);
+}
+
 s.cycle++;s.updated=new Date().toISOString();
 await writeFile(path+'.tmp',JSON.stringify(s),{mode:0o600});await rename(path+'.tmp',path);
-console.log(JSON.stringify({id:s.id,cycle:s.cycle,memories:s.memory.length,topic:topic||null,recallMatches:s.lastRecall?.evidence?.length??0,selfReflection:!!s.lastSelfReflection}));
+console.log(JSON.stringify({
+  id:s.id,
+  cycle:s.cycle,
+  memories:s.memory.length,
+  topic:topic||null,
+  recallMatches:s.lastRecall?.evidence?.length??0,
+  selfReflection:!!s.lastSelfReflection,
+  selfModelBenchmark:s.lastSelfModelBenchmark ? `${s.lastSelfModelBenchmark.passed}/${s.lastSelfModelBenchmark.total}` : null
+}));
