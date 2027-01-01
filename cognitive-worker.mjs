@@ -8,9 +8,15 @@ import {reflectAndPlan,addCuriosity} from './cognitive-metacognition.mjs';
 import {reasonAndJournal} from './cognitive-reasoning.mjs';
 import {recordAdvice} from './cognitive-self-improvement.mjs';
 import {benchmarkNativeQA} from './cognitive-native-benchmark.mjs';
+import {updateSelfModel, generateSelfReflection} from './cognitive-self-model.mjs';
+
 const path=process.env.COGNITIVE_STATE_PATH||'cognitive-state.json';
 let s;
 try{s=JSON.parse(await readFile(path,'utf8'))}catch(e){if(e.code!=='ENOENT')throw e;s={id:randomUUID(),created:new Date().toISOString(),cycle:0,graph:{},neural:{},language:{},memory:[],searched:[],frontier:['Aesthetics','Curiosity','Epistemology','Social connection']}}
+
+// Update persistent self-model every cycle
+updateSelfModel(s);
+
 const topic=s.frontier.find(t=>!s.searched.includes(t));
 // Recall prior research before the next investigation. This is retrieval, not understanding.
 if(topic){
@@ -32,6 +38,12 @@ s.lastReflection.questionsAdded=addCuriosity(s,s.lastReflection,{maxNew:1});
 s.lastReasoning=reasonAndJournal(s);
 recordAdvice(s);
 s.lastLanguageBenchmark=benchmarkNativeQA();
+
+// Periodic self-reflection (every 5 cycles) for consciousness-research direction
+if ((s.cycle + 1) % 5 === 0) {
+  s.lastSelfReflection = generateSelfReflection(s);
+}
+
 s.cycle++;s.updated=new Date().toISOString();
 await writeFile(path+'.tmp',JSON.stringify(s),{mode:0o600});await rename(path+'.tmp',path);
-console.log(JSON.stringify({id:s.id,cycle:s.cycle,memories:s.memory.length,topic:topic||null,recallMatches:s.lastRecall?.evidence?.length??0}));
+console.log(JSON.stringify({id:s.id,cycle:s.cycle,memories:s.memory.length,topic:topic||null,recallMatches:s.lastRecall?.evidence?.length??0,selfReflection:!!s.lastSelfReflection}));
