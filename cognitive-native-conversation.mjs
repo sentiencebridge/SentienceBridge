@@ -1,15 +1,13 @@
 // Deterministic, local English question answering. No remote model calls.
 const words = s => (String(s||'').toLowerCase().match(/[a-z0-9]+/g)||[]);
-const stop = new Set(['what','did','you','about','the','a','an','is','are','of','to','and','in','on','for','tell','me','have','learned','learn','know','today','recently','please','that','it','why','do','your','was']);
+const stop = new Set(['what','did','you','about','the','a','an','is','are','of','to','and','in','on','for','tell','me','have','learned','learn','know','today','recently','please','that','it','why','do','your','was','does','say','research']);
 function isConversationTranscript(text) {
   const t = String(text || '').trim();
-  // Catch Owner:, Cognitive Lab:, Athena:, and common conversation wrappers
   if (/^Owner:/i.test(t)) return true;
   if (/Cognitive Lab:/i.test(t)) return true;
   if (/Athena:/i.test(t)) return true;
   if (/^"?Owner:/i.test(t)) return true;
   if (/My stored research includes: Owner:/i.test(t)) return true;
-  // Short generic replies that are not research
   if (t.length < 80 && /I can answer questions about/i.test(t)) return true;
   return false;
 }
@@ -70,10 +68,13 @@ export function answer(state,question,context={}){
   return {text:report?'My latest improvement report says: '+excerpt(JSON.stringify(report)):'I do not have a verified improvement recommendation available.',sources:[],known:!!report,context:next};
  }
 
- // Memory search — skip conversation transcripts
+ // Memory search — skip conversation transcripts, require stronger overlap
  const entries=Array.isArray(state?.memory)?state.memory:[];
  const researchMemories = entries.filter(m => !isConversationTranscript(m.text));
- const scored=researchMemories.map((m,i)=>({m,i,score:parsed.terms.reduce((n,t)=>n+(words(m.text).includes(t)?1:0),0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||b.i-a.i).slice(0,3);
+ const scored=researchMemories.map((m,i)=>{
+  const score = parsed.terms.reduce((n,t)=>n+(words(m.text).includes(t)?1:0),0);
+  return {m,i,score};
+ }).filter(x=>x.score >= 2).sort((a,b)=>b.score-a.score||b.i-a.i).slice(0,3);
  if(!scored.length || parsed.terms.length === 0){
   return {
    text:'I cannot find supporting information in my stored memories for that question.',
