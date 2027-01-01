@@ -2,8 +2,16 @@
 const words = s => (String(s||'').toLowerCase().match(/[a-z0-9]+/g)||[]);
 const stop = new Set(['what','did','you','about','the','a','an','is','are','of','to','and','in','on','for','tell','me','have','learned','learn','know','today','recently','please','that','it','why','do','your','was']);
 function isConversationTranscript(text) {
-  const t = String(text || '');
-  return /^Owner:/i.test(t) || /Cognitive Lab:/i.test(t) || /Athena:/i.test(t);
+  const t = String(text || '').trim();
+  // Catch Owner:, Cognitive Lab:, Athena:, and common conversation wrappers
+  if (/^Owner:/i.test(t)) return true;
+  if (/Cognitive Lab:/i.test(t)) return true;
+  if (/Athena:/i.test(t)) return true;
+  if (/^"?Owner:/i.test(t)) return true;
+  if (/My stored research includes: Owner:/i.test(t)) return true;
+  // Short generic replies that are not research
+  if (t.length < 80 && /I can answer questions about/i.test(t)) return true;
+  return false;
 }
 export function understand(question, context={}) {
  const q=String(question||'').trim().slice(0,500);
