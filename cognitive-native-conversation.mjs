@@ -4,7 +4,11 @@ const stop = new Set(['what','did','you','about','the','a','an','is','are','of',
 export function understand(question, context={}) {
  const q=String(question||'').trim().slice(0,500);
  const lower=q.toLowerCase();
- const intent=/\b(improv|architecture|structure|recommend)\w*/.test(lower)?'improvement':/\b(uncertain|unknown|not sure)\b/.test(lower)?'uncertainty':/\b(learn|research|studied|discover|know|remember)\w*/.test(lower)?'memory':(/\b(that|it|topic)\b/.test(lower)&&context.lastIntent==='memory'?'memory':'unknown');
+ const intent=/\b(self|yourself|existence|conscious|sentien|reflect|identity|who are you|what are you)\b/.test(lower)?'self':
+   /\b(improv|architecture|structure|recommend)\w*/.test(lower)?'improvement':
+   /\b(uncertain|unknown|not sure)\b/.test(lower)?'uncertainty':
+   /\b(learn|research|studied|discover|know|remember)\w*/.test(lower)?'memory':
+   (/\b(that|it|topic)\b/.test(lower)&&context.lastIntent==='memory'?'memory':'unknown');
  let terms=words(q).filter(w=>!stop.has(w)&&w.length>2);
  if(/\b(that|it|topic)\b/.test(lower)&&context.lastTerms?.length)terms=context.lastTerms;
  return {intent,terms:[...new Set(terms)].slice(0,12),question:q};
@@ -13,11 +17,30 @@ function excerpt(s){return String(s||'').replace(/\s+/g,' ').slice(0,350)}
 export function answer(state,question,context={}){
  const parsed=understand(question,context);
  const next={lastTerms:parsed.terms,lastIntent:parsed.intent};
+
+ if(parsed.intent==='self'){
+  const model=state?.selfModel;
+  const reflection=state?.lastSelfReflection || model?.lastSelfReflection;
+  if(model || reflection){
+   const parts=[];
+   if(model){
+    parts.push(`Self-model: ${model.identity||'cognitive system'}, cycle ${model.currentCycle??'?'}, ${model.memoryCount??0} memories.`);
+    if(Array.isArray(model.limits)) parts.push('Limits: '+model.limits.join(', ')+'.');
+    if(Array.isArray(model.uncertainties)&&model.uncertainties.length) parts.push('Current uncertainties: '+model.uncertainties.slice(0,3).join('; ')+'.');
+   }
+   if(reflection?.statements){
+    parts.push('Latest self-reflection: '+reflection.statements.slice(0,2).join(' '));
+   }
+   return {text:parts.join(' '),sources:[{type:'self-model'}],known:true,context:next};
+  }
+  return {text:'I do not yet have a stored self-model or self-reflection in this snapshot.',sources:[],known:false,context:next};
+ }
+
  if(parsed.intent==='improvement'){
   const report=state?.lastImprovement||state?.lastAdvice||state?.improvementJournal?.at?.(-1);
   return {text:report?'My latest improvement report says: '+excerpt(JSON.stringify(report)):'I do not have a verified improvement recommendation available.',sources:[],known:!!report,context:next};
  }
- if(parsed.intent==='unknown')return {text:'I can answer questions about my research memories and improvement reports. What topic would you like to ask about?',sources:[],known:false,context:next};
+ if(parsed.intent==='unknown')return {text:'I can answer questions about my research memories, improvement reports, and self-model. What topic would you like to ask about?',sources:[],known:false,context:next};
  const entries=Array.isArray(state?.memory)?state.memory:[];
  const scored=entries.map((m,i)=>({m,i,score:parsed.terms.reduce((n,t)=>n+(words(m.text).includes(t)?1:0),0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||b.i-a.i).slice(0,3);
  if(!scored.length)return {text:'I cannot find supporting information in my stored memories for that question.',sources:[],known:false,context:next};
