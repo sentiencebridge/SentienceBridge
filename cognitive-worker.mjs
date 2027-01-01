@@ -12,6 +12,7 @@ import {updateSelfModel, generateSelfReflection} from './cognitive-self-model.mj
 import {runSelfModelBenchmark, runChangeDetectionTest} from './cognitive-self-model-benchmark.mjs';
 import {broadcast} from './cognitive-workspace.mjs';
 import {getNextOpenQuestion, recordResearchAttempt} from './cognitive-open-questions.mjs';
+import {rankOpenQuestions, generateSelfQuestions, getCuriositySummary} from './cognitive-curiosity.mjs';
 
 const path=process.env.COGNITIVE_STATE_PATH||'cognitive-state.json';
 let s;
@@ -21,14 +22,21 @@ try{s=JSON.parse(await readFile(path,'utf8'))}catch(e){if(e.code!=='ENOENT')thro
 updateSelfModel(s);
 broadcast(s, 'self-model', `Cycle ${s.cycle + 1} self-model updated. Memories: ${Array.isArray(s.memory) ? s.memory.length : 0}`);
 
-// Prefer open questions over normal frontier (with cooldown and attempt limits)
-const openQ = getNextOpenQuestion(s, s.cycle, 5);
+// Curiosity: generate a small number of self-questions every 10 cycles
+if ((s.cycle + 1) % 10 === 0) {
+  const newQs = generateSelfQuestions(s, 1);
+  if (newQs.length) broadcast(s, 'curiosity', `Generated ${newQs.length} self-question(s)`);
+}
+
+// Prefer ranked open questions over normal frontier
+const ranked = rankOpenQuestions(s, s.cycle);
+const openQ = ranked[0] || null;
 let topic = null;
 let researchSource = 'frontier';
 if (openQ) {
   topic = openQ.text;
   researchSource = 'open-question';
-  broadcast(s, 'open-questions', `Prioritizing open question: ${topic.slice(0, 120)}`);
+  broadcast(s, 'curiosity', `Prioritizing (score ${openQ.rankScore}): ${topic.slice(0, 100)}`);
 } else {
   topic = s.frontier.find(t => !s.searched.includes(t));
 }
@@ -56,7 +64,7 @@ if(topic&&s.searched.length<1000){
 if (openQ) {
   const outcome = researched > 0 ? 'partial' : 'unresolved';
   recordResearchAttempt(s, openQ.id, s.cycle + 1, outcome, researched > 0 ? `Added ${researched} memories` : 'No results');
-  broadcast(s, 'open-questions', `Open question outcome: ${outcome} (attempts: ${openQ.attempts})`);
+  broadcast(s, 'curiosity', `Outcome: ${outcome} (attempts: ${openQ.attempts})`);
 }
 
 // Evaluate retrieved evidence and queue a bounded, auditable follow-up question.
@@ -99,6 +107,7 @@ console.log(JSON.stringify({
   topic:topic||null,
   researchSource,
   openQuestions: Array.isArray(s.openQuestions) ? s.openQuestions.length : 0,
+  curiosity: getCuriositySummary(s),
   recallMatches:s.lastRecall?.evidence?.length??0,
   selfReflection:!!s.lastSelfReflection,
   selfModelBenchmark:s.lastSelfModelBenchmark ? `${s.lastSelfModelBenchmark.passed}/${s.lastSelfModelBenchmark.total}` : null,
