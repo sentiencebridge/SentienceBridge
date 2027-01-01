@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Athena — Owner Chat</title>
-  <script src="https://esm.sh/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; }
     body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 1rem; background: #0f1115; color: #e6e6e6; }
@@ -56,11 +55,13 @@
   </div>
 
   <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
     const SUPABASE_URL = 'https://gcxtkiefwfvgzosxmage.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_Uf7QBERzFLGtYq1OMe_4Gg_xYxDYedm';
     const OWNER_EMAIL = 'contact@sentiencebridge.org';
 
-    const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    const client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: { flowType: 'pkce', detectSessionInUrl: true }
     });
 
@@ -108,14 +109,22 @@
         return;
       }
       status.textContent = 'Sending sign-in link…';
-      const { error } = await client.auth.signInWithOtp({
-        email,
-        options: {
-          emailRedirectTo: location.origin + location.pathname,
-          shouldCreateUser: false
-        }
-      });
-      status.textContent = error ? 'Could not send link' : 'Check your email for the sign-in link';
+      try {
+        const { error } = await client.auth.signInWithOtp({
+          email,
+          options: {
+            emailRedirectTo: location.origin + location.pathname,
+            shouldCreateUser: false
+          }
+        });
+        status.textContent = error
+          ? 'Could not send link: ' + error.message
+          : 'Sign-in request accepted. Check your inbox and spam folder.';
+        if (error) console.error('Athena magic-link error:', error);
+      } catch (err) {
+        console.error('Athena magic-link request failed:', err);
+        status.textContent = 'Sign-in request failed: ' + (err?.message || 'Network or browser error');
+      }
     });
 
     document.getElementById('chat-form').addEventListener('submit', async (e) => {
