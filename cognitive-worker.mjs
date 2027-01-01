@@ -9,7 +9,7 @@ import {reasonAndJournal} from './cognitive-reasoning.mjs';
 import {recordAdvice} from './cognitive-self-improvement.mjs';
 import {benchmarkNativeQA} from './cognitive-native-benchmark.mjs';
 import {updateSelfModel, generateSelfReflection} from './cognitive-self-model.mjs';
-import {runSelfModelBenchmark} from './cognitive-self-model-benchmark.mjs';
+import {runSelfModelBenchmark, runChangeDetectionTest} from './cognitive-self-model-benchmark.mjs';
 
 const path=process.env.COGNITIVE_STATE_PATH||'cognitive-state.json';
 let s;
@@ -50,6 +50,17 @@ if ((s.cycle + 1) % 10 === 0) {
   s.lastSelfModelBenchmark = runSelfModelBenchmark(s);
 }
 
+// Change-detection test (every 20 cycles) — restores capability afterward so it doesn't permanently alter the model
+if ((s.cycle + 1) % 20 === 0) {
+  const testResult = runChangeDetectionTest(s, 'wikipedia research');
+  s.lastChangeDetectionTest = testResult;
+  // Restore the capability so the simulation doesn't stick
+  if (s.selfModel && Array.isArray(s.selfModel.capabilities) && !s.selfModel.capabilities.includes('wikipedia research')) {
+    s.selfModel.capabilities.push('wikipedia research');
+    s.selfModel.lastChangeNote = (s.selfModel.lastChangeNote || '') + ' (restored after test)';
+  }
+}
+
 s.cycle++;s.updated=new Date().toISOString();
 await writeFile(path+'.tmp',JSON.stringify(s),{mode:0o600});await rename(path+'.tmp',path);
 console.log(JSON.stringify({
@@ -59,5 +70,6 @@ console.log(JSON.stringify({
   topic:topic||null,
   recallMatches:s.lastRecall?.evidence?.length??0,
   selfReflection:!!s.lastSelfReflection,
-  selfModelBenchmark:s.lastSelfModelBenchmark ? `${s.lastSelfModelBenchmark.passed}/${s.lastSelfModelBenchmark.total}` : null
+  selfModelBenchmark:s.lastSelfModelBenchmark ? `${s.lastSelfModelBenchmark.passed}/${s.lastSelfModelBenchmark.total}` : null,
+  changeDetection:s.lastChangeDetectionTest ? (s.lastChangeDetectionTest.pass ? 'pass' : 'fail') : null
 }));
