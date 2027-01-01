@@ -9,8 +9,7 @@ export function understand(question, context={}) {
    /\b(self|yourself|existence|conscious|sentien|reflect|identity|who are you|what are you)\b/.test(lower)?'self':
    /\b(improv|architecture|structure|recommend)\w*/.test(lower)?'improvement':
    /\b(uncertain|unknown|not sure)\b/.test(lower)?'uncertainty':
-   /\b(learn|research|studied|discover|know|remember)\w*/.test(lower)?'memory':
-   (/\b(that|it|topic)\b/.test(lower)&&context.lastIntent==='memory'?'memory':'unknown');
+   'memory'; // default any other question to memory search so gaps can be captured
  let terms=words(q).filter(w=>!stop.has(w)&&w.length>2);
  if(/\b(that|it|topic)\b/.test(lower)&&context.lastTerms?.length)terms=context.lastTerms;
  return {intent,terms:[...new Set(terms)].slice(0,12),question:q};
@@ -58,10 +57,11 @@ export function answer(state,question,context={}){
   const report=state?.lastImprovement||state?.lastAdvice||state?.improvementJournal?.at?.(-1);
   return {text:report?'My latest improvement report says: '+excerpt(JSON.stringify(report)):'I do not have a verified improvement recommendation available.',sources:[],known:!!report,context:next};
  }
- if(parsed.intent==='unknown')return {text:'I can answer questions about my research memories, improvement reports, self-model, workspace, and open questions. What topic would you like to ask about?',sources:[],known:false,context:next};
+
+ // Memory search (default for most questions)
  const entries=Array.isArray(state?.memory)?state.memory:[];
  const scored=entries.map((m,i)=>({m,i,score:parsed.terms.reduce((n,t)=>n+(words(m.text).includes(t)?1:0),0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||b.i-a.i).slice(0,3);
- if(!scored.length){
+ if(!scored.length || parsed.terms.length === 0){
   return {
    text:'I cannot find supporting information in my stored memories for that question.',
    sources:[],
