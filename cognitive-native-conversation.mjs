@@ -4,7 +4,8 @@ const stop = new Set(['what','did','you','about','the','a','an','is','are','of',
 export function understand(question, context={}) {
  const q=String(question||'').trim().slice(0,500);
  const lower=q.toLowerCase();
- const intent=/\b(self|yourself|existence|conscious|sentien|reflect|identity|who are you|what are you)\b/.test(lower)?'self':
+ const intent=/\b(workspace|broadcast|shared|global)\b/.test(lower)?'workspace':
+   /\b(self|yourself|existence|conscious|sentien|reflect|identity|who are you|what are you)\b/.test(lower)?'self':
    /\b(improv|architecture|structure|recommend)\w*/.test(lower)?'improvement':
    /\b(uncertain|unknown|not sure)\b/.test(lower)?'uncertainty':
    /\b(learn|research|studied|discover|know|remember)\w*/.test(lower)?'memory':
@@ -17,6 +18,14 @@ function excerpt(s){return String(s||'').replace(/\s+/g,' ').slice(0,350)}
 export function answer(state,question,context={}){
  const parsed=understand(question,context);
  const next={lastTerms:parsed.terms,lastIntent:parsed.intent};
+
+ if(parsed.intent==='workspace'){
+  const ws = Array.isArray(state?.workspace) ? state.workspace : [];
+  if(!ws.length) return {text:'The shared workspace is currently empty.',sources:[],known:false,context:next};
+  const recent = ws.slice(-5);
+  const summary = recent.map(e => `[${e.source}] ${e.message}`).join(' | ');
+  return {text:`Recent workspace broadcasts (${ws.length} total): ${summary}`,sources:[{type:'workspace'}],known:true,context:next};
+ }
 
  if(parsed.intent==='self'){
   const model=state?.selfModel;
@@ -40,7 +49,7 @@ export function answer(state,question,context={}){
   const report=state?.lastImprovement||state?.lastAdvice||state?.improvementJournal?.at?.(-1);
   return {text:report?'My latest improvement report says: '+excerpt(JSON.stringify(report)):'I do not have a verified improvement recommendation available.',sources:[],known:!!report,context:next};
  }
- if(parsed.intent==='unknown')return {text:'I can answer questions about my research memories, improvement reports, and self-model. What topic would you like to ask about?',sources:[],known:false,context:next};
+ if(parsed.intent==='unknown')return {text:'I can answer questions about my research memories, improvement reports, self-model, and workspace. What topic would you like to ask about?',sources:[],known:false,context:next};
  const entries=Array.isArray(state?.memory)?state.memory:[];
  const scored=entries.map((m,i)=>({m,i,score:parsed.terms.reduce((n,t)=>n+(words(m.text).includes(t)?1:0),0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||b.i-a.i).slice(0,3);
  if(!scored.length)return {text:'I cannot find supporting information in my stored memories for that question.',sources:[],known:false,context:next};
