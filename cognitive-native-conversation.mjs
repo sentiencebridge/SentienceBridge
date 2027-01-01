@@ -1,6 +1,10 @@
 // Deterministic, local English question answering. No remote model calls.
 const words = s => (String(s||'').toLowerCase().match(/[a-z0-9]+/g)||[]);
 const stop = new Set(['what','did','you','about','the','a','an','is','are','of','to','and','in','on','for','tell','me','have','learned','learn','know','today','recently','please','that','it','why','do','your','was']);
+function isConversationTranscript(text) {
+  const t = String(text || '');
+  return /^Owner:/i.test(t) || /Cognitive Lab:/i.test(t) || /Athena:/i.test(t);
+}
 export function understand(question, context={}) {
  const q=String(question||'').trim().slice(0,500);
  const lower=q.toLowerCase();
@@ -9,7 +13,7 @@ export function understand(question, context={}) {
    /\b(self|yourself|existence|conscious|sentien|reflect|identity|who are you|what are you)\b/.test(lower)?'self':
    /\b(improv|architecture|structure|recommend)\w*/.test(lower)?'improvement':
    /\b(uncertain|unknown|not sure)\b/.test(lower)?'uncertainty':
-   'memory'; // default any other question to memory search so gaps can be captured
+   'memory';
  let terms=words(q).filter(w=>!stop.has(w)&&w.length>2);
  if(/\b(that|it|topic)\b/.test(lower)&&context.lastTerms?.length)terms=context.lastTerms;
  return {intent,terms:[...new Set(terms)].slice(0,12),question:q};
@@ -58,9 +62,10 @@ export function answer(state,question,context={}){
   return {text:report?'My latest improvement report says: '+excerpt(JSON.stringify(report)):'I do not have a verified improvement recommendation available.',sources:[],known:!!report,context:next};
  }
 
- // Memory search (default for most questions)
+ // Memory search — skip conversation transcripts
  const entries=Array.isArray(state?.memory)?state.memory:[];
- const scored=entries.map((m,i)=>({m,i,score:parsed.terms.reduce((n,t)=>n+(words(m.text).includes(t)?1:0),0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||b.i-a.i).slice(0,3);
+ const researchMemories = entries.filter(m => !isConversationTranscript(m.text));
+ const scored=researchMemories.map((m,i)=>({m,i,score:parsed.terms.reduce((n,t)=>n+(words(m.text).includes(t)?1:0),0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||b.i-a.i).slice(0,3);
  if(!scored.length || parsed.terms.length === 0){
   return {
    text:'I cannot find supporting information in my stored memories for that question.',
