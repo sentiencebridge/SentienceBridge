@@ -1,0 +1,44 @@
+name: Eden V3 contrastive three class
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train-and-eval:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU-only PyTorch
+        run: pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+      - name: Train contrastive checkpoints
+        run: python experiments/games/eden/contrastive_three_class_train.py /tmp/checkpoints
+      - name: Stage checkpoints under expected names
+        run: |
+          cp /tmp/checkpoints/v3-contrastive-3701.pt /tmp/checkpoints/v3-detection-vis-3701.pt
+          cp /tmp/checkpoints/v3-contrastive-3702.pt /tmp/checkpoints/v3-detection-vis-3702.pt
+      - name: Download frozen V43 checkpoints
+        uses: actions/download-artifact@v4
+        with:
+          name: eden-v43-multi-entity
+          run-id: 49098038175
+          github-token: ${{ github.token }}
+          path: /tmp/v43
+      - name: Create results directory
+        run: mkdir -p /tmp/results
+      - name: Evaluate on held-out diagnostic
+        run: python experiments/games/eden/establishment_vs_detection_eval.py /tmp/v43 /tmp/checkpoints experiments/games/eden/contrastive_three_class_heldout.json /tmp/results/contrastive-eval.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eden-v3-contrastive-checkpoints
+          path: /tmp/checkpoints
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eden-v3-contrastive-eval
+          path: /tmp/results/contrastive-eval.json
+          retention-days: 90
