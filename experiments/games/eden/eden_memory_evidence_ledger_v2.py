@@ -196,3 +196,5 @@ if __name__ == "__main__":
     if len(sys.argv) != 3:
         raise SystemExit("usage: script.py CHECKPOINT_ROOT OUTPUT_DIR")
     main(sys.argv[1], sys.argv[2])
+
+# V2 integration test; CPU-only, evaluation-only.
