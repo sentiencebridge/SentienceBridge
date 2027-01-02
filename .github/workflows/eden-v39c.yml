@@ -17,10 +17,10 @@ jobs:
           python-version: '3.11'
       - uses: actions/download-artifact@v4
         with:
-          name: eden-v38b-selective-memory
-          run-id: 49057935933
+          name: eden-v37-compression
+          run-id: 49056868665
           github-token: ${{ github.token }}
-          path: /tmp/v38b
+          path: /tmp/v37
       - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
       - run: python -m py_compile experiments/games/eden/replicate_v38b_independent.py experiments/games/eden/replicate_v39c_independent.py
       - run: mkdir -p /tmp/v38b /tmp/v39c && python experiments/games/eden/replicate_v38b_independent.py /tmp/v37 /tmp/v38b
