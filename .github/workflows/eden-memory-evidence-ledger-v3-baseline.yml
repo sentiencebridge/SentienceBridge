@@ -1,0 +1,37 @@
+name: Eden memory evidence ledger V3 baseline
+on:
+  push:
+    branches: ['experiment/eden-memory-evidence-ledger-v3']
+    paths:
+      - 'experiments/games/eden/eden_memory_evidence_ledger_v3_baseline.py'
+      - '.github/workflows/eden-memory-evidence-ledger-v3-baseline.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  frozen-extractor-baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download frozen V43 extractor checkpoints
+        uses: actions/download-artifact@v4
+        with:
+          name: eden-v43-multi-entity
+          run-id: 49098038175
+          github-token: ${{ github.token }}
+          path: /tmp/v43
+      - name: Install CPU-only PyTorch
+        run: pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+      - name: Compile baseline and dependencies
+        run: python -m py_compile experiments/games/eden/eden_memory_evidence_ledger_v3_baseline.py experiments/games/eden/eden_memory_evidence_ledger_v2.py experiments/games/eden/eden_memory_evidence_ledger_v1.py experiments/games/eden/text_extraction_v43.py experiments/games/eden/roster_transfer_v44.py experiments/games/eden/text_routing_v42.py
+      - name: Run read-only baseline
+        run: python experiments/games/eden/eden_memory_evidence_ledger_v3_baseline.py /tmp/v43 /tmp/results/eden-memory-evidence-ledger-v3-baseline.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eden-memory-evidence-ledger-v3-baseline
+          path: /tmp/results/eden-memory-evidence-ledger-v3-baseline.json
+          retention-days: 90
