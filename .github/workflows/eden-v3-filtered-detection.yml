@@ -1,0 +1,40 @@
+name: Eden V3 filtered detection
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train-and-eval:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU-only PyTorch
+        run: pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+      - name: Train filtered-detection checkpoints
+        run: python experiments/games/eden/filtered_detection_train.py /tmp/checkpoints
+      - name: Download frozen V43 checkpoints
+        uses: actions/download-artifact@v4
+        with:
+          name: eden-v43-multi-entity
+          run-id: 49098038175
+          github-token: ${{ github.token }}
+          path: /tmp/v43
+      - name: Create results directory
+        run: mkdir -p /tmp/results
+      - name: Evaluate on contrastive diagnostic
+        run: python experiments/games/eden/establishment_vs_detection_eval.py /tmp/v43 /tmp/checkpoints experiments/games/eden/establishment_vs_detection.json /tmp/results/filtered-detection-eval.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eden-v3-filtered-detection-checkpoints
+          path: /tmp/checkpoints
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eden-v3-filtered-detection-eval
+          path: /tmp/results/filtered-detection-eval.json
+          retention-days: 90
