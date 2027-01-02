@@ -1,0 +1,70 @@
+name: Eden V3 matched frozen V43 baseline
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  matched-baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU-only PyTorch
+        run: pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+      - name: Download frozen V43 checkpoints
+        uses: actions/download-artifact@v4
+        with:
+          name: eden-v43-multi-entity
+          run-id: 49098038175
+          github-token: ${{ github.token }}
+          path: /tmp/v43
+      - name: Verify V43 checkpoint hashes
+        run: |
+          echo "0c0c9a3ed42d8cc55bbda9267a98785ac7eba928e700254ae176e8317a141756  /tmp/v43/v43-3701.pt" | sha256sum -c
+          echo "5e5db9cc8bfb63b7f4f2fae4c0db6f88c1b9391fac51442d7e6e113276c84d22  /tmp/v43/v43-3702.pt" | sha256sum -c
+      - name: Stage V43 checkpoints under expected names
+        run: |
+          mkdir -p /tmp/staged
+          cp /tmp/v43/v43-3701.pt /tmp/staged/v3-template-exp-3701.pt
+          cp /tmp/v43/v43-3702.pt /tmp/staged/v3-template-exp-3702.pt
+      - name: Verify locked dataset hash
+        run: |
+          echo "7edd66d8ec0c9354d612358fece9f5ee4b6fa9597e15816ddfdc43aa5887eb51  experiments/games/eden/v3_locked_phrase_family_test.json" | sha256sum -c
+      - name: Create results directory
+        run: mkdir -p /tmp/results
+      - name: Run matched V43 baseline evaluation
+        run: python experiments/games/eden/template_expansion_eval.py /tmp/staged experiments/games/eden/v3_locked_phrase_family_test.json /tmp/results/v43-matched-baseline.json
+      - name: Download experimental evaluation artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: eden-v3-template-expansion-eval
+          run-id: 53309502320
+          github-token: ${{ github.token }}
+          path: /tmp/experimental
+      - name: Build comparison JSON
+        run: |
+          python - << 'PY'
+          import json
+          from pathlib import Path
+          v43 = json.loads(Path("/tmp/results/v43-matched-baseline.json").read_text())
+          exp = json.loads(Path("/tmp/experimental/template-expansion-eval.json").read_text())
+          comparison = {
+              "protocol": "eden-v3-matched-v43-vs-template-expansion",
+              "locked_set_sha256_v43": v43.get("locked_set_sha256"),
+              "locked_set_sha256_experimental": exp.get("locked_set_sha256"),
+              "hashes_match": v43.get("locked_set_sha256") == exp.get("locked_set_sha256"),
+              "v43_reports": v43.get("reports"),
+              "experimental_reports": exp.get("reports"),
+          }
+          Path("/tmp/results/comparison.json").write_text(json.dumps(comparison, indent=2) + "\n")
+          print(json.dumps({"hashes_match": comparison["hashes_match"]}, indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eden-v3-matched-v43-baseline
+          path: /tmp/results
+          retention-days: 90
