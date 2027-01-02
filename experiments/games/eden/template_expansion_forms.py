@@ -23,22 +23,22 @@ EXPANDED_FORMS = [
     ],
     # Change — modification patterns not used in the locked set
     [
-        '{e} transitioned to {v}',
-        '{e} was redirected to {v}',
-        '{e} altered location to {v}',
-        '{e} was reassigned toward {v}',
-        '{e} adjusted to {v}',
+        '{e} was repositioned to {v}',
+        '{e} altered its location to {v}',
+        '{e} was displaced to {v}',
+        '{e} converted its position to {v}',
+        '{e} was adjusted toward {v}',
     ],
     # Observation — sighting patterns not used in the locked set
     [
         '{e} was viewed at {v}',
-        '{e} was sighted near {v}',
         'an observer recorded {e} at {v}',
-        '{e} was visible near {v}',
         '{e} entered the view at {v}',
         'the log shows {e} at {v}',
         '{e} was registered at {v}',
-        '{e} was present at {v}',
+        '{e} was documented at {v}',
+        '{e} was noted in the record at {v}',
+        'a witness logged {e} at {v}',
     ],
 ]
 
@@ -51,6 +51,6 @@ TRAINING_FORMS = [
 
 RATIONALE = {
     "start": "Added establishment constructions (commenced, stationed, initiated, opening position, assumed station) that do not appear in the locked set.",
-    "change": "Added modification constructions (transitioned, redirected, altered location, reassigned toward, adjusted) that do not appear in the locked set.",
-    "observation": "Added sighting and visibility constructions (viewed, sighted near, observer recorded, visible near, entered the view, log shows, registered, present) that avoid the locked-set observation families.",
+    "change": "Added modification constructions (repositioned, altered its location, displaced, converted its position, adjusted toward) that do not appear in the locked set.",
+    "observation": "Added recording and documentation constructions (viewed, observer recorded, entered the view, log shows, registered, documented, noted in the record, witness logged) that avoid locked-set observation families.",
 }
