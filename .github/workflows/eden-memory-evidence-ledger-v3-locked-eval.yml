@@ -1,0 +1,39 @@
+name: Eden memory evidence ledger V3 locked eval
+on:
+  workflow_dispatch:
+  push:
+    branches: ['experiment/eden-memory-evidence-ledger-v3']
+    paths:
+      - 'experiments/games/eden/eden_memory_evidence_ledger_v3_locked_eval.py'
+      - 'experiments/games/eden/v3_locked_phrase_family_test.json'
+      - '.github/workflows/eden-memory-evidence-ledger-v3-locked-eval.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  locked-eval:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download frozen V43 extractor checkpoints
+        uses: actions/download-artifact@v4
+        with:
+          name: eden-v43-multi-entity
+          run-id: 49098038175
+          github-token: ${{ github.token }}
+          path: /tmp/v43
+      - name: Install CPU-only PyTorch
+        run: pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+      - name: Compile
+        run: python -m py_compile experiments/games/eden/eden_memory_evidence_ledger_v3_locked_eval.py experiments/games/eden/text_extraction_v43.py experiments/games/eden/roster_transfer_v44.py experiments/games/eden/text_routing_v42.py
+      - name: Run locked evaluation
+        run: python experiments/games/eden/eden_memory_evidence_ledger_v3_locked_eval.py /tmp/v43 experiments/games/eden/v3_locked_phrase_family_test.json /tmp/results/v3-locked-eval.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eden-v3-locked-eval
+          path: /tmp/results/v3-locked-eval.json
+          retention-days: 90
