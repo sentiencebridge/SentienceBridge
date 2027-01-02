@@ -1,0 +1,34 @@
+name: Eden V39c independent base replication
+on:
+  push:
+    branches: ['experiment/eden-v39c-independent-base-replication']
+    paths: ['.github/workflows/eden-v39c-independent-replication.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  memory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: eden-v37-compression
+          run-id: 49056868665
+          github-token: ${{ github.token }}
+          path: /tmp/v37
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m py_compile experiments/games/eden/replicate_v38b_independent.py experiments/games/eden/replicate_v39c_independent.py
+      - run: mkdir -p /tmp/v38b /tmp/v39c && python experiments/games/eden/replicate_v38b_independent.py /tmp/v37 /tmp/v38b
+      - run: python experiments/games/eden/replicate_v39c_independent.py /tmp/v38b /tmp/v39c
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eden-v39c-independent-base-replication
+          path: |
+            /tmp/v38b
+            /tmp/v39c
+          retention-days: 90
