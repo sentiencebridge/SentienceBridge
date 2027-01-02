@@ -1,4 +1,4 @@
-# V3 read-only baseline; retriggered after correcting entity-index scoring.
+# V3 read-only baseline; rerun after correcting entity-index scoring comparison.
 name: Eden memory evidence ledger V3 baseline
 on:
   push:
