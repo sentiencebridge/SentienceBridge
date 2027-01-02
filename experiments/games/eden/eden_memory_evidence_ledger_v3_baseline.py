@@ -45,7 +45,6 @@ def load_extractor(root: Path, seed: int):
 
 def score_set(model, rows):
     details = []
-    totals = {"operation": 0, "entity": 0, "value": 0}
     accepted_correct = {"operation": 0, "entity": 0, "value": 0}
     accepted = 0
     exact = 0
@@ -88,7 +87,6 @@ def score_set(model, rows):
             for name in ("operation", "entity", "value")
         }
         for name, correct in head_correct.items():
-            totals[name] += 1
             accepted_correct[name] += int(correct)
 
         is_exact = all(head_correct.values())
@@ -111,8 +109,6 @@ def score_set(model, rows):
         })
 
     total = len(rows)
-    # Accepted-only accuracy diagnoses the neural heads after the parser gate.
-    # All-input accuracy counts parser rejection as incorrect extraction.
     head_metrics = {}
     for name in ("operation", "entity", "value"):
         head_metrics[name] = {
@@ -189,7 +185,7 @@ def main(checkpoint_root: str, output_path: str):
             "No confidence calibration or open-world entity discovery is evaluated.",
         ],
     }
-    output.write_text(json.dumps(result, indent=2) + "\\n")
+    output.write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps({
         "protocol": result["protocol"],
         "output": str(output),
