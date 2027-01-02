@@ -19,7 +19,7 @@ EXPANDED_FORMS = [
         '{e} was stationed at {v}',
         '{e} initiated at {v}',
         'opening position of {e} was {v}',
-        '{e} assumed station at {v}',
+        '{e} took up station at {v}',
     ],
     # Change — modification patterns not used in the locked set
     [
@@ -29,16 +29,16 @@ EXPANDED_FORMS = [
         '{e} converted its position to {v}',
         '{e} was adjusted toward {v}',
     ],
-    # Observation — sighting patterns not used in the locked set
+    # Observation — patterns distinct from locked observation families
     [
-        '{e} was viewed at {v}',
-        'an observer recorded {e} at {v}',
-        '{e} entered the view at {v}',
-        'the log shows {e} at {v}',
-        '{e} was registered at {v}',
-        '{e} was documented at {v}',
-        '{e} was noted in the record at {v}',
-        'a witness logged {e} at {v}',
+        '{e} was monitored at {v}',
+        'sensors picked up {e} at {v}',
+        '{e} was tracked to {v}',
+        'the feed captured {e} at {v}',
+        '{e} was logged by system at {v}',
+        '{e} registered on instruments at {v}',
+        '{e} was confirmed by scan at {v}',
+        'monitoring noted {e} at {v}',
     ],
 ]
 
@@ -50,7 +50,7 @@ TRAINING_FORMS = [
 ]
 
 RATIONALE = {
-    "start": "Added establishment constructions (commenced, stationed, initiated, opening position, assumed station) that do not appear in the locked set.",
+    "start": "Added establishment constructions (commenced, stationed, initiated, opening position, took up station) that do not appear in the locked set.",
     "change": "Added modification constructions (repositioned, altered its location, displaced, converted its position, adjusted toward) that do not appear in the locked set.",
-    "observation": "Added recording and documentation constructions (viewed, observer recorded, entered the view, log shows, registered, documented, noted in the record, witness logged) that avoid locked-set observation families.",
+    "observation": "Added instrument and monitoring constructions (monitored, sensors picked up, tracked, feed captured, logged by system, registered on instruments, confirmed by scan, monitoring noted) that avoid locked-set observation families and the original diagnostic wording.",
 }
