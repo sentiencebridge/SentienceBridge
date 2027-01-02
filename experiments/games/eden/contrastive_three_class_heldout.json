@@ -1,0 +1,22 @@
+{
+  "protocol": "eden-v3-contrastive-three-class-heldout",
+  "version": "1",
+  "created_before_training": true,
+  "description": "Separate held-out diagnostic for contrastive three-class training. Not part of the locked set. Multiple constructions per category.",
+  "cases": [
+    {"id": "CTC-001", "construction": "commissioned", "expected": "start", "text": "maple was commissioned at west"},
+    {"id": "CTC-002", "construction": "established", "expected": "start", "text": "linden was established at north"},
+    {"id": "CTC-003", "construction": "posted", "expected": "start", "text": "spruce was posted to south"},
+    {"id": "CTC-004", "construction": "began service", "expected": "start", "text": "elm began service at west"},
+    {"id": "CTC-005", "construction": "moved", "expected": "change", "text": "maple was moved to north"},
+    {"id": "CTC-006", "construction": "shifted", "expected": "change", "text": "linden was shifted to south"},
+    {"id": "CTC-007", "construction": "transferred", "expected": "change", "text": "spruce was transferred to west"},
+    {"id": "CTC-008", "construction": "relocated", "expected": "change", "text": "elm relocated to north"},
+    {"id": "CTC-009", "construction": "detected", "expected": "observation", "text": "maple was detected at south"},
+    {"id": "CTC-010", "construction": "observed", "expected": "observation", "text": "linden was observed at west"},
+    {"id": "CTC-011", "construction": "scanner flagged", "expected": "observation", "text": "the scanner flagged spruce at north"},
+    {"id": "CTC-012", "construction": "sensor feed", "expected": "observation", "text": "elm appeared on the sensor feed at south"},
+    {"id": "CTC-013", "construction": "instruments showed", "expected": "observation", "text": "instruments showed maple at west"},
+    {"id": "CTC-014", "construction": "triggered alert", "expected": "observation", "text": "linden triggered an alert at north"}
+  ]
+}
