@@ -1,11 +1,6 @@
 name: Eden V3 template expansion only
 on:
   workflow_dispatch:
-  push:
-    branches: ['experiment/eden-v3-template-expansion-only']
-    paths:
-      - 'experiments/games/eden/template_expansion_*.py'
-      - '.github/workflows/eden-v3-template-expansion-only.yml'
 permissions:
   contents: read
   actions: read
@@ -24,6 +19,8 @@ jobs:
         run: python -m py_compile experiments/games/eden/template_expansion_forms.py experiments/games/eden/template_expansion_train.py experiments/games/eden/template_expansion_eval.py
       - name: Train experimental checkpoints
         run: python experiments/games/eden/template_expansion_train.py /tmp/checkpoints
+      - name: Create results directory
+        run: mkdir -p /tmp/results
       - name: Evaluate against locked set and diagnostics
         run: python experiments/games/eden/template_expansion_eval.py /tmp/checkpoints experiments/games/eden/v3_locked_phrase_family_test.json /tmp/results/template-expansion-eval.json
       - uses: actions/upload-artifact@v4
