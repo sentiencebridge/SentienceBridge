@@ -32,7 +32,7 @@ def score(m,xx=ex,yy=ey):
  with torch.no_grad():return [int((m(xx,torch.full((128,),i)).argmax(1)==yy[:,i]).sum()) for i in range(8)]
 dense_x,dense_y=episode(13003,128,768,.80)
 reports=[]
-for seed in (11503,11504):
+for seed in (11506,11507,11508):
  for extra in (2,3):
   torch.manual_seed(seed);first=Consolidator(extra);o=torch.optim.Adam(first.parameters(),lr=.002);g=torch.Generator().manual_seed(seed)
   for _ in range(80):
