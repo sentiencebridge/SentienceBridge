@@ -78,7 +78,7 @@ def score_set(model, rows):
         accepted += 1
         predicted_entity, predicted_value, predicted_operation = prediction
         predicted_indices = {
-            "entity": ROSTER[predicted_entity],
+            "entity": predicted_entity,
             "value": predicted_value,
             "operation": predicted_operation,
         }
