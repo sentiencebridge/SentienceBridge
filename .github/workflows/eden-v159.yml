@@ -1,7 +1,7 @@
 name: eden-v159 correlated and empty bank stress
 on:
   push:
-    branches: ['experiment/eden-v135-independent']
+    branches: ['experiment/eden-v159-independent-replication']
     paths: ['.github/workflows/eden-v159.yml', 'experiments/eden-consolidation-v159.py']
 permissions:
   contents: read
@@ -9,7 +9,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,23 +28,16 @@ jobs:
           run-id: 49094058501
           github-token: ${{ github.token }}
           path: /tmp/eden
-      - uses: actions/download-artifact@v4
-        with:
-          name: eden-v130-consolidation
-          run-id: 49172977639
-          github-token: ${{ github.token }}
-          path: /tmp/v130
-      - uses: actions/download-artifact@v4
-        with:
-          name: eden-v133-consolidation
-          run-id: 49175238120
-          github-token: ${{ github.token }}
-          path: /tmp/v133
-      - run: python -m py_compile experiments/eden-consolidation-v159.py
+      - run: python -m py_compile experiments/eden-consolidation-v130.py experiments/eden-consolidation-v133.py experiments/eden-consolidation-v159.py
       - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
-      - run: mkdir -p /tmp/consolidation && python experiments/eden-consolidation-v159.py . /tmp/eden /tmp/consolidation /tmp/v130 /tmp/v133
+      - run: mkdir -p /tmp/v130 /tmp/v133 /tmp/consolidation && python experiments/eden-consolidation-v130.py . /tmp/eden /tmp/v130
+      - run: python experiments/eden-consolidation-v133.py . /tmp/eden /tmp/v133 /tmp/v130
+      - run: python experiments/eden-consolidation-v159.py . /tmp/eden /tmp/consolidation /tmp/v130 /tmp/v133
       - uses: actions/upload-artifact@v4
         with:
-          name: eden-v159-consolidation
-          path: /tmp/consolidation
-          retention-days: 30
+          name: eden-v159-independent-replication
+          path: |
+            /tmp/v130
+            /tmp/v133
+            /tmp/consolidation
+          retention-days: 90
