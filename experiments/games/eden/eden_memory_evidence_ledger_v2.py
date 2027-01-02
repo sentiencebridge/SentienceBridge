@@ -176,6 +176,8 @@ def main(checkpoint_root: str, output_dir: str):
             "checks": report["checks"],
             "authority": False,
         }), flush=True)
+        if not all(report["checks"].values()):
+            raise SystemExit(f"V2 integration invariant failed for seed {seed}: {report['checks']}")
     payload = {
         "protocol": "eden-memory-evidence-ledger-v2-neural-integration",
         "seeds": [3701, 3702],
