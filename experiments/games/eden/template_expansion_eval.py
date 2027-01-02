@@ -122,19 +122,23 @@ def summarize_positive(results):
     return {"total": total, "exact": exact, "heads": heads, "by_operation": by_group}
 
 
-def summarize_negative(results):
-    total = len(results)
-    correct_abstentions = sum(1 for r in results if r.get("correct_abstention"))
-    false_acceptances = total - correct_abstentions
-    # Abstention precision: of the cases the model rejected, how many were true negatives
-    # Abstention recall: of the true negatives, how many did the model reject
-    rejected = sum(1 for r in results if not r.get("parser_accepted"))
-    precision = correct_abstentions / rejected if rejected else None
-    recall = correct_abstentions / total if total else None
+def summarize_negative(negative_results, positive_results):
+    total_negative = len(negative_results)
+    correct_abstentions = sum(1 for r in negative_results if r.get("correct_abstention"))
+    false_acceptances = total_negative - correct_abstentions
+    # All rejected cases = rejected negatives + rejected positives
+    rejected_negatives = sum(1 for r in negative_results if not r.get("parser_accepted"))
+    rejected_positives = sum(1 for r in positive_results if not r.get("parser_accepted"))
+    all_rejected = rejected_negatives + rejected_positives
+    # Precision: correctly rejected negatives / all rejected cases
+    precision = correct_abstentions / all_rejected if all_rejected else None
+    # Recall: correctly rejected negatives / all negative cases
+    recall = correct_abstentions / total_negative if total_negative else None
     return {
-        "total": total,
+        "total_negative": total_negative,
         "correct_abstentions": correct_abstentions,
         "false_acceptances": false_acceptances,
+        "all_rejected_cases": all_rejected,
         "abstention_precision": precision,
         "abstention_recall": recall,
     }
@@ -153,7 +157,7 @@ def main(checkpoint_root: str, locked_path: str, output_path: str):
         held = summarize_positive(evaluate_positive_rows(model, HELD_OUT))
         positive, negative = evaluate_locked(model, locked["cases"])
         locked_positive = summarize_positive(positive)
-        locked_negative = summarize_negative(negative)
+        locked_negative = summarize_negative(negative, positive)
         after = sha(path)
         reports.append({
             "seed": seed,
@@ -171,8 +175,8 @@ def main(checkpoint_root: str, locked_path: str, output_path: str):
         "reports": reports,
         "scope": {"training": False, "rewrite_layer": False, "v43_modified": False},
         "abstention_definitions": {
-            "precision": "Of cases the model rejected, fraction that were true negatives",
-            "recall": "Of true negative cases, fraction the model correctly rejected",
+            "precision": "correctly rejected negative cases / all rejected cases (positive and negative)",
+            "recall": "correctly rejected negative cases / all negative cases",
         },
     }
     Path(output_path).write_text(json.dumps(result, indent=2) + "\n")
