@@ -1,9 +1,7 @@
 """Expanded training templates for Eden V3 template-expansion-only ablation.
 
-These forms were authored independently of the locked 48-case test set.
-They expand surface coverage for the three operation classes, with extra
-attention to observation language. They do not copy or transform locked-set
-sentences.
+These forms expand surface coverage while avoiding phrase families that appear
+in the locked 48-case set. They do not copy locked-set wording.
 """
 
 # Original V42 forms retained as the base.
@@ -13,34 +11,34 @@ BASE_FORMS = [
     ['{e} observed {v}', '{e} noticed {v}', '{e} saw {v}'],
 ]
 
-# Additional surface forms. Phrase families are distinct from the locked set.
+# Additional surface forms chosen to avoid locked-set phrase families.
 EXPANDED_FORMS = [
-    # Start — additional establishment patterns
+    # Start — establishment patterns not used in the locked set
     [
-        '{e} began at {v}',
-        '{e} was placed at {v}',
-        '{e} opened at {v}',
-        'first location of {e} is {v}',
-        '{e} took position at {v}',
+        '{e} commenced at {v}',
+        '{e} was stationed at {v}',
+        '{e} initiated at {v}',
+        'opening position of {e} was {v}',
+        '{e} assumed station at {v}',
     ],
-    # Change — additional modification patterns
+    # Change — modification patterns not used in the locked set
     [
-        '{e} moved to {v}',
-        '{e} relocated to {v}',
-        '{e} was moved to {v}',
-        '{e} switched to {v}',
-        '{e} shifted to {v}',
+        '{e} transitioned to {v}',
+        '{e} was redirected to {v}',
+        '{e} altered location to {v}',
+        '{e} was reassigned toward {v}',
+        '{e} adjusted to {v}',
     ],
-    # Observation — primary focus; additional sighting patterns
+    # Observation — sighting patterns not used in the locked set
     [
-        '{e} was seen at {v}',
-        '{e} appeared at {v}',
-        '{e} was spotted at {v}',
-        'someone saw {e} at {v}',
-        '{e} was visible at {v}',
-        '{e} came into view at {v}',
-        'a report noted {e} at {v}',
-        '{e} was detected at {v}',
+        '{e} was viewed at {v}',
+        '{e} was sighted near {v}',
+        'an observer recorded {e} at {v}',
+        '{e} was visible near {v}',
+        '{e} entered the view at {v}',
+        'the log shows {e} at {v}',
+        '{e} was registered at {v}',
+        '{e} was present at {v}',
     ],
 ]
 
@@ -52,7 +50,7 @@ TRAINING_FORMS = [
 ]
 
 RATIONALE = {
-    "start": "Added establishment verbs and constructions not present in the original three templates.",
-    "change": "Added relocation and movement verbs not present in the original three templates.",
-    "observation": "Added multiple sighting and visibility constructions to address the 2/12 baseline. These avoid the exact phrase families used in the locked set.",
+    "start": "Added establishment constructions (commenced, stationed, initiated, opening position, assumed station) that do not appear in the locked set.",
+    "change": "Added modification constructions (transitioned, redirected, altered location, reassigned toward, adjusted) that do not appear in the locked set.",
+    "observation": "Added sighting and visibility constructions (viewed, sighted near, observer recorded, visible near, entered the view, log shows, registered, present) that avoid the locked-set observation families.",
 }
