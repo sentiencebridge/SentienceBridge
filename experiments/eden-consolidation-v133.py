@@ -50,7 +50,7 @@ def target(keys,valid,q):
  hit=(keys==q[:,None]).all(-1)&valid
  return hit.long().argmax(-1),hit.any(-1)
 reports=[]
-for seed in (11503,11504):
+for seed in (11506,11507,11508):
  torch.manual_seed(seed);p=next(pathlib.Path(checkpoint_root).rglob(f'eden-v130-{seed}-shared_cell-3.pt'));hsh=hashlib.sha256(p.read_bytes()).hexdigest();m=Consolidator(3);m.load_state_dict(torch.load(p,weights_only=True));m.eval()
  bank,keys,valid,values=history(m.cell,13300,1024,64,.65);r=Reader();opt=torch.optim.Adam(r.parameters(),lr=.003)
  for step in range(800):
