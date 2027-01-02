@@ -52,7 +52,7 @@ def score_set(model, rows):
     for text, expected in rows:
         expected_entity, expected_value, expected_operation = expected
         expected_indices = {
-            "entity": expected_entity,
+            "entity": ROSTER.index(expected_entity),
             "value": VALUES.index(expected_value),
             "operation": expected_operation,
         }
@@ -78,7 +78,7 @@ def score_set(model, rows):
         accepted += 1
         predicted_entity, predicted_value, predicted_operation = prediction
         predicted_indices = {
-            "entity": predicted_entity,
+            "entity": ROSTER[predicted_entity],
             "value": predicted_value,
             "operation": predicted_operation,
         }
