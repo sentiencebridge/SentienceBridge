@@ -1,0 +1,22 @@
+{
+  "protocol": "eden-v3-establishment-vs-detection",
+  "version": "1",
+  "description": "Contrastive diagnostic separating establishment, detection, observation, and movement. Multiple entities and locations to reduce sentence memorization risk. Not part of the locked set.",
+  "cases": [
+    {"id": "C-001", "construction": "commissioned", "expected": "start", "text": "linden was commissioned at west"},
+    {"id": "C-002", "construction": "commissioned", "expected": "start", "text": "spruce was commissioned at north"},
+    {"id": "C-003", "construction": "commissioned", "expected": "start", "text": "elm was commissioned at south"},
+    {"id": "C-004", "construction": "detected", "expected": "observation", "text": "linden was detected at west"},
+    {"id": "C-005", "construction": "detected", "expected": "observation", "text": "spruce was detected at north"},
+    {"id": "C-006", "construction": "detected", "expected": "observation", "text": "elm was detected at south"},
+    {"id": "C-007", "construction": "established", "expected": "start", "text": "linden was established at west"},
+    {"id": "C-008", "construction": "established", "expected": "start", "text": "spruce was established at north"},
+    {"id": "C-009", "construction": "established", "expected": "start", "text": "elm was established at south"},
+    {"id": "C-010", "construction": "observed", "expected": "observation", "text": "linden was observed at west"},
+    {"id": "C-011", "construction": "observed", "expected": "observation", "text": "spruce was observed at north"},
+    {"id": "C-012", "construction": "observed", "expected": "observation", "text": "elm was observed at south"},
+    {"id": "C-013", "construction": "moved", "expected": "change", "text": "linden was moved to west"},
+    {"id": "C-014", "construction": "moved", "expected": "change", "text": "spruce was moved to north"},
+    {"id": "C-015", "construction": "moved", "expected": "change", "text": "elm was moved to south"}
+  ]
+}
