@@ -22,10 +22,6 @@ jobs:
           run-id: 53314439770
           github-token: ${{ github.token }}
           path: /tmp/contrastive
-      - name: Stage checkpoints under expected names
-        run: |
-          cp /tmp/contrastive/v3-contrastive-3701.pt /tmp/contrastive/v3-detection-vis-3701.pt
-          cp /tmp/contrastive/v3-contrastive-3702.pt /tmp/contrastive/v3-detection-vis-3702.pt
       - name: Download frozen V43 checkpoints
         uses: actions/download-artifact@v4
         with:
@@ -36,7 +32,7 @@ jobs:
       - name: Create results directory
         run: mkdir -p /tmp/results
       - name: Evaluate on locked set
-        run: python experiments/games/eden/establishment_vs_detection_eval.py /tmp/v43 /tmp/contrastive experiments/games/eden/v3_locked_phrase_family_test.json /tmp/results/contrastive-locked-eval.json
+        run: python experiments/games/eden/locked_set_eval.py /tmp/v43 /tmp/contrastive experiments/games/eden/v3_locked_phrase_family_test.json /tmp/results/contrastive-locked-eval.json
       - uses: actions/upload-artifact@v4
         with:
           name: eden-v3-contrastive-locked-eval
