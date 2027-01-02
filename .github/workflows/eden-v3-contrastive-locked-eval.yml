@@ -1,0 +1,44 @@
+name: Eden V3 contrastive locked eval
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  locked-eval:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU-only PyTorch
+        run: pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+      - name: Download contrastive checkpoints
+        uses: actions/download-artifact@v4
+        with:
+          name: eden-v3-contrastive-checkpoints
+          run-id: 53314439770
+          github-token: ${{ github.token }}
+          path: /tmp/contrastive
+      - name: Stage checkpoints under expected names
+        run: |
+          cp /tmp/contrastive/v3-contrastive-3701.pt /tmp/contrastive/v3-detection-vis-3701.pt
+          cp /tmp/contrastive/v3-contrastive-3702.pt /tmp/contrastive/v3-detection-vis-3702.pt
+      - name: Download frozen V43 checkpoints
+        uses: actions/download-artifact@v4
+        with:
+          name: eden-v43-multi-entity
+          run-id: 49098038175
+          github-token: ${{ github.token }}
+          path: /tmp/v43
+      - name: Create results directory
+        run: mkdir -p /tmp/results
+      - name: Evaluate on locked set
+        run: python experiments/games/eden/establishment_vs_detection_eval.py /tmp/v43 /tmp/contrastive experiments/games/eden/v3_locked_phrase_family_test.json /tmp/results/contrastive-locked-eval.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eden-v3-contrastive-locked-eval
+          path: /tmp/results/contrastive-locked-eval.json
+          retention-days: 90
