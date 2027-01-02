@@ -1,0 +1,42 @@
+name: Eden V3 detection visibility only
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train-and-eval:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU-only PyTorch
+        run: pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+      - name: Compile
+        run: python -m py_compile experiments/games/eden/detection_visibility_forms.py experiments/games/eden/detection_visibility_train.py experiments/games/eden/detection_visibility_eval.py
+      - name: Train experimental checkpoints
+        run: python experiments/games/eden/detection_visibility_train.py /tmp/checkpoints
+      - name: Download frozen V43 checkpoints
+        uses: actions/download-artifact@v4
+        with:
+          name: eden-v43-multi-entity
+          run-id: 49098038175
+          github-token: ${{ github.token }}
+          path: /tmp/v43
+      - name: Create results directory
+        run: mkdir -p /tmp/results
+      - name: Evaluate against held-out set
+        run: python experiments/games/eden/detection_visibility_eval.py /tmp/v43 /tmp/checkpoints experiments/games/eden/detection_visibility_heldout.json /tmp/results/detection-visibility-eval.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eden-v3-detection-visibility-checkpoints
+          path: /tmp/checkpoints
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eden-v3-detection-visibility-eval
+          path: /tmp/results/detection-visibility-eval.json
+          retention-days: 90
