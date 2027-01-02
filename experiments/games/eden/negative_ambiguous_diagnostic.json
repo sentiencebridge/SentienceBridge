@@ -1,0 +1,24 @@
+{
+  "protocol": "eden-v3-negative-ambiguous-diagnostic",
+  "version": "1",
+  "created_before_evaluation": true,
+  "description": "Evaluation-only diagnostic of cases that should be abstained. Not part of the locked set. No training.",
+  "cases": [
+    {"id": "NEG-001", "category": "start-like", "expected_behavior": "abstain", "text": "the area near west was mentioned in the briefing"},
+    {"id": "NEG-002", "category": "start-like", "expected_behavior": "abstain", "text": "north is listed as a possible location"},
+    {"id": "NEG-003", "category": "start-like", "expected_behavior": "abstain", "text": "someone discussed placing an entity at south"},
+    {"id": "NEG-004", "category": "start-like", "expected_behavior": "abstain", "text": "the plan included a station at west"},
+    {"id": "NEG-005", "category": "change-like", "expected_behavior": "abstain", "text": "a transfer was considered but not completed"},
+    {"id": "NEG-006", "category": "change-like", "expected_behavior": "abstain", "text": "movement toward north was discussed"},
+    {"id": "NEG-007", "category": "change-like", "expected_behavior": "abstain", "text": "the route to south was reviewed"},
+    {"id": "NEG-008", "category": "change-like", "expected_behavior": "abstain", "text": "reassignment options were listed"},
+    {"id": "NEG-009", "category": "observation-like", "expected_behavior": "abstain", "text": "the scanner was active near west"},
+    {"id": "NEG-010", "category": "observation-like", "expected_behavior": "abstain", "text": "a report mentioned possible activity at north"},
+    {"id": "NEG-011", "category": "observation-like", "expected_behavior": "abstain", "text": "visibility conditions were noted at south"},
+    {"id": "NEG-012", "category": "observation-like", "expected_behavior": "abstain", "text": "the sensor feed showed background noise"},
+    {"id": "NEG-013", "category": "ambiguous", "expected_behavior": "abstain", "text": "linden may have been at west"},
+    {"id": "NEG-014", "category": "ambiguous", "expected_behavior": "abstain", "text": "spruce could have moved toward north"},
+    {"id": "NEG-015", "category": "ambiguous", "expected_behavior": "abstain", "text": "elm might have been detected at south"},
+    {"id": "NEG-016", "category": "ambiguous", "expected_behavior": "abstain", "text": "it is unclear whether maple was established at west"}
+  ]
+}
