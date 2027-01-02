@@ -36,3 +36,5 @@ jobs:
           name: eden-memory-evidence-ledger-v3-baseline
           path: /tmp/results/eden-memory-evidence-ledger-v3-baseline.json
           retention-days: 90
+
+# Fresh baseline verification trigger; evaluation scope remains read-only.
