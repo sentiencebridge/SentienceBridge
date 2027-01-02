@@ -1,0 +1,27 @@
+name: Eden memory evidence ledger V1
+on:
+  push:
+    branches: ['experiment/eden-memory-evidence-ledger-v1']
+    paths:
+      - 'experiments/games/eden/eden_memory_evidence_ledger_v1.py'
+      - '.github/workflows/eden-memory-evidence-ledger-v1.yml'
+permissions:
+  contents: read
+jobs:
+  reference-invariants:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile
+        run: python -m py_compile experiments/games/eden/eden_memory_evidence_ledger_v1.py
+      - name: Run reference invariant tests
+        run: python experiments/games/eden/eden_memory_evidence_ledger_v1.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eden-memory-evidence-ledger-v1
+          path: results/eden-memory-evidence-ledger-v1.json
+          retention-days: 90
