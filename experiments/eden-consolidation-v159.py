@@ -80,8 +80,8 @@ class Semantic(nn.Module):
   nn.init.zeros_(self.subject.weight);nn.init.zeros_(self.relation.weight);nn.init.zeros_(self.table.weight)
  def forward(self,k):
   a=self.subject(k[:,0]);b=self.relation(k[:,1]);return a+b+(a@self.cross)*b if self.factor=='cross' else a+b+self.scale*a*b if self.factor=='bilinear' else a+b+self.interaction(torch.cat((a,b),1)) if self.factor=='nonlinear' else a+b if self.factor=='factorized' else self.table(k[:,0]*4+k[:,1])
-for seed in (11503,11504,11505):
- parent_seed=11504 if seed==11505 else seed
+for seed in (11506,11507,11508):
+ parent_seed=seed
  p=next(pathlib.Path(checkpoint_root).rglob(f'eden-v130-{parent_seed}-shared_cell-3.pt'));rp=next(pathlib.Path(reader_root).rglob(f'eden-v133-reader-{parent_seed}.pt'))
  pins={str(q):hashlib.sha256(q.read_bytes()).hexdigest() for q in (p,rp)}
  m=Consolidator(3);m.load_state_dict(torch.load(p,weights_only=True));m.eval();r=Reader();r.load_state_dict(torch.load(rp,weights_only=True));r.eval()
