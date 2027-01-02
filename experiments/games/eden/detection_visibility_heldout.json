@@ -1,0 +1,18 @@
+{
+  "protocol": "eden-v3-detection-visibility-heldout",
+  "version": "1",
+  "created_before_training": true,
+  "description": "Separate held-out set for the detection/visibility-only ablation. Not part of the locked 48-case set. Do not use for training or template design.",
+  "cases": [
+    {"id": "DV-001", "family": "detection_visibility", "expected": "observation", "text": "the scanner acquired linden at north"},
+    {"id": "DV-002", "family": "detection_visibility", "expected": "observation", "text": "spruce triggered the detector at west"},
+    {"id": "DV-003", "family": "detection_visibility", "expected": "observation", "text": "elm showed on the monitoring feed at south"},
+    {"id": "DV-004", "family": "detection_visibility", "expected": "observation", "text": "instruments registered maple at north"},
+    {"id": "DV-005", "family": "initial_position_establishment", "expected": "start", "text": "linden was commissioned at west"},
+    {"id": "DV-006", "family": "initial_position_establishment", "expected": "start", "text": "spruce opened its assignment at south"},
+    {"id": "DV-007", "family": "explicit_movement_change", "expected": "change", "text": "elm was transferred from north to west"},
+    {"id": "DV-008", "family": "explicit_movement_change", "expected": "change", "text": "maple relocated its station to south"},
+    {"id": "DV-009", "family": "reporting_recording", "expected": "observation", "text": "the log entry lists linden at north"},
+    {"id": "DV-010", "family": "ambiguous_appearance", "expected": "observation", "text": "spruce came into the field of view at west"}
+  ]
+}
