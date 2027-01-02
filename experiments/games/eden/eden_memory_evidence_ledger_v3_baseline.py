@@ -18,7 +18,7 @@ import sys
 import torch
 
 from text_extraction_v43 import Extract
-from roster_transfer_v44 import parse
+from roster_transfer_v44 import parse, ROSTER
 from text_routing_v42 import VALUES
 from eden_memory_evidence_ledger_v2 import KNOWN, HELD_OUT
 
