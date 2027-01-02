@@ -1,0 +1,40 @@
+name: Eden V3 phrase family diagnostic
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU-only PyTorch
+        run: pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+      - name: Download frozen V43 checkpoints
+        uses: actions/download-artifact@v4
+        with:
+          name: eden-v43-multi-entity
+          run-id: 49098038175
+          github-token: ${{ github.token }}
+          path: /tmp/v43
+      - name: Download experimental checkpoints
+        uses: actions/download-artifact@v4
+        with:
+          name: eden-v3-template-expansion-checkpoints
+          run-id: 53309502320
+          github-token: ${{ github.token }}
+          path: /tmp/exp
+      - name: Create results directory
+        run: mkdir -p /tmp/results
+      - name: Run phrase-family diagnostic
+        run: python experiments/games/eden/phrase_family_diagnostic.py /tmp/v43 /tmp/exp experiments/games/eden/v3_phrase_family_diagnostic.json /tmp/results/phrase-family-diagnostic.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eden-v3-phrase-family-diagnostic
+          path: /tmp/results/phrase-family-diagnostic.json
+          retention-days: 90
