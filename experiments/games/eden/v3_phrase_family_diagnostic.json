@@ -1,0 +1,35 @@
+{
+  "protocol": "eden-v3-phrase-family-diagnostic",
+  "version": "1",
+  "created_before_any_new_training": true,
+  "description": "Separate diagnostic set for analyzing operation-classification decision boundaries. Not part of the locked evaluation set. Do not use for training or template design.",
+  "phrase_families": [
+    "initial_position_establishment",
+    "explicit_movement_change",
+    "reporting_recording",
+    "detection_visibility",
+    "ambiguous_appearance"
+  ],
+  "cases": [
+    {"id": "DIAG-001", "family": "initial_position_establishment", "expected": "start", "text": "linden was first posted at north"},
+    {"id": "DIAG-002", "family": "initial_position_establishment", "expected": "start", "text": "spruce began service at west"},
+    {"id": "DIAG-003", "family": "initial_position_establishment", "expected": "start", "text": "elm took its opening station at south"},
+    {"id": "DIAG-004", "family": "initial_position_establishment", "expected": "start", "text": "maple was placed in service at north"},
+    {"id": "DIAG-005", "family": "explicit_movement_change", "expected": "change", "text": "linden relocated its position to west"},
+    {"id": "DIAG-006", "family": "explicit_movement_change", "expected": "change", "text": "spruce transferred its station to south"},
+    {"id": "DIAG-007", "family": "explicit_movement_change", "expected": "change", "text": "elm shifted its assignment to north"},
+    {"id": "DIAG-008", "family": "explicit_movement_change", "expected": "change", "text": "maple was reassigned from west to south"},
+    {"id": "DIAG-009", "family": "reporting_recording", "expected": "observation", "text": "the log lists linden as present at north"},
+    {"id": "DIAG-010", "family": "reporting_recording", "expected": "observation", "text": "a report places spruce at west"},
+    {"id": "DIAG-011", "family": "reporting_recording", "expected": "observation", "text": "records indicate elm is at south"},
+    {"id": "DIAG-012", "family": "reporting_recording", "expected": "observation", "text": "maple appears in the roster at north"},
+    {"id": "DIAG-013", "family": "detection_visibility", "expected": "observation", "text": "sensors registered linden at west"},
+    {"id": "DIAG-014", "family": "detection_visibility", "expected": "observation", "text": "spruce was picked up on the feed at south"},
+    {"id": "DIAG-015", "family": "detection_visibility", "expected": "observation", "text": "elm showed on the scan at north"},
+    {"id": "DIAG-016", "family": "detection_visibility", "expected": "observation", "text": "maple was flagged by monitoring at west"},
+    {"id": "DIAG-017", "family": "ambiguous_appearance", "expected": "observation", "text": "linden came into sight at south"},
+    {"id": "DIAG-018", "family": "ambiguous_appearance", "expected": "observation", "text": "spruce became visible at north"},
+    {"id": "DIAG-019", "family": "ambiguous_appearance", "expected": "observation", "text": "elm entered the field of view at west"},
+    {"id": "DIAG-020", "family": "ambiguous_appearance", "expected": "observation", "text": "maple showed up in view at south"}
+  ]
+}
