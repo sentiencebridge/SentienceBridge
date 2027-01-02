@@ -1,0 +1,38 @@
+name: Eden V3 template expansion only
+on:
+  workflow_dispatch:
+  push:
+    branches: ['experiment/eden-v3-template-expansion-only']
+    paths:
+      - 'experiments/games/eden/template_expansion_*.py'
+      - '.github/workflows/eden-v3-template-expansion-only.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train-and-eval:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU-only PyTorch
+        run: pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+      - name: Compile
+        run: python -m py_compile experiments/games/eden/template_expansion_forms.py experiments/games/eden/template_expansion_train.py experiments/games/eden/template_expansion_eval.py
+      - name: Train experimental checkpoints
+        run: python experiments/games/eden/template_expansion_train.py /tmp/checkpoints
+      - name: Evaluate against locked set and diagnostics
+        run: python experiments/games/eden/template_expansion_eval.py /tmp/checkpoints experiments/games/eden/v3_locked_phrase_family_test.json /tmp/results/template-expansion-eval.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eden-v3-template-expansion-checkpoints
+          path: /tmp/checkpoints
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eden-v3-template-expansion-eval
+          path: /tmp/results/template-expansion-eval.json
+          retention-days: 90
