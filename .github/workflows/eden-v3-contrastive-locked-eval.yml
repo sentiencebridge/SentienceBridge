@@ -10,22 +10,13 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: experiment/eden-v3-template-expansion-only
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - name: Install CPU-only PyTorch
         run: pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
-      - name: Download contrastive checkpoints
-        uses: actions/download-artifact@v4
-        with:
-          name: eden-v3-contrastive-checkpoints
-          run-id: 53314439770
-          github-token: ${{ github.token }}
-          path: /tmp/contrastive
-      - name: Stage checkpoints under expected names
-        run: |
-          cp /tmp/contrastive/v3-contrastive-3701.pt /tmp/contrastive/v3-detection-vis-3701.pt
-          cp /tmp/contrastive/v3-contrastive-3702.pt /tmp/contrastive/v3-detection-vis-3702.pt
       - name: Download frozen V43 checkpoints
         uses: actions/download-artifact@v4
         with:
@@ -33,12 +24,32 @@ jobs:
           run-id: 49098038175
           github-token: ${{ github.token }}
           path: /tmp/v43
+      - name: Download contrastive checkpoints
+        uses: actions/download-artifact@v4
+        with:
+          name: eden-v3-contrastive-checkpoints
+          run-id: 53314439770
+          github-token: ${{ github.token }}
+          path: /tmp/contrastive
+      - name: Verify checkpoint hashes
+        run: |
+          echo "V43 3701:" && sha256sum /tmp/v43/v43-3701.pt
+          echo "V43 3702:" && sha256sum /tmp/v43/v43-3702.pt
+          echo "Contrastive 3701:" && sha256sum /tmp/contrastive/v3-contrastive-3701.pt
+          echo "Contrastive 3702:" && sha256sum /tmp/contrastive/v3-contrastive-3702.pt
+      - name: Verify locked dataset hash
+        run: sha256sum experiments/games/eden/v3_locked_phrase_family_test.json
+      - name: Stage contrastive checkpoints under expected names
+        run: |
+          mkdir -p /tmp/staged
+          cp /tmp/contrastive/v3-contrastive-3701.pt /tmp/staged/v3-template-exp-3701.pt
+          cp /tmp/contrastive/v3-contrastive-3702.pt /tmp/staged/v3-template-exp-3702.pt
       - name: Create results directory
         run: mkdir -p /tmp/results
-      - name: Evaluate on locked set
-        run: python experiments/games/eden/establishment_vs_detection_eval.py /tmp/v43 /tmp/contrastive experiments/games/eden/v3_locked_phrase_family_test.json /tmp/results/contrastive-locked-eval.json
+      - name: Run locked evaluator on contrastive checkpoints
+        run: python experiments/games/eden/template_expansion_eval.py /tmp/staged experiments/games/eden/v3_locked_phrase_family_test.json /tmp/results/contrastive-locked.json
       - uses: actions/upload-artifact@v4
         with:
           name: eden-v3-contrastive-locked-eval
-          path: /tmp/results/contrastive-locked-eval.json
+          path: /tmp/results/contrastive-locked.json
           retention-days: 90
