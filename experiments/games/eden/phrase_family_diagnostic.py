@@ -12,8 +12,7 @@ import sys
 
 import torch
 
-from text_extraction_v43 import Extract
-from roster_transfer_v44 import parse
+from text_extraction_v43 import Extract, vec
 
 OPERATION_MAP = {0: "start", 1: "change", 2: "observation"}
 
@@ -26,7 +25,8 @@ def load_model(path: Path):
 
 def scores_for(model, text: str):
     with torch.no_grad():
-        op_logits = model.op(model.embed(text)).squeeze(0)
+        features = vec(text).unsqueeze(0)
+        op_logits = model.op(features).squeeze(0)
         probs = torch.softmax(op_logits, dim=0)
     return {OPERATION_MAP[i]: float(probs[i]) for i in range(3)}
 
