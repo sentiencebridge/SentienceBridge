@@ -15,10 +15,10 @@ BASE_FORMS = [
 EXPANDED_FORMS = [
     # Start — establishment patterns not used in the locked set
     [
-        '{e} commenced at {v}',
-        '{e} was stationed at {v}',
-        '{e} initiated at {v}',
-        'opening position of {e} was {v}',
+        '{e} commenced operations at {v}',
+        '{e} was posted to {v}',
+        '{e} launched from {v}',
+        'starting coordinates of {e} were {v}',
         '{e} occupied {v} at launch',
     ],
     # Change — modification patterns not used in the locked set
@@ -50,7 +50,7 @@ TRAINING_FORMS = [
 ]
 
 RATIONALE = {
-    "start": "Added establishment constructions (commenced, stationed, initiated, opening position, occupied at launch) that do not appear in the locked set.",
+    "start": "Added establishment constructions (commenced operations, posted to, launched from, starting coordinates, occupied at launch) that do not appear in the locked set.",
     "change": "Added modification constructions (repositioned, altered its location, displaced, converted its position, adjusted toward) that do not appear in the locked set.",
     "observation": "Added instrument and monitoring constructions (monitored, sensors picked up, tracked, feed captured, logged by system, registered on instruments, confirmed by scan, monitoring noted) that avoid locked-set observation families and the original diagnostic wording.",
 }
