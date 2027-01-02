@@ -1,0 +1,33 @@
+name: Eden V3 negative diagnostic
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU-only PyTorch
+        run: pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+      - name: Download contrastive checkpoints
+        uses: actions/download-artifact@v4
+        with:
+          name: eden-v3-contrastive-checkpoints
+          run-id: 53314439770
+          github-token: ${{ github.token }}
+          path: /tmp/contrastive
+      - name: Create results directory
+        run: mkdir -p /tmp/results
+      - name: Run negative diagnostic
+        run: python experiments/games/eden/negative_diagnostic_eval.py /tmp/contrastive experiments/games/eden/negative_ambiguous_diagnostic.json /tmp/results/negative-diagnostic.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eden-v3-negative-diagnostic
+          path: /tmp/results/negative-diagnostic.json
+          retention-days: 90
